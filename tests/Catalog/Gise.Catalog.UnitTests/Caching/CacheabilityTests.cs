@@ -38,6 +38,16 @@ public sealed class CacheabilityTests
         Assert.Equal(CacheKeys.Venues, new GetAllVenuesQuery().CacheKey);
     }
 
+    // Süreler appsettings'te grup adıyla durur (Cache:TtlMinutes:<grup>); sorgular doğru gruba bağlı olmalı.
+    [Fact]
+    public void Sorgularin_onbellek_gruplari_beklenen_gruplardir()
+    {
+        Assert.Equal(CacheGroups.Event, new GetEventByIdQuery().CacheGroup);
+        Assert.Equal(CacheGroups.EventSummary, new GetEventSummaryQuery().CacheGroup);
+        Assert.Equal(CacheGroups.Venue, new GetVenueByIdQuery().CacheGroup);
+        Assert.Equal(CacheGroups.Venue, new GetAllVenuesQuery().CacheGroup);
+    }
+
     // Aynı Redis'te koltuk kilitleri de var: Catalog anahtarları "catalog:" ile başlar, çakışmaz.
     [Fact]
     public void Butun_anahtarlar_catalog_oneklidir()

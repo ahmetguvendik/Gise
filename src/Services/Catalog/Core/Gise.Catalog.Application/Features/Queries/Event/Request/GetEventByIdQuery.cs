@@ -15,5 +15,5 @@ public sealed class GetEventByIdQuery : IRequest<GetEventByIdResponse>, ICacheab
     // Anahtar yalnızca etkinliğe bağlı: yanıt her izleyiciye aynı olduğunda yazılır (bkz. GetEventByIdResponse.CanBeCached).
     public string CacheKey => CacheKeys.Event(Id);
 
-    public TimeSpan Duration => TimeSpan.FromMinutes(5);
+    public string CacheGroup => CacheGroups.Event;
 }

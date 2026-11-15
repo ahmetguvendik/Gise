@@ -1,11 +1,13 @@
 using Gise.Catalog.Application.Behaviors;
 using Gise.Catalog.Application.Caching;
 using Gise.Catalog.Application.Interfaces;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Gise.Catalog.UnitTests.Behaviors;
 
-// Önbellek davranışı (Telgraf'taki CachingBehavior + CanBeCached): isabet, ıska, yazılmayan yanıt ve handler hatası.
+// Önbellek davranışı (Telgraf'taki CachingBehavior + CanBeCached): isabet, ıska, yazılmayan yanıt, handler hatası ve
+// sürenin appsettings'ten (Cache:TtlMinutes:<grup>) okunması.
 public sealed class CachingBehaviorTests
 {
     private sealed class FakeCache : ICacheService
@@ -46,7 +48,7 @@ public sealed class CachingBehaviorTests
     {
         public string CacheKey => "catalog:test:1";
 
-        public TimeSpan Duration => TimeSpan.FromMinutes(5);
+        public string CacheGroup { get; init; } = "Test";
     }
 
     private sealed class PlainQuery;
@@ -64,11 +66,22 @@ public sealed class CachingBehaviorTests
 
     private readonly FakeCache _cache = new();
 
-    private CachingBehavior<TRequest, TResponse> Behavior<TRequest, TResponse>() where TRequest : notnull where TResponse : class
-        => new(_cache, NullLogger<CachingBehavior<TRequest, TResponse>>.Instance);
+    private static IConfiguration Config(params (string Key, string Value)[] ttls) => new ConfigurationBuilder()
+        .AddInMemoryCollection(ttls.ToDictionary(t => $"Cache:TtlMinutes:{t.Key}", t => (string?)t.Value)).Build();
+
+    // Varsayılan yapılandırma: "Test" grubu 7 dakika.
+    private CachingBehavior<TRequest, TResponse> Behavior<TRequest, TResponse>(IConfiguration? configuration = null)
+        where TRequest : notnull where TResponse : class
+        => new(_cache, configuration ?? Config(("Test", "7")), NullLogger<CachingBehavior<TRequest, TResponse>>.Instance);
+
+    private async Task<TimeSpan> WrittenDurationAsync(IConfiguration configuration, string group = "Test")
+    {
+        await Behavior<CachedQuery, Reply>(configuration).Handle(new CachedQuery { CacheGroup = group }, _ => Task.FromResult(new Reply()), CancellationToken.None);
+        return Assert.Single(_cache.Writes).Duration;
+    }
 
     [Fact]
-    public async Task Onbellekte_yoksa_handler_calisir_ve_sonuc_istenen_sureyle_yazilir()
+    public async Task Onbellekte_yoksa_handler_calisir_ve_sonuc_grubun_suresiyle_yazilir()
     {
         var calls = 0;
 
@@ -77,7 +90,7 @@ public sealed class CachingBehaviorTests
         Assert.Equal(1, reply.Call);
         var write = Assert.Single(_cache.Writes);
         Assert.Equal("catalog:test:1", write.Key);
-        Assert.Equal(TimeSpan.FromMinutes(5), write.Duration);
+        Assert.Equal(TimeSpan.FromMinutes(7), write.Duration);
     }
 
     [Fact]
@@ -146,5 +159,41 @@ public sealed class CachingBehaviorTests
 
         Assert.Empty(_cache.Writes);
         Assert.Empty(_cache.Store);
+    }
+
+    [Fact]
+    public async Task Sure_grubun_ayarindan_okunur()
+        => Assert.Equal(TimeSpan.FromMinutes(60), await WrittenDurationAsync(Config(("Test", "60"), ("Default", "5"))));
+
+    [Fact]
+    public async Task Grup_tanimsizsa_Default_kullanilir()
+        => Assert.Equal(TimeSpan.FromMinutes(3), await WrittenDurationAsync(Config(("Default", "3")), group: "Yok"));
+
+    [Fact]
+    public async Task Hicbir_sure_tanimli_degilse_bes_dakika_kullanilir()
+        => Assert.Equal(TimeSpan.FromMinutes(5), await WrittenDurationAsync(Config(), group: "Yok"));
+
+    // Sayı olmayan değer okumayı bozmaz: bir sonraki kaynağa (Default) düşülür.
+    [Fact]
+    public async Task Gecersiz_sure_Defaulta_duser()
+        => Assert.Equal(TimeSpan.FromMinutes(4), await WrittenDurationAsync(Config(("Test", "abc"), ("Default", "4"))));
+
+    [Fact]
+    public async Task Kesirli_sure_okunur()
+        => Assert.Equal(TimeSpan.FromSeconds(30), await WrittenDurationAsync(Config(("Test", "0.5"))));
+
+    // 0 o grubun önbelleğini kapatır: ne okunur ne yazılır, handler her seferinde çalışır.
+    [Fact]
+    public async Task Sure_sifirsa_o_grubun_onbellegi_kapanir()
+    {
+        var calls = 0;
+        var behavior = Behavior<CachedQuery, Reply>(Config(("Test", "0")));
+
+        await behavior.Handle(new CachedQuery(), _ => Task.FromResult(new Reply { Call = ++calls }), CancellationToken.None);
+        await behavior.Handle(new CachedQuery(), _ => Task.FromResult(new Reply { Call = ++calls }), CancellationToken.None);
+
+        Assert.Equal(2, calls);
+        Assert.Equal(0, _cache.Reads);
+        Assert.Empty(_cache.Writes);
     }
 }

@@ -10,5 +10,5 @@ public sealed class GetVenueByIdQuery : IRequest<GetVenueByIdResponse>, ICacheab
 
     public string CacheKey => CacheKeys.Venue(Id);
 
-    public TimeSpan Duration => TimeSpan.FromMinutes(5);
+    public string CacheGroup => CacheGroups.Venue;
 }
