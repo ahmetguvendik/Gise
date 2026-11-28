@@ -95,6 +95,25 @@ public sealed class EventCachingTests(CatalogApiFactory factory) : IClassFixture
         Assert.Equal(HttpStatusCode.OK, admin.StatusCode);
     }
 
+    // Süreler appsettings'ten gelir (Cache:TtlMinutes): mekân 60, etkinlik 5 dakika. Redis'teki gerçek TTL'e bakılır.
+    [Fact]
+    public async Task Sureler_appsettingsten_okunur()
+    {
+        var (eventId, venueId, _) = await CatalogScenarios.CreatePublishedEventAsync(factory);
+        var anonymous = factory.CreateClient();
+        await anonymous.GetAsync($"/api/events/{eventId}", Ct);
+        await anonymous.GetAsync($"/api/venues/{venueId}", Ct);
+        await anonymous.GetAsync("/api/venues", Ct);
+
+        var eventTtl = await factory.Cache.KeyTimeToLiveAsync(CacheKeys.Event(eventId));
+        var venueTtl = await factory.Cache.KeyTimeToLiveAsync(CacheKeys.Venue(venueId));
+        var listTtl = await factory.Cache.KeyTimeToLiveAsync(CacheKeys.Venues);
+
+        Assert.InRange(eventTtl!.Value.TotalMinutes, 4, 5);
+        Assert.InRange(venueTtl!.Value.TotalMinutes, 59, 60);
+        Assert.InRange(listTtl!.Value.TotalMinutes, 59, 60);
+    }
+
     [Fact]
     public async Task Olmayan_etkinlik_onbellege_yazilmaz()
     {

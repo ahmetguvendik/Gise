@@ -8,5 +8,5 @@ public sealed class GetAllVenuesQuery : IRequest<IReadOnlyList<GetAllVenuesRespo
 {
     public string CacheKey => CacheKeys.Venues;
 
-    public TimeSpan Duration => TimeSpan.FromMinutes(5);
+    public string CacheGroup => CacheGroups.Venue;
 }

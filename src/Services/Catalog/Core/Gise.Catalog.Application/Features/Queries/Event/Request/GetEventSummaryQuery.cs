@@ -13,5 +13,5 @@ public sealed class GetEventSummaryQuery : IRequest<GetEventSummaryResponse>, IC
     // değil, gRPC servisinde her çağrıda yapılır.
     public string CacheKey => CacheKeys.EventSummary(EventId);
 
-    public TimeSpan Duration => TimeSpan.FromMinutes(5);
+    public string CacheGroup => CacheGroups.EventSummary;
 }
