@@ -161,6 +161,9 @@
   <Folder Name="/tests/AuditLog/">
     <Project Path="tests/AuditLog/Gise.AuditLog.UnitTests/Gise.AuditLog.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/tests/Authentication/">
+    <Project Path="tests/Authentication/Gise.Authentication.UnitTests/Gise.Authentication.UnitTests.csproj" />
+  </Folder>
   <Folder Name="/tests/Catalog/">
     <Project Path="tests/Catalog/Gise.Catalog.IntegrationTests/Gise.Catalog.IntegrationTests.csproj" />
     <Project Path="tests/Catalog/Gise.Catalog.UnitTests/Gise.Catalog.UnitTests.csproj" />

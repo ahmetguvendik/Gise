@@ -49,6 +49,11 @@ services:
       # Identity servislerinin servis hesabı (gise-identity); realm JSON'undaki yer tutucu ilk kurulumda bununla dolar.
       IDENTITY_CLIENT_SECRET: ${IDENTITY_CLIENT_SECRET:?deploy/.env içinde IDENTITY_CLIENT_SECRET tanımlı olmalı}
       IDENTITY_ROLES_CLIENT_SECRET: ${IDENTITY_ROLES_CLIENT_SECRET:?deploy/.env içinde IDENTITY_ROLES_CLIENT_SECRET tanımlı olmalı}
+      # Servisler arası gRPC çağıranların servis hesapları (gise-svc-*, bkz. tasarım 6); yer tutucular ilk kurulumda dolar.
+      # Var olan kurulumda:  ./deploy/scripts/keycloak-internal-clients.sh
+      SVC_ORDER_CLIENT_SECRET: ${SVC_ORDER_CLIENT_SECRET:?deploy/.env içinde SVC_ORDER_CLIENT_SECRET tanımlı olmalı}
+      SVC_RESERVATION_CLIENT_SECRET: ${SVC_RESERVATION_CLIENT_SECRET:?deploy/.env içinde SVC_RESERVATION_CLIENT_SECRET tanımlı olmalı}
+      SVC_SEARCH_CLIENT_SECRET: ${SVC_SEARCH_CLIENT_SECRET:?deploy/.env içinde SVC_SEARCH_CLIENT_SECRET tanımlı olmalı}
     # Yalnızca yönetim konsolu için ve yalnızca bu makineden (http://localhost:8180/auth/admin); uygulama trafiği
     # gateway'den. Canlıda bu port açılmaz.
     ports:
@@ -358,6 +363,10 @@ services:
       ConnectionStrings__Reservation: Host=postgres;Database=gise_reservation;Username=gise;Password=${POSTGRES_PASSWORD}
       # Koltuk haritası tutulan koltukları Redis'ten okur.
       Redis__Connection: redis:6379,password=${REDIS_PASSWORD}
+      # gRPC ucu (8081) servisler arası token ister; anahtarlar Keycloak'tan, bu adresten alınır.
+      Keycloak__InternalAuthority: http://keycloak:8080/auth/realms/gise
+      Keycloak__PublicAuthority: http://localhost:8000/auth/realms/gise
+      Keycloak__RequireHttpsMetadata: "false"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
       interval: 10s
@@ -380,6 +389,8 @@ services:
     init: true
     environment:
       ConnectionStrings__Reservation: Host=postgres;Database=gise_reservation;Username=gise;Password=${POSTGRES_PASSWORD}
+      # Catalog'un gRPC ucunu çağırırken kimlik: servis hesabı gise-svc-reservation (hesap adı ve token adresi appsettings'te).
+      Keycloak__ServiceAuth__ClientSecret: ${SVC_RESERVATION_CLIENT_SECRET:?deploy/.env içinde SVC_RESERVATION_CLIENT_SECRET tanımlı olmalı}
     healthcheck:
       # Döngü asılı kalırsa (heartbeat eskirse) ready kontrolü düşer.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
@@ -394,6 +405,9 @@ services:
         condition: service_healthy
       # Inbox ve stok tablolarını reservation-api'nin migration'ları kurar.
       reservation-api:
+        condition: service_healthy
+      # gRPC çağrısı için servis token'ı Keycloak'tan alınır.
+      keycloak:
         condition: service_healthy
 
   # Order saga'sının RabbitMQ komutları (ReserveSeats, ReleaseSeats, ConfirmSeats): koltukları tutar, bırakır ve satar.
@@ -436,6 +450,8 @@ services:
       Keycloak__InternalAuthority: http://keycloak:8080/auth/realms/gise
       Keycloak__PublicAuthority: http://localhost:8000/auth/realms/gise
       Keycloak__RequireHttpsMetadata: "false"
+      # Catalog'un gRPC ucunu çağırırken kimlik: servis hesabı gise-svc-order (hesap adı ve token adresi appsettings'te).
+      Keycloak__ServiceAuth__ClientSecret: ${SVC_ORDER_CLIENT_SECRET:?deploy/.env içinde SVC_ORDER_CLIENT_SECRET tanımlı olmalı}
       # Yalnızca outbox'a yazar; RabbitMQ'ya order-saga-worker gönderir. Bağlantı, hedef adresleri doğru olsun diye.
       RabbitMq__Password: ${RABBITMQ_PASSWORD}
     healthcheck:
@@ -728,6 +744,8 @@ services:
     init: true
     environment:
       Elasticsearch__Password: ${ELASTIC_PASSWORD}
+      # Catalog ve Reservation'ın gRPC uçlarını çağırırken kimlik: servis hesabı gise-svc-search (hesap adı ve token adresi appsettings'te).
+      Keycloak__ServiceAuth__ClientSecret: ${SVC_SEARCH_CLIENT_SECRET:?deploy/.env içinde SVC_SEARCH_CLIENT_SECRET tanımlı olmalı}
     healthcheck:
       # Döngü asılı kalırsa (heartbeat eskirse) ya da Elasticsearch'e ulaşılamazsa ready kontrolü düşer.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
@@ -742,6 +760,9 @@ services:
         condition: service_healthy
       # Koltuk durumu ("Tükendi", "Son N bilet") Reservation'ın gRPC ucundan.
       reservation-api:
+        condition: service_healthy
+      # gRPC çağrıları için servis token'ı Keycloak'tan alınır.
+      keycloak:
         condition: service_healthy
 
   # Hesap ve kullanıcılar: giriş geçmişi (Keycloak olayları) ve admin'in rol verme/alma işleri. Veritabanı yok. Keycloak

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <ProjectReference Include="..\..\..\..\Shared\Gise.Authentication\Gise.Authentication.csproj" />
     <ProjectReference Include="..\..\..\..\Shared\Gise.Contracts\Gise.Contracts.csproj" />
     <ProjectReference Include="..\..\Core\Gise.Order.Application\Gise.Order.Application.csproj" />
     <!-- MassTransit'in outbox'ı Order veritabanında (OrderDbContext). -->

@@ -73,8 +73,8 @@ flowchart LR
     U -- "imzalı PUT/GET" --> MN
     GW --> CLI & CAT & RES & ORD & TIC & SRC & SM
     CAT & RES & ORD & TIC -. "JWT doğrular (JWKS)" .-> KC
-    ORD -- "gRPC, kimliksiz" --> CAT
-    W -- "gRPC, kimliksiz" --> CAT & RES
+    ORD -- "gRPC, servis token'ı" --> CAT
+    W -- "gRPC, servis token'ı" --> CAT & RES
     CAT & RES & ORD & TIC & W --> PG
     W <--> MQ
     ORD --> MQ
@@ -91,7 +91,7 @@ flowchart LR
 | ① → Keycloak | Parola politikası, brute-force koruması, e-posta doğrulama (`deploy/keycloak/gise-realm.json`) | Port `0.0.0.0:8180`'e açık (`deploy/docker-compose.yml:38`), admin konsolu aynı portta, hiçbir rol için MFA yok |
 | ② → ③ Gateway → API | JWT (issuer, audience `gise-api`, imza) `src/Shared/Gise.Authentication/KeycloakAuthentication.cs`; rol policy'leri; handler'larda sahiplik kontrolü (ör. `GetOrderByIdQueryHandler.cs:23`) | Sağlam görünüyor |
 | ① → MinIO | 5 dakikalık imzalı adresler; `tickets/` herkese kapalı; anahtar regex'le doğrulanıyor (`SetEventPosterCommandValidator.cs:12`) | |
-| ③ servis → servis (gRPC, RabbitMQ, Kafka) | **Yalnızca ağda yer almak.** gRPC kimliksiz (tasarım 3.5), Kafka PLAINTEXT (`deploy/docker-compose.yml:78-81`), RabbitMQ'da tek ortak kullanıcı | Ele geçirilen tek bir konteyner bütün mesajları üretebilir |
+| ③ servis → servis (gRPC, RabbitMQ, Kafka) | **Yalnızca ağda yer almak.** gRPC servis token'lı (tasarım 6; ama token şifresiz taşınır), Kafka PLAINTEXT (`deploy/docker-compose.yml:78-81`), RabbitMQ'da tek ortak kullanıcı | Ele geçirilen tek bir konteyner bütün mesajları üretebilir |
 | ③ → ④ Uygulama → veri | Parolalar `.env`'den geliyor | Bütün servisler aynı Postgres süper kullanıcısını (`gise`) ve MinIO root anahtarını kullanıyor |
 | Kullanıcı → admin | Keycloak realm rolleri + her API'nin `Authentication/Policies.cs`'i | Rol yükseltme Keycloak panelinden elle yapılıyor |
 
@@ -122,7 +122,7 @@ flowchart LR
 | T4 | Denetim akışı (`Gise.Logging`) | **R** | (a) `client.ip`, X-Forwarded-For'un **ilk** değerinden alınıyor (`src/Shared/Gise.Logging/UserEnricher.cs:51`). APISIX gelen başlığın sonuna ekleme yaptığı için ilk değer saldırganın yazdığı değerdir. (b) Loglar `acks=0` ile gidiyor ve kuyruk dolunca düşürülüyor (tasarım 8): denetim satırı sessizce kaybolabilir. (c) Keycloak giriş ve admin olayları kapalı. (d) `elastic` süper kullanıcısı denetim kaydını silebilir | Orta × Orta → **Orta** | Kim, ne, hangi kayıt ve sonuç yazılıyor; 1 yıl saklanıyor; başarısız denemeler de yazılıyor | Kayıt **inkâr edilemez** değil: IP uydurulabiliyor, satır kaybolabiliyor, kayıt silinebiliyor |
 | T5 | SPA (nginx + APISIX yanıtları) | **I, E** | XSS ile bellekteki admin token'ı çalınır; admin ya da kapı sayfası çerçeveye alınıp clickjacking yapılır | Düşük × Yüksek → **Orta** | React varsayılan olarak kaçışlıyor; token `localStorage`'da değil | CSP, `frame-ancestors`, `X-Content-Type-Options`, HSTS hiçbiri yok (`src/Client/nginx.conf`; `seed.sh`'ta başlık eklentisi yok) |
 | T6 | catalog-api görüntü işleme | **E, D** | SkiaSharp'ta görüntü çözme CVE'si → RCE. T2'nin giriş kapısı | Düşük × Kritik → **Orta** | Tür ilk baytlardan doğrulanıyor; 5 MB / 40 MP sınırı; upload-url 20/dk; yalnızca organizatör | Çözme işlemi API process'inde yapılıyor, yalıtım yok; kod hangi yetkiyle çalışıyor bilinmiyor (T2) |
-| T7 | gRPC (Catalog, Reservation :8081) | **S, I** | Ağdaki herhangi bir konteyner koltuk ve fiyat verisini çeker, Reservation'ı sorgular | Düşük × Düşük → **Düşük** | Port yalnızca iç ağda | Kimlik yok (tasarım 3.5'te kabul edilmiş). Ciddiyetini T2 belirliyor |
+| T7 | gRPC (Catalog, Reservation :8081) | **S, I** | Ağdaki herhangi bir konteyner koltuk ve fiyat verisini çeker, Reservation'ı sorgular | Düşük × Düşük → **Düşük** | Port yalnızca iç ağda; **her RPC çağıran servisin Keycloak token'ını ister ve yalnızca onu kullanan servise açıktır** (tasarım 6). Dört RPC de salt okunur | Token şifresiz taşınır, ağı dinleyen görebilir (ömrü 5 dk, kitlesi yalnızca gRPC). Ele geçirilen bir serviste kendi hesabının anahtarı da ele geçer, ama yalnızca o servisin RPC'lerine yeter. Ciddiyetini T2 belirliyor |
 | T8 | Search → Elasticsearch | **D** | Herkese açık `fuzziness` + n-gram sorguları 600/dk/IP. Elasticsearch loglarla ortak olduğu için arama yükü denetim kaydının yazılmasını da yavaşlatır | Orta × Düşük-Orta → **Düşük** | IP limiti, sayfa ≤ 48, öneri 2–50 karakter | Arama ve loglar aynı kümede |
 | T9 | Bilet aktarımı | **D / kötüye kullanım** | Aktarım ucu, uydurma adreslere platform adına e-posta göndermek için kullanılır | Düşük × Düşük → **Düşük** | Yalnızca sahip olunan bilet, bilet başına tek bekleyen aktarım, 10/dk/IP | Yeterli |
 | T10 | Kapıda okutma | **E** | Görevli başka bir mekânın etkinliğinde okutma yapar | Düşük × Düşük → **Düşük** | Okutma etkinlik seçerek yapılıyor, zaman penceresi var, işlem atomik | Görevli etkinliğe atanmıyor (tasarım 3.8'de kabul edilmiş) |
@@ -191,7 +191,7 @@ Karar kayıtta dursun diye açıkça yazılmıştır.
 
 - **Kapı görevlisinin her etkinliği seçebilmesi (T10):** görevli zaten güvenilen bir personel ve okutma işlemi denetim kaydına giriyor.
 - **İade satın alana gider:** aktarımla bilet alan kişi, etkinlik iptal olursa parasını geri alamaz. Platformda bilet satışı olmadığı için bilinçli bir iş kararı (tasarım 3.8).
-- **gRPC'de kimlik doğrulama yok (T7):** 2. risk (ağ ve ACL'ler) kapatılırsa ek değeri düşük. 2. risk kapatılmazsa bu kabul geçerli değil.
+- **gRPC taşıması şifresiz (T7):** kimlik doğrulama var (servis token'ı, RPC bazında izin listesi), ama token iç ağda şifresiz HTTP/2 ile gider. 2. risk (ağ ve ACL'ler) kapatılırsa ek değeri düşük; kapatılmazsa token'ı dinleyen biri onu 5 dk boyunca kullanabilir. TLS/mTLS sonraki adım.
 - **APISIX'in yerel sayacı (T11):** tek düğüm olduğu sürece.
 - **Aramanın loglarla aynı Elasticsearch'te olması (T8):** yük ölçülene kadar.
 - **Test ödeme sağlayıcısı:** gerçek sağlayıcıya geçilince ödeme akışının (webhook imzası, idempotency, mutabakat) ayrıca tehdit modeli çıkarılmalı.
