@@ -231,7 +231,7 @@ stateDiagram-v2
 - Topic'i olayı yayan servis açılışta oluşturur; Kafka'da otomatik oluşturma kapalıdır.
 - Kafka olayları varsayılanla **7 gün** tutar; daha eski olaylar topic'te yoktur. Sonradan eklenen bir dinleyici geçmişi topic'ten okuyamaz.
 - **gRPC** (`Gise.Contracts/Protos/catalog.proto`): `GetEventSeats(event_id)` yayındaki etkinliğin koltuklarını bölüm, sıra, numara ve kuruş cinsinden fiyatla döndürür. Reservation, `EventPublished` gelince stoğu bununla kurar. `ListPublishedEvents(page, page_size)` yayındaki, henüz başlamamış etkinlikleri tarih ve ID sırasıyla sayfa sayfa döndürür (sayfa en fazla 500); Search dizini bununla düzenli olarak baştan kurar (bkz. 3.10). Catalog bunları yalnızca **8081** portunda (HTTP/2) sunar; bu port Docker ağının dışına ve gateway'e açık değildir. Hatalar gRPC durum koduna çevrilir: 404 → `NotFound`, iş kuralı → `FailedPrecondition`; `error-code` başlığı merkezi hata kodunu taşır.
-- Servisler arası kimlik doğrulama (Keycloak servis token'ı) henüz yok.
+- Servisler arası kimlik doğrulama: her RPC, çağıran servisin Keycloak servis token'ını ister ve yalnızca onu kullanan servise açıktır (`Gise.Catalog.Api/Authentication/GrpcPolicies.cs`; ayrıntı 6'da).
 - Biçim kuralları (fiyat aralığı, ondalık, tekrar eden bölüm) validator'da; veritabanına bakan kurallar (sahiplik, iptal, bölümün mekâna ait olması) `SetEventPricesCommandHandler`'da.
 
 
@@ -286,7 +286,7 @@ Reservation, Catalog'un olaylarını Kafka'dan alır ve her yayındaki etkinlik 
 - **gRPC** (`Gise.Contracts/Protos/reservation.proto`, Catalog'unki gibi yalnızca iç ağda 8081): `GetAvailability(event_ids)` etkinlik başına koltuk ve satılmamış koltuk sayısını döndürür (bir istekte en fazla 500); Search ana sayfadaki "Tükendi" ve "Son N bilet" bilgisini bununla kurar (bkz. 3.10).
 - Koltuk haritasında "boş" = satılmamış ve şu an tutulmuyor (Redis'e bakılır, bkz. 5). Tutma, bırakma ve satış anında koltuk haritasına (SeatMap) yayın yapılır (bkz. 3.11).
 - Satış (`ConfirmSeats`) ödeme alınınca yapılır (bkz. 4.5).
-- **Henüz yok:** gRPC çağrısında servisler arası kimlik doğrulama.
+- **Kimlik:** `GetAvailability` yalnızca Search'ün servis token'ıyla çağrılır (`Gise.Reservation.Api/Authentication/GrpcPolicies.cs`; bkz. 6). Reservation.Api kullanıcı kimliği (`AddKeycloakAuthentication`) kurmaz: REST uçları herkese açık okuma; yalnızca servisler arası şema vardır.
 
 ### 3.8 Ticket: biletler ve kapı
 
@@ -643,6 +643,13 @@ stateDiagram-v2
   - **Rol verme:** admin, uygulamada Yönetim → Kullanıcılar sayfasından `organizer`, `gate-staff` ve `admin` rollerini verir/alır (identity-api, bkz. 3.12). Keycloak yönetim paneli de çalışır ama orada yapılan değişiklik denetim loguna uygulama satırı olarak girmez.
 - Keycloak'ın mailleri (e-posta doğrulama, şifre sıfırlama) Telgraf'taki gibi **Gmail SMTP** ile gider (`smtp.gmail.com:587`, STARTTLS). Hesap ve uygulama şifresi `deploy/.env`'de: `SMTP_USERNAME`, `SMTP_PASSWORD`. Gönderen adresi Gmail hesabının kendisidir; Gmail başka adresle göndermeye izin vermez. Var olan kurulumda ayar `deploy/scripts/keycloak-smtp.sh` ile uygulanır.
 - **API'lerde token doğrulaması** (`Gise.Authentication`): imza (realm anahtarları), `iss`, `aud` (`gise-api`) ve süre. Yalnızca RS256 kabul edilir; saat toleransı 30 sn (varsayılan 5 dk, süresi dolan token 5 dk daha geçerli sayılırdı).
+- **Servisler arası (gRPC) kimlik:** Catalog ve Reservation'ın gRPC uçları (8081) çağıran servisin token'ını ister. Çağıran kendi Keycloak servis hesabıyla (`client_credentials`) token alır ve her çağrıya ekler; sunucu onu ayrı bir şemayla (`Internal`) doğrular. Kullanıcı token'ıyla aynı Keycloak, aynı imza, `iss` ve süre kuralları; fark kitle ve izin.
+  - **Üç çağıran, üç hesap** (realm'de gizli anahtarlı, rolsüz istemciler; anahtarlar `deploy/.env` → `SVC_*_CLIENT_SECRET`): `gise-svc-order` (order-api), `gise-svc-reservation` (reservation-inbox-worker), `gise-svc-search` (search-sync-worker). Anahtarlar ayrı: biri sızarsa yalnızca o hesap yenilenir. Token'daki `azp` çağıranı söyler. Adlar `Gise.Authentication.InternalClients`'ta.
+  - **Ayrı kitle:** servis token'ı `aud: gise-internal` taşır (hesapta sabit kitle eşleyicisi); kullanıcı token'ı `gise-api`. Şemalar ayrı olduğu için kullanıcı token'ı gRPC'yi, servis token'ı da REST uçlarını çağıramaz.
+  - **RPC bazında izin listesi** (en az yetki, `GrpcPolicies`): `GetEventSeats` yalnızca reservation, `GetEventSummary` yalnızca order, `ListPublishedEvents` ve `GetAvailability` yalnızca search. Token yoksa ya da geçersizse `Unauthenticated` (HTTP 401), geçerli ama o RPC'ye yetkisiz hesapsa `PermissionDenied` (403). Denendi: gerçek middleware hattında token yok, kullanıcı kitlesi, süresi dolmuş, başka servisin hesabı ve yetkili servis (`GrpcAuthorizationTests`).
+  - **İstemci** (`AddServiceToken`): her gRPC istemcisine `Authorization: Bearer` ekler; token süresi bitmeden 30 sn önce yenilenir, her çağrıda istenmez (Identity'deki `KeycloakServiceToken` ile aynı mantık). Sunucu 401 dönerse token atılır, sonraki çağrı yenisini alır. Token alınamazsa ya da sunucu reddederse çağrı başarısız olur (Order'da müşteriye 503). Ayar eksikse (`Keycloak:ServiceAuth:ClientSecret`) servis açılışta düşer: yanlış ayar ilk çağrıda değil hemen görünür.
+  - **Var olan kurulumda** realm JSON'u yalnızca ilk kurulumda içe aktarıldığı için hesaplar `./deploy/scripts/keycloak-internal-clients.sh` ile (staging: `deploy/k8s/keycloak-internal-clients.sh`) eklenir; anahtarlar yoksa önce `deploy/.env` ya da `secrets.sh`. Hesap adı ve token adresi servislerin appsettings'inde (`Keycloak:ServiceAuth`), yalnızca anahtar ortam değişkeniyle gelir.
+  - **Sınır:** token iç ağda şifresiz HTTP/2 ile gider (`http://…:8081`); ağı dinleyen biri onu görebilir (ömrü 5 dk, kitlesi yalnızca gRPC, salt okunur dört RPC). Taşıma şifrelemesi (TLS/mTLS) ve Kubernetes NetworkPolicy ayrı iş (bkz. `docs/threat-model.md`, T2 ve T7).
 - **Keycloak gateway'in arkasında, `/auth` altında** (`KC_HTTP_RELATIVE_PATH`): tarayıcı onunla uygulamayla aynı adreste konuşur, CORS ve ayrı köken yok. Dışarıya verdiği adres sabit (`KC_HOSTNAME=http://localhost:8000/auth`): parola sıfırlama bağlantısı gibi adresler isteğin `Host` başlığından üretilmez (sahte `Host`'la denendi). API'ler anahtarları ve token ucunu konteyner ağından (`keycloak:8080/auth`) ister; `KC_HOSTNAME_BACKCHANNEL_DYNAMIC` bu isteklere kendi adresiyle yanıt verdirir. Keycloak gerçek istemci adresini ve şemayı APISIX'in `X-Forwarded-*` başlıklarından alır (`KC_PROXY_HEADERS`); APISIX bu yüzden konteyner içinde de 8000'de dinler, yoksa Keycloak tarayıcıya token adresi olarak iç portu (`localhost:9080`) veriyordu. **Yönetim konsolu ve `master` realm gateway'den yayınlanmaz;** yerelde yalnızca `http://localhost:8180/auth/admin` (`127.0.0.1`), canlıda bu port açılmaz. Canlıda `start` modu ve HTTPS gerekir.
 - `deploy/keycloak/gise-realm.json` yalnızca ilk açılışta içe aktarılır. Var olan kurulumda realm ayarı değişirse aynı değişiklik yönetim paneli ya da `kcadm.sh` ile de uygulanmalıdır.
 
@@ -768,7 +775,7 @@ Gişe/
 │   ├── docker-compose.yml         # name: gise
 │   ├── apisix/                    # config.yaml (etcd, yönetim API'si), seed.sh (başlangıç route'ları)
 │   ├── keycloak/                  # gise-realm.json
-│   └── scripts/                   # dev-users.sh
+│   └── scripts/                   # dev-users.sh, keycloak-smtp.sh, keycloak-internal-clients.sh
 ├── src/
 │   ├── Shared/
 │   │   ├── Gise.Authentication/   # API'lerin ortak Keycloak JWT ayarı ve rol adları; policy'ler her API'de

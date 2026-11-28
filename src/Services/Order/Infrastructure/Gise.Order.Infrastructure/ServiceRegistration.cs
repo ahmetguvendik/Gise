@@ -1,3 +1,4 @@
+using Gise.Authentication;
 using Gise.Contracts.Grpc.Catalog;
 using Gise.Order.Application.Interfaces;
 using Gise.Order.Infrastructure.Grpc;
@@ -15,7 +16,9 @@ public static class ServiceRegistration
         // Catalog'un gRPC ucu: yalnızca Docker ağının içinden, 8081 (HTTP/2, TLS'siz).
         var catalogGrpcUrl = configuration.GetRequiredSection("Catalog")["GrpcUrl"]
             ?? throw new InvalidOperationException("Catalog:GrpcUrl ayarı eksik.");
-        services.AddGrpcClient<CatalogGrpc.CatalogGrpcClient>(options => options.Address = new Uri(catalogGrpcUrl));
+        // Her çağrıya order-api'nin kendi Keycloak servis token'ı eklenir (gise-svc-order, bkz. tasarım 6).
+        services.AddGrpcClient<CatalogGrpc.CatalogGrpcClient>(options => options.Address = new Uri(catalogGrpcUrl))
+            .AddServiceToken(configuration);
         services.AddScoped<ICatalogClient, CatalogClient>();
 
         // order-api mesaj göndermez ve dinlemez: yayımladığı mesajlar (OrderSubmitted…) siparişle aynı transaction'da

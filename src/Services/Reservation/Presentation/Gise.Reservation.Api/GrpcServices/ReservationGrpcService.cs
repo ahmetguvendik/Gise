@@ -1,12 +1,15 @@
 using Gise.Contracts.Grpc.Reservation;
+using Gise.Reservation.Api.Authentication;
 using Gise.Reservation.Application.Features.Queries.EventStock.Request;
 using Grpc.Core;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Gise.Reservation.Api.GrpcServices;
 
 // Servisler arası senkron uç (sözleşme: Gise.Contracts/Protos/reservation.proto). Yalnızca 8081'den, Docker ağının
-// içinden erişilir; gateway'e açık değil.
+// içinden erişilir; gateway'e açık değil. Çağıran servisin Keycloak servis token'ını ister (bkz. GrpcPolicies); token yoksa
+// Unauthenticated, çağıran bu RPC'ye yetkili değilse PermissionDenied döner.
 public sealed class ReservationGrpcService : ReservationGrpc.ReservationGrpcBase
 {
     // Çağıranın büyük istek atması Reservation'ı yormasın; Search 200'erli gönderir.
@@ -19,6 +22,7 @@ public sealed class ReservationGrpcService : ReservationGrpc.ReservationGrpcBase
         _mediator = mediator;
     }
 
+    [Authorize(Policy = GrpcPolicies.Availability)]
     public override async Task<GetAvailabilityReply> GetAvailability(GetAvailabilityRequest request, ServerCallContext context)
     {
         if (request.EventIds.Count > MaxEventIds)

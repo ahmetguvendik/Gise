@@ -23,6 +23,9 @@ spec:
           valueFrom: { secretKeyRef: { name: gise-secrets, key: POSTGRES_PASSWORD } }
         - name: ConnectionStrings__Reservation
           value: "Host=postgres;Database=gise_reservation;Username=gise;Password=$(POSTGRES_PASSWORD)"
+        # Catalog'un gRPC ucunu çağırırken kimlik: servis hesabı gise-svc-reservation (hesap adı ve token adresi appsettings'te).
+        - name: Keycloak__ServiceAuth__ClientSecret
+          valueFrom: { secretKeyRef: { name: gise-secrets, key: SVC_RESERVATION_CLIENT_SECRET } }
 ---
 apiVersion: v1
 kind: Service

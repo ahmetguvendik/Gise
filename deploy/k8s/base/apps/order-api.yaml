@@ -31,6 +31,9 @@ spec:
           value: "false"
         - name: RabbitMq__Password
           value: "$(RABBITMQ_PASSWORD)"
+        # Catalog'un gRPC ucunu çağırırken kimlik: servis hesabı gise-svc-order (hesap adı ve token adresi appsettings'te).
+        - name: Keycloak__ServiceAuth__ClientSecret
+          valueFrom: { secretKeyRef: { name: gise-secrets, key: SVC_ORDER_CLIENT_SECRET } }
 ---
 apiVersion: v1
 kind: Service

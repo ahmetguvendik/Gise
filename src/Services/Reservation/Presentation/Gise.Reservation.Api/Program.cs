@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using Gise.Authentication;
 using Gise.HealthChecks;
 using Gise.Logging;
+using Gise.Reservation.Api.Authentication;
 using Gise.Reservation.Api.ErrorHandling;
 using Gise.Reservation.Api.GrpcServices;
 using Gise.Reservation.Application;
@@ -18,6 +20,10 @@ builder.UseAppApm("reservation-api");
 // Model bağlama aşamasındaki 400'ler de Türkçe ve aynı biçimde (ErrorHandling/ModelValidationResponses).
 builder.Services.AddControllers().AddTurkishModelValidation();
 builder.Services.AddGrpc();
+
+// gRPC (8081) servisler arası token ister (bkz. tasarım 6). REST uçları herkese açık okuma: kullanıcı kimliği kurulmaz.
+builder.Services.AddInternalAuthentication(builder.Configuration);
+builder.Services.AddAuthorizationBuilder().AddReservationGrpcPolicies();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
@@ -52,6 +58,9 @@ app.UseAppRequestLogging();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 // gRPC yalnızca iç porttan (8081); gateway'in yönlendirdiği 8080'den erişilemez.

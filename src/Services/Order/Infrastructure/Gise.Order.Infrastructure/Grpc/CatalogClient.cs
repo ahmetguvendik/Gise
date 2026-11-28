@@ -38,7 +38,10 @@ public sealed class CatalogClient : ICatalogClient
             // Yayında değil, iptal edilmiş ya da başlamış.
             throw BusinessException.EventNotOnSale(eventId);
         }
-        catch (RpcException ex) when (ex.StatusCode is StatusCode.Unavailable or StatusCode.DeadlineExceeded)
+        // Servis token'ı alınamadı ya da Catalog reddetti (yanlış gizli anahtar, yetkisiz istemci): müşterinin yapabileceği bir şey
+        // yok, hizmet kullanılamıyor sayılır; ayrıntı Catalog'un (401/403) ve bu servisin loglarında.
+        catch (RpcException ex) when (ex.StatusCode is StatusCode.Unavailable or StatusCode.DeadlineExceeded
+            or StatusCode.Unauthenticated or StatusCode.PermissionDenied)
         {
             throw ServiceUnavailableException.Catalog();
         }

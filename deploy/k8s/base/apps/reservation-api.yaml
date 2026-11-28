@@ -28,6 +28,11 @@ spec:
           value: "Host=postgres;Database=gise_reservation;Username=gise;Password=$(POSTGRES_PASSWORD)"
         - name: Redis__Connection
           value: "redis:6379,password=$(REDIS_PASSWORD)"
+        # gRPC ucu (8081) servisler arası token ister; anahtarlar Keycloak'tan alınır (PublicAuthority: appsettings.Staging.json).
+        - name: Keycloak__InternalAuthority
+          value: "http://keycloak:8080/auth/realms/gise"
+        - name: Keycloak__RequireHttpsMetadata
+          value: "false"
 ---
 apiVersion: v1
 kind: Service

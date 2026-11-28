@@ -1,3 +1,4 @@
+using Gise.Authentication;
 using Gise.Contracts.Grpc.Catalog;
 using Gise.Contracts.Grpc.Reservation;
 using Gise.HealthChecks;
@@ -15,12 +16,15 @@ builder.UseAppApm("search-sync-worker");
 // Catalog'un gRPC ucu: yalnızca Docker ağının içinden, 8081 (HTTP/2, TLS'siz).
 var catalogGrpcUrl = builder.Configuration.GetRequiredSection("Catalog")["GrpcUrl"]
     ?? throw new InvalidOperationException("Catalog:GrpcUrl ayarı eksik.");
-builder.Services.AddGrpcClient<CatalogGrpc.CatalogGrpcClient>(options => options.Address = new Uri(catalogGrpcUrl));
+// Her çağrıya worker'ın kendi Keycloak servis token'ı eklenir (gise-svc-search, bkz. tasarım 6).
+builder.Services.AddGrpcClient<CatalogGrpc.CatalogGrpcClient>(options => options.Address = new Uri(catalogGrpcUrl))
+    .AddServiceToken(builder.Configuration);
 
 // Reservation'ın gRPC ucu: koltuk durumu, aynı biçimde.
 var reservationGrpcUrl = builder.Configuration.GetRequiredSection("Reservation")["GrpcUrl"]
     ?? throw new InvalidOperationException("Reservation:GrpcUrl ayarı eksik.");
-builder.Services.AddGrpcClient<ReservationGrpc.ReservationGrpcClient>(options => options.Address = new Uri(reservationGrpcUrl));
+builder.Services.AddGrpcClient<ReservationGrpc.ReservationGrpcClient>(options => options.Address = new Uri(reservationGrpcUrl))
+    .AddServiceToken(builder.Configuration);
 
 // Arama dizini (Elasticsearch).
 builder.Services.AddInfrastructureServices(builder.Configuration);

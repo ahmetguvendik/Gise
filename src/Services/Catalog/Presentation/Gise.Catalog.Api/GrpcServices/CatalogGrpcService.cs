@@ -1,14 +1,17 @@
+using Gise.Catalog.Api.Authentication;
 using Gise.Catalog.Application.Features.Queries.Event.Request;
 using Gise.Contracts.Grpc.Catalog;
 using Gise.Exceptions;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Gise.Catalog.Api.GrpcServices;
 
 // Servisler arası senkron uç (sözleşme: Gise.Contracts/Protos/catalog.proto). Yalnızca 8081'den,
-// Docker ağının içinden erişilir; gateway'e açık değil.
+// Docker ağının içinden erişilir; gateway'e açık değil. Her RPC, çağıran servisin Keycloak servis token'ını ister
+// (bkz. GrpcPolicies); token yoksa Unauthenticated, çağıran o RPC'ye yetkili değilse PermissionDenied döner.
 public sealed class CatalogGrpcService : CatalogGrpc.CatalogGrpcBase
 {
     private readonly IMediator _mediator;
@@ -20,6 +23,7 @@ public sealed class CatalogGrpcService : CatalogGrpc.CatalogGrpcBase
         _timeProvider = timeProvider;
     }
 
+    [Authorize(Policy = GrpcPolicies.EventSeats)]
     public override async Task<GetEventSeatsReply> GetEventSeats(GetEventSeatsRequest request, ServerCallContext context)
     {
         if (!Guid.TryParse(request.EventId, out var eventId))
@@ -48,6 +52,7 @@ public sealed class CatalogGrpcService : CatalogGrpc.CatalogGrpcBase
         }
     }
 
+    [Authorize(Policy = GrpcPolicies.EventSummary)]
     public override async Task<GetEventSummaryReply> GetEventSummary(GetEventSummaryRequest request, ServerCallContext context)
     {
         if (!Guid.TryParse(request.EventId, out var eventId))
@@ -76,6 +81,7 @@ public sealed class CatalogGrpcService : CatalogGrpc.CatalogGrpcBase
         }
     }
 
+    [Authorize(Policy = GrpcPolicies.PublishedEvents)]
     public override async Task<ListPublishedEventsReply> ListPublishedEvents(ListPublishedEventsRequest request, ServerCallContext context)
     {
         // Çağıranın büyük sayfa istemesi Catalog'u yormasın.

@@ -36,7 +36,9 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
     context.ProblemDetails.Extensions["traceId"] = Activity.Current?.TraceId.ToString() ?? context.HttpContext.TraceIdentifier;
 });
 
-builder.Services.AddKeycloakAuthentication(builder.Configuration).AddCatalogPolicies();
+// gRPC (8081) servisler arası token ister: ayrı şema ve ayrı kitle (bkz. tasarım 6); REST uçları kullanıcı token'ıyla çalışır.
+builder.Services.AddInternalAuthentication(builder.Configuration);
+builder.Services.AddKeycloakAuthentication(builder.Configuration).AddCatalogPolicies().AddCatalogGrpcPolicies();
 builder.Services.AddApplicationServices();
 builder.Services.AddPersistenceServices(builder.Configuration);
 builder.Services.AddInfrastructureServices(builder.Configuration);

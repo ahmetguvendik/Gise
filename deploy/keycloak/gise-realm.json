@@ -119,6 +119,90 @@
       "implicitFlowEnabled": false,
       "serviceAccountsEnabled": true,
       "frontchannelLogout": false
+    },
+    {
+      "clientId": "gise-svc-order",
+      "name": "Gişe Order (servisler arası gRPC)",
+      "description": "order-api, Catalog'un gRPC ucunu (GetEventSummary) çağırırken kimliğini bununla kanıtlar. Rolü yok; token yalnızca gise-internal kitlesini taşır (Gise.Authentication.InternalClients).",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${SVC_ORDER_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "gise-internal-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "gise-internal",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "gise-svc-reservation",
+      "name": "Gişe Reservation (servisler arası gRPC)",
+      "description": "reservation-inbox-worker, Catalog'un gRPC ucunu (GetEventSeats) çağırırken kimliğini bununla kanıtlar. Rolü yok; token yalnızca gise-internal kitlesini taşır.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${SVC_RESERVATION_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "gise-internal-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "gise-internal",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "gise-svc-search",
+      "name": "Gişe Search (servisler arası gRPC)",
+      "description": "search-sync-worker, Catalog (ListPublishedEvents) ve Reservation (GetAvailability) gRPC uçlarını çağırırken kimliğini bununla kanıtlar. Rolü yok; token yalnızca gise-internal kitlesini taşır.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${SVC_SEARCH_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "gise-internal-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "gise-internal",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "users": [

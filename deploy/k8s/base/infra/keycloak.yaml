@@ -68,6 +68,14 @@ spec:
               valueFrom: { secretKeyRef: { name: gise-secrets, key: IDENTITY_CLIENT_SECRET } }
             - name: IDENTITY_ROLES_CLIENT_SECRET
               valueFrom: { secretKeyRef: { name: gise-secrets, key: IDENTITY_ROLES_CLIENT_SECRET } }
+            # Servisler arası gRPC çağıranların servis hesapları (gise-svc-*); realm JSON'undaki yer tutucular ilk kurulumda dolar.
+            # Var olan kümede:  ./keycloak-internal-clients.sh
+            - name: SVC_ORDER_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: gise-secrets, key: SVC_ORDER_CLIENT_SECRET } }
+            - name: SVC_RESERVATION_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: gise-secrets, key: SVC_RESERVATION_CLIENT_SECRET } }
+            - name: SVC_SEARCH_CLIENT_SECRET
+              valueFrom: { secretKeyRef: { name: gise-secrets, key: SVC_SEARCH_CLIENT_SECRET } }
           volumeMounts:
             - { name: data, mountPath: /opt/keycloak/data }
             - { name: import, mountPath: /opt/keycloak/data/import }

@@ -23,6 +23,9 @@ spec:
           valueFrom: { secretKeyRef: { name: gise-secrets, key: ELASTIC_PASSWORD } }
         - name: Elasticsearch__Password
           value: "$(ELASTIC_PASSWORD)"
+        # Catalog ve Reservation'ın gRPC uçlarını çağırırken kimlik: servis hesabı gise-svc-search (hesap adı ve token adresi appsettings'te).
+        - name: Keycloak__ServiceAuth__ClientSecret
+          valueFrom: { secretKeyRef: { name: gise-secrets, key: SVC_SEARCH_CLIENT_SECRET } }
 ---
 apiVersion: v1
 kind: Service

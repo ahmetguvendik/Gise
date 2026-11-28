@@ -1,3 +1,4 @@
+using Gise.Authentication;
 using Gise.Contracts.Grpc.Catalog;
 using Gise.HealthChecks;
 using Gise.Logging;
@@ -18,7 +19,9 @@ builder.Services.AddDbContext<InboxWorkerDbContext>(options => options
 // Catalog'un gRPC ucu: yalnızca Docker ağının içinden, 8081 (HTTP/2, TLS'siz).
 var catalogGrpcUrl = builder.Configuration.GetRequiredSection("Catalog")["GrpcUrl"]
     ?? throw new InvalidOperationException("Catalog:GrpcUrl ayarı eksik.");
-builder.Services.AddGrpcClient<CatalogGrpc.CatalogGrpcClient>(options => options.Address = new Uri(catalogGrpcUrl));
+// Her çağrıya worker'ın kendi Keycloak servis token'ı eklenir (gise-svc-reservation, bkz. tasarım 6).
+builder.Services.AddGrpcClient<CatalogGrpc.CatalogGrpcClient>(options => options.Address = new Uri(catalogGrpcUrl))
+    .AddServiceToken(builder.Configuration);
 
 // Kafka'dan okuyup inbox'a yazar; Worker inbox'ı işler.
 builder.Services.AddHostedService<CatalogEventsConsumer>();
