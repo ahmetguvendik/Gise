@@ -1,25 +1,18 @@
 using FluentValidation;
 using Gise.Catalog.Application.Features.Commands.Venue.Request;
-using Microsoft.Extensions.Configuration;
 
 namespace Gise.Catalog.Application.Validators;
 
 // Tek bir bölüm ve sıraları; mekân oluşturma ve düzen güncelleme aynı kuralları kullanır.
 public sealed class VenueSectionInputValidator : AbstractValidator<VenueSectionInput>
 {
-    public VenueSectionInputValidator(IConfiguration configuration)
+    public VenueSectionInputValidator()
     {
-        // Sınırlar appsettings'teki CatalogRules bölümünden okunur.
-        var rules = configuration.GetRequiredSection("CatalogRules");
-        var sectionNameMaxLength = rules.GetValue<int>("SectionNameMaxLength");
-        var rowNameMaxLength = rules.GetValue<int>("RowNameMaxLength");
-        var maxSeatsPerRow = rules.GetValue<int>("MaxSeatsPerRow");
-
         RuleLevelCascadeMode = CascadeMode.Stop;
 
         RuleFor(s => s.Name)
             .NotEmpty().WithMessage("Bölüm adı gereklidir.")
-            .MaximumLength(sectionNameMaxLength).WithMessage($"Bölüm adı en fazla {sectionNameMaxLength} karakter olabilir.");
+            .MaximumLength(100).WithMessage("Bölüm adı en fazla 100 karakter olabilir.");
 
         RuleFor(s => s.Rows)
             .NotEmpty().WithMessage("Her bölümde en az bir sıra olmalıdır.")
@@ -31,11 +24,11 @@ public sealed class VenueSectionInputValidator : AbstractValidator<VenueSectionI
         {
             row.RuleFor(r => r.Row)
                 .NotEmpty().WithMessage("Sıra adı gereklidir.")
-                .MaximumLength(rowNameMaxLength).WithMessage($"Sıra adı en fazla {rowNameMaxLength} karakter olabilir.");
+                .MaximumLength(10).WithMessage("Sıra adı en fazla 10 karakter olabilir.");
 
             row.RuleFor(r => r.SeatCount)
-                .InclusiveBetween(1, maxSeatsPerRow)
-                .WithMessage($"Bir sırada 1 ile {maxSeatsPerRow} arasında koltuk olabilir.");
+                .InclusiveBetween(1, 100)
+                .WithMessage("Bir sırada 1 ile 100 arasında koltuk olabilir.");
         });
     }
 }
@@ -44,15 +37,13 @@ public static class VenueLayoutRuleExtensions
 {
     // Bölüm listesinin bütünü: en az bir bölüm, tekrarsız adlar, mekân başına koltuk sınırı.
     public static IRuleBuilderOptions<T, List<VenueSectionInput>> ValidVenueLayout<T>(
-        this IRuleBuilder<T, List<VenueSectionInput>> rule, IConfiguration configuration)
+        this IRuleBuilder<T, List<VenueSectionInput>> rule)
     {
-        var maxSeatsPerVenue = configuration.GetRequiredSection("CatalogRules").GetValue<int>("MaxSeatsPerVenue");
-
         return rule
             .NotEmpty().WithMessage("En az bir bölüm eklenmelidir.")
             .Must(sections => sections.Select(s => (s.Name ?? string.Empty).Trim().ToLowerInvariant()).Distinct().Count() == sections.Count)
             .WithMessage("Bölüm adları tekrar edemez.")
-            .Must(sections => sections.Sum(s => s.Rows?.Sum(r => r.SeatCount) ?? 0) <= maxSeatsPerVenue)
-            .WithMessage($"Bir mekânda en fazla {maxSeatsPerVenue} koltuk olabilir.");
+            .Must(sections => sections.Sum(s => s.Rows?.Sum(r => r.SeatCount) ?? 0) <= 5000)
+            .WithMessage("Bir mekânda en fazla 5000 koltuk olabilir.");
     }
 }

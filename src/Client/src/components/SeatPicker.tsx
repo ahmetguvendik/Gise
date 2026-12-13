@@ -9,7 +9,7 @@ import { useLiveSeats } from '../lib/useLiveSeats'
 import type { SeatMap, SeatMapSeat, SeatMapSection, SeatsChanged } from '../types'
 import { ErrorAlert } from './ErrorAlert'
 
-// Order'ın kuralıyla aynı (OrderRules:MaxSeatsPerOrder); asıl kontrol backend'de.
+// Order'ın kuralıyla aynı (CreateOrderCommandValidator); asıl kontrol backend'de.
 const MAX_SEATS = 5
 
 interface Props {

@@ -180,7 +180,7 @@ Fiyat **bölüm başına** belirlenir: her bölümün bir etkinlikte tek fiyatı
 **Mekân** (yalnızca admin; ön yüzde "Mekânlar" sayfası):
 
 - `PUT /api/venues/{id}`: ad ve şehir her zaman değişir.
-- **Şehir serbest metin değildir:** mekân formunda Türkiye'nin 81 ilinden biri açılır listeden seçilir (Türkçe alfabe sırasıyla); mekâna il adı yazılır. Liste değişmeyen referans verisi olduğu için **ön yüzde sabit** durur (`src/Client/src/lib/cities.ts`), sunucudan çekilmez; Redis ya da ayrı bir uç yoktur. Böylece "ankara", "Ankara " gibi yazım farkları Search'teki şehir filtresini ve önerilerini bölmez. Sunucu şehri yalnızca uzunluk açısından denetler (`CityMaxLength`): API'yi doğrudan çağıran biri listede olmayan bir şehir yazabilir; mekân oluşturmak admin'e açık olduğu ve form listeyi zorunlu kıldığı için kabul edildi.
+- **Şehir serbest metin değildir:** mekân formunda Türkiye'nin 81 ilinden biri açılır listeden seçilir (Türkçe alfabe sırasıyla); mekâna il adı yazılır. Liste değişmeyen referans verisi olduğu için **ön yüzde sabit** durur (`src/Client/src/lib/cities.ts`), sunucudan çekilmez; Redis ya da ayrı bir uç yoktur. Böylece "ankara", "Ankara " gibi yazım farkları Search'teki şehir filtresini ve önerilerini bölmez. Sunucu şehri yalnızca uzunluk açısından denetler (en fazla 100 karakter, mekân doğrulayıcılarında): API'yi doğrudan çağıran biri listede olmayan bir şehir yazabilir; mekân oluşturmak admin'e açık olduğu ve form listeyi zorunlu kıldığı için kabul edildi.
 - `PUT /api/venues/{id}/layout`: bölüm düzeni yalnızca mekânda **hiç etkinlik yokken** (taslak dahil) değişir; varsa 422 `VENUE_HAS_EVENTS`. Fiyatlar ve Reservation'ın koltuk stoğu bölümlere bağlıdır.
 - `DELETE /api/venues/{id}`: yalnızca etkinliği olmayan mekân silinir (aynı kural).
 
@@ -523,7 +523,7 @@ Saga'nın koltuk tutma kısmı. Ödeme ve bilet adımları 4.5'te.
 - **Tekrar ve sıra:**
   - Redis kilidinin değeri siparişin ID'sidir: `ReserveSeats` yeniden gelirse Lua betiği kendi kilidini tanır, siparişin var olan tutması döner (`seat_holds.order_id` benzersiz).
   - `ReserveSeats` ve `ReleaseSeats` ayrı kuyruklarda olduğu için sıraları garanti değildir. "Bırak" önce gelirse sipariş için "bırakıldı" kaydı yazılır; sonradan gelen "tut" koltuk tutmaz (`HOLD_ORDER_CLOSED`).
-- **Ayarlar:** `OrderRules` (ödeme süresi 10 dk, siparişte en fazla 5 koltuk), `RabbitMq`, `Catalog` (gRPC adresi).
+- **Ayarlar:** `OrderRules` (ödeme süresi 10 dk), `RabbitMq`, `Catalog` (gRPC adresi). Siparişte en fazla 5 koltuk sınırı ayar değil, `CreateOrderCommandValidator`'da düz sayıdır.
 - **Ön yüz:**
   - Yayındaki etkinliğin sayfasında koltuk haritası: bölüm ve sıralar, boş, seçili ve dolu koltuklar. En fazla 5 koltuk seçilir; seçim yapıldıkça altta toplam ve "Satın al" görünür. Giriş yapılmamışsa önce girişe gider.
   - Sipariş sayfası (`/siparis/:id`): koltuklar tutulurken saniyede bir yoklar; "ödeme bekleniyor"da geri sayım, koltuklar ve toplam, kart formu (4.5), "Siparişten vazgeç". Kapanan siparişte sebebi ve koltuk seçimine dönüş.
@@ -601,7 +601,7 @@ stateDiagram-v2
 ### 5.1 Uygulama
 
 - Koltukları müşteri doğrudan tutmaz; sipariş tutar (bkz. 4.3). Reservation'ın RabbitMQ tüketicileri (`ReserveSeatsConsumer`, `ReleaseSeatsConsumer`, `ConfirmSeatsConsumer`, `reservation-command-worker`'da) MediatR komutlarını (`HoldSeatsCommand`, `ReleaseHoldCommand`, `ConfirmHoldCommand`) çağırır. Ödeme alınınca koltuklar satılır (bkz. 4.5). Her tutma bir siparişe aittir (`order_id` zorunlu ve benzersiz); müşteri `customer_id`. Koltuklar tutulmadan "bırak" gelirse koltuksuz bir `Released` kaydı, siparişin etkinliği ve müşterisiyle yazılır.
-- **Kurallar** (`ReservationRules`, appsettings): tutma 10 dakika; bir seferde en fazla 5 koltuk; aynı koltuk iki kez seçilemez.
+- **Kurallar:** tutma süresi 10 dakika (`ReservationRules:HoldMinutes`, appsettings); bir seferde en fazla 5 koltuk (`HoldSeatsCommandValidator`'da düz sayı); aynı koltuk iki kez seçilemez.
   - Etkinlik satışta olmalı (iptal edilmemiş, başlamamış): değilse `STOCK_NOT_ON_SALE`.
   - Koltuklar o etkinliğe ait olmalı: değilse `HOLD_SEAT_NOT_IN_EVENT`.
   - Bir müşterinin aynı etkinlikte ödemesi bekleyen tek siparişi olur: `HOLD_ALREADY_ACTIVE`.
@@ -828,7 +828,7 @@ Her servis aynı düzendedir:
 - `Features` düzeni Telgraf'taki gibidir: `Commands/<Varlık>/Request|Response`, `Queries/<Varlık>/Request|Response`, `Handlers/<Varlık>/CommandHandlers|QueryHandlers`.
 - Komut ve sorgular Telgraf'taki gibi MediatR (14.1.0) üzerinden gider: controller'lar yalnızca `_mediator.Send(...)` çağırır, handler'lar `IRequestHandler<,>` uygular. Kayıt Application'daki `ServiceRegistration` içindedir (`AddMediatR` + `RegisterServicesFromAssembly`).
 - Girdi doğrulaması FluentValidation ile `Application/Behaviors/ValidationBehavior` (`IPipelineBehavior<,>`) içinde, handler'dan önce yapılır; hata `GlobalExceptionHandler`'da 400 ValidationProblemDetails'e çevrilir.
-- Entity'ler Telgraf'taki gibi düz sınıflardır: `get; set;` özellikler, kural ve `throw` yok. Doğrulama sınırları (ad uzunlukları, koltuk ve fiyat üst sınırları) appsettings'te durur, ör. Catalog'da `CatalogRules` bölümü; validator'lar `IConfiguration`'dan okur. Sütun boyları EF yapılandırmasında sayı olarak yazılıdır (`HasMaxLength(200)`); appsettings'teki uzunluk sütun boyunu aşmamalıdır, aşarsa veritabanı kaydı reddeder.
+- Entity'ler Telgraf'taki gibi düz sınıflardır: `get; set;` özellikler, kural ve `throw` yok. **Doğrulama sınırları appsettings'te tutulmaz:** ad uzunlukları, koltuk ve fiyat üst sınırları, sebep uzunlukları doğrulayıcıda FluentValidation kuralı olarak düz sayıdır, mesajındaki sayıyla birlikte (Telgraf'taki gibi: `.MaximumLength(200).WithMessage("... en fazla 200 karakter ...")`). Doğrulayıcılar `IConfiguration` almaz. appsettings'te çalışma ayarı olan değerler kalır (ödeme ve tutma süreleri, önbellek süreleri, adresler). Sütun boyları EF yapılandırmasında sayı olarak yazılıdır (`HasMaxLength(200)`); doğrulayıcıdaki uzunluk sütun boyunu aşmamalıdır, aşarsa veritabanı kaydı reddeder.
 - İş kuralları handler'larda uygulanır. Hatalar merkezidir (`src/Shared/Gise.Exceptions`): `AppException` tabanından türeyen `ValidationException` (400), `UnauthorizedException` (401), `ForbiddenException` (403), `NotFoundException` (404), `ConflictException` (409), `BusinessException` (422). Her hata bir `ErrorCode` taşır (`ErrorCodes`); hazır fabrika metotlarıyla atılır, ör. `throw NotFoundException.Event(id)`.
 - `GlobalExceptionHandler` her `AppException`'ı aynı biçimde ProblemDetails'e çevirir: `title` = mesaj, `detail` = açıklama, `errorCode` = kod. Tanınmayan hata 500 olur ve loglanır.
 - Hatalar RFC 7807 **ProblemDetails** biçiminde ve Türkçe döner.

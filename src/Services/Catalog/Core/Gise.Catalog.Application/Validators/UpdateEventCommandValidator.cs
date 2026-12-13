@@ -1,20 +1,15 @@
 using FluentValidation;
 using Gise.Catalog.Application.Features.Commands.Event.Request;
-using Microsoft.Extensions.Configuration;
 
 namespace Gise.Catalog.Application.Validators;
 
 public sealed class UpdateEventCommandValidator : AbstractValidator<UpdateEventCommand>
 {
-    public UpdateEventCommandValidator(TimeProvider timeProvider, IConfiguration configuration)
+    public UpdateEventCommandValidator(TimeProvider timeProvider)
     {
-        // Sınır appsettings'teki CatalogRules bölümünden okunur.
-        var titleMaxLength = configuration.GetRequiredSection("CatalogRules").GetValue<int>("EventTitleMaxLength");
-
         RuleFor(x => x.Title)
             .NotEmpty().WithMessage("Etkinlik adı gereklidir.")
-            .MaximumLength(titleMaxLength)
-            .WithMessage($"Etkinlik adı en fazla {titleMaxLength} karakter olabilir.");
+            .MaximumLength(200).WithMessage("Etkinlik adı en fazla 200 karakter olabilir.");
 
         RuleFor(x => x.VenueId)
             .NotEmpty().WithMessage("Mekân seçilmelidir.");
