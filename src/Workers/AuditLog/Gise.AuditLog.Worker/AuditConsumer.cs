@@ -22,6 +22,7 @@ public sealed class AuditConsumer : BackgroundService
     private readonly string _consumerGroup;
     private readonly int _batchSize;
     private readonly TimeSpan _errorBackoff;
+    private readonly TimeSpan _rejoinTimeout;
 
     public AuditConsumer(IServiceScopeFactory scopeFactory, IConfiguration configuration, WorkerHeartbeat heartbeat, ILogger<AuditConsumer> logger)
     {
@@ -35,6 +36,12 @@ public sealed class AuditConsumer : BackgroundService
         _consumerGroup = kafka["ConsumerGroup"] ?? throw new InvalidOperationException("Kafka:ConsumerGroup ayarı eksik.");
         _batchSize = kafka.GetValue<int>("BatchSize");
         _errorBackoff = TimeSpan.FromSeconds(kafka.GetValue<int>("ErrorBackoffSeconds"));
+
+        // 0 ya da eksik ayar tüketiciyi her turda yeniden kurardı; açılışta düşsün.
+        var rejoinSeconds = kafka.GetValue<int>("RejoinTimeoutSeconds");
+        if (rejoinSeconds <= 0)
+            throw new InvalidOperationException("Kafka:RejoinTimeoutSeconds ayarı eksik ya da 0.");
+        _rejoinTimeout = TimeSpan.FromSeconds(rejoinSeconds);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -42,6 +49,17 @@ public sealed class AuditConsumer : BackgroundService
         // Consume() bloklayan bir çağrı; uygulamanın açılışını tutmasın.
         await Task.Yield();
 
+        // ConsumeAsync gruptan düşen tüketiciyi bırakıp döner; kapanma istenmedikçe yenisi kurulur.
+        while (!stoppingToken.IsCancellationRequested)
+            await ConsumeAsync(stoppingToken);
+    }
+
+    // Bir tüketici kurar; kapanma istenene ya da gruptan düşene kadar okur. Gruptan düşme: Kafka kısa süre yanıt vermeyince
+    // grup oturumu zaman aşımına uğrar, üye gruptan atılır ve kendiliğinden geri dönmeyebilir; tüketici hata vermeden boşta
+    // kalır, sağlık kontrolü de görmez (döngü atıyor, tüketici okumuyor). Bölüm ataması _rejoinTimeout boyunca boş kalırsa
+    // tüketici bırakılır.
+    private async Task ConsumeAsync(CancellationToken stoppingToken)
+    {
         using var consumer = new ConsumerBuilder<Ignore, string>(new ConsumerConfig
         {
             BootstrapServers = _bootstrapServers,
@@ -57,9 +75,27 @@ public sealed class AuditConsumer : BackgroundService
 
         // Topic yokluğu her turda yeniden loglanmasın.
         var topicMissingLogged = false;
+        DateTime? withoutAssignmentSince = null;
 
         while (!stoppingToken.IsCancellationRequested)
         {
+            if (consumer.Assignment.Count > 0)
+            {
+                withoutAssignmentSince = null;
+                topicMissingLogged = false;
+            }
+            else if (!topicMissingLogged)
+            {
+                // Topic yokken atama olmaması beklenen durum; o zaman süre sayılmaz.
+                withoutAssignmentSince ??= DateTime.UtcNow;
+                if (DateTime.UtcNow - withoutAssignmentSince.Value > _rejoinTimeout)
+                {
+                    _logger.LogWarning("'{Topic}' tüketicisi {Seconds} sn'dir hiçbir bölüme atanmadı (grup oturumu düşmüş olabilir); yeniden kuruluyor.",
+                        _topic, (int)_rejoinTimeout.TotalSeconds);
+                    break;
+                }
+            }
+
             var batch = new List<ConsumeResult<Ignore, string>>();
             try
             {
@@ -100,7 +136,15 @@ public sealed class AuditConsumer : BackgroundService
             }
         }
 
-        consumer.Close();
+        try
+        {
+            consumer.Close();
+        }
+        catch (Exception ex)
+        {
+            // Kafka yanıt vermiyorsa kapanış da başarısız olabilir; yeni tüketici yine kurulur.
+            _logger.LogWarning(ex, "Kafka tüketicisi kapatılamadı.");
+        }
     }
 
     // İlk mesaj için bekler, sonra beklemeden hazır olanları alır; bir parti tek transaction'da yazılır.
