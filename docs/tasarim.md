@@ -693,6 +693,7 @@ stateDiagram-v2
 - Sayaç APISIX'in belleğindedir (`policy: local`). Birden çok APISIX düğümüne çıkılırsa her düğüm kendi sayar ve sınır düğüm sayısı kadar gevşer; o zaman `redis` politikasına geçilir (Telgraf notu).
 - etcd dışarıya açık değildir ve kimlik doğrulaması kapalıdır (yalnızca compose ağında). Canlıda etcd'de kimlik doğrulaması ve TLS açılmalı, yönetim API'sine erişim de daraltılmalı.
 - Koltuk tutan sipariş açma ucu IP başına dakikada 10 ile sınırlıdır; kullanıcı bazlı sınır henüz yok.
+- **Yanıt sıkıştırma** (2026-12-13): `gzip` eklentisi genel kural olarak (`global_rules/gzip`, `deploy/apisix/seed.sh`) yalnızca `application/json` ve `application/problem+json` yanıtlara uygulanır; afiş, QR ve SPA dosyaları etkilenmez, `Vary: Accept-Encoding` eklenir, sıkıştırma istemeyen istemci düz yanıt alır. Seviye 1: en büyük yanıt olan koltuk haritası (5000 koltuk) 557 KB'tan yaklaşık 100 KB'a iner (ölçüm: 557.303 → 100.472 bayt, içerik birebir aynı), CPU bedeli yaklaşık 2-3 ms; seviye 5 yalnızca 10 KB daha kazandırıp CPU'yu ikiye katlar. `min_length` (1 KB) nginx'te yalnızca `Content-Length` olan yanıtlarda işler; .NET yanıtları `chunked` geldiği için küçük JSON'lar da sıkıştırılır, kabul edildi. Bu yalnızca ağ yükünü azaltır: koltuk haritası hâlâ her istekte PostgreSQL'den bütün koltukları okur ve Redis'e 5000 anahtarlık `MGET` atar (bkz. 3.7); onun için sıradaki adım kısa süreli önbellek.
 - **Telgraf dersi:** APISIX'in DNS önbellek süresi kısa tutulur; aksi halde yeniden başlatılan bir konteynerin eski IP'sine gider.
 
 ---

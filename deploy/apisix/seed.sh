@@ -107,6 +107,13 @@ upstream healthcheck healthcheck-api:8080
 upstream client client:80
 upstream keycloak keycloak:8080
 
+echo "Genel kurallar"
+# Yanıt sıkıştırma: yalnızca JSON (eklentinin varsayılanı yalnızca text/html); afiş, QR gibi zaten sıkıştırılmış içerik ve SPA
+# dosyaları etkilenmez. min_length (nginx) yalnızca Content-Length başlığı olan yanıtlarda işler; .NET yanıtları chunked
+# geldiği için küçük JSON'lar da sıkıştırılır, kabul edildi. Seviye 1: koltuk haritası (5000 koltuk) 557 KB -> yaklaşık 100 KB,
+# yaklaşık 2 ms CPU; seviye 5 yalnızca 10 KB daha kazandırıp CPU'yu ikiye katlar. Vary: Accept-Encoding eklenir.
+put global_rules/gzip '{"plugins": {"gzip": {"types": ["application/json", "application/problem+json"], "min_length": 1024, "comp_level": 1, "vary": true}}}'
+
 echo "Catalog: etkinlikler"
 endpoint events-mine     GET    /api/events/mine           catalog events "Organizatörün etkinlikleri, taslaklar dahil"
 endpoint events-pending  GET    /api/events/pending        catalog events "Onay bekleyenler (admin)"
