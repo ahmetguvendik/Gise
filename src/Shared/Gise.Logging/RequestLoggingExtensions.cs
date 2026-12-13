@@ -12,6 +12,7 @@ public static class RequestLoggingExtensions
     // İstek logu (bkz. tasarım 8): API'ye gelen her istek için tek satır; kim ve nereden (actor.*, client.ip) UserEnricher'dan.
     // ASP.NET Core'un kendi istek logları Warning'de kalır: istek başına birkaç satır yazarlar. Adres sorgu dizesiz yazılır:
     // koltuk haritası websocket'inde token sorgu dizesinde. Sağlık yoklamaları yazılmaz. Pipeline'ın başında çağrılır.
+    // Seviye: 4xx ve 5xx Error (401 ve 404 dahil; kullanıcı kararı, 2026-12-13), hata oranı kontrolü bunları sayar.
     public static IApplicationBuilder UseAppRequestLogging(this IApplicationBuilder app)
     {
         app.UseSerilogRequestLogging(options =>
@@ -20,8 +21,7 @@ public static class RequestLoggingExtensions
 
             options.GetLevel = (context, _, exception) =>
                 context.Request.Path.StartsWithSegments("/health") ? LogEventLevel.Verbose
-                : exception is not null || context.Response.StatusCode >= 500 ? LogEventLevel.Error
-                : context.Response.StatusCode >= 400 ? LogEventLevel.Warning
+                : exception is not null || context.Response.StatusCode >= 400 ? LogEventLevel.Error
                 : LogEventLevel.Information;
         });
 
