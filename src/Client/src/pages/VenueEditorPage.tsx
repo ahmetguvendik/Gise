@@ -6,11 +6,15 @@ import { ApiError, toApiError } from '../api/http'
 import { venuesApi } from '../api/venues'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { LayoutEditor } from '../components/LayoutEditor'
-import { SeatPreview } from '../components/SeatPreview'
+import { VenuePreview3D } from '../components/VenuePreview3D'
+import { VenueTypePicker } from '../components/VenueTypePicker'
 import { CITIES } from '../lib/cities'
-import type { VenueSectionInput } from '../types'
+import { venueTemplate } from '../lib/venueTemplates'
+import { venueTypeInfo } from '../lib/venueTypes'
+import type { SectionZone, VenueSectionInput, VenueType } from '../types'
 
-const emptyLayout = (): VenueSectionInput[] => [{ name: '', rows: [{ row: '1', seatCount: 10 }] }]
+// Yeni mekân bir örnek yerleşimle açılır: tip seçilir seçilmez 3D önizleme dolu görünür, yönetici üzerinde oynar.
+const DEFAULT_TYPE: VenueType = 'Theater'
 
 // API alan hatalarını "sections[0].rows[1].seatCount" diye döner; kullanıcıya hangi bölüm ve sıra olduğu söylenir.
 function withLayoutNames(error: ApiError, sections: VenueSectionInput[]) {
@@ -28,6 +32,19 @@ function withLayoutNames(error: ApiError, sections: VenueSectionInput[]) {
   return new ApiError(error.status, error.message, fieldErrors, error.detail)
 }
 
+// Tip değişince yeni tipte olmayan yön ve katlar en yakın geçerli değere çekilir (ör. "sahne arkası" yalnızca arenada;
+// düz salonda çapraz sol sola, sağ sağa gider).
+function fitToType(sections: VenueSectionInput[], type: VenueType): VenueSectionInput[] {
+  const info = venueTypeInfo(type)
+  const nearest = (zone: SectionZone): SectionZone => {
+    if (info.zones.includes(zone)) return zone
+    if (zone.endsWith('Left') && info.zones.includes('Left')) return 'Left'
+    if (zone.endsWith('Right') && info.zones.includes('Right')) return 'Right'
+    return 'Center'
+  }
+  return sections.map((section) => ({ ...section, zone: nearest(section.zone), level: Math.min(section.level, info.levels.length - 1) }))
+}
+
 // Guard'ın arkasında: yalnızca admin. /mekan/yeni ve /mekan/:id/duzenle aynı sayfa.
 export function VenueEditorPage() {
   const { id } = useParams()
@@ -38,7 +55,8 @@ export function VenueEditorPage() {
 
   const [name, setName] = useState('')
   const [city, setCity] = useState('')
-  const [sections, setSections] = useState<VenueSectionInput[]>(emptyLayout)
+  const [type, setType] = useState<VenueType>(DEFAULT_TYPE)
+  const [sections, setSections] = useState<VenueSectionInput[]>(() => venueTemplate(DEFAULT_TYPE))
   const [savedLayout, setSavedLayout] = useState('')
   const [hasEvents, setHasEvents] = useState(false)
   const [loaded, setLoaded] = useState(isNew)
@@ -52,11 +70,17 @@ export function VenueEditorPage() {
     venuesApi.get(id).then(
       (venue) => {
         if (ignore) return
-        const layout = venue.sections.map((s) => ({ name: s.name, rows: s.rows.map((r) => ({ row: r.row, seatCount: r.seatCount })) }))
+        const layout = venue.sections.map((s) => ({
+          name: s.name,
+          zone: s.zone,
+          level: s.level,
+          rows: s.rows.map((r) => ({ row: r.row, seatCount: r.seatCount })),
+        }))
         setName(venue.name)
         setCity(venue.city)
+        setType(venue.type)
         setSections(layout)
-        setSavedLayout(JSON.stringify(layout))
+        setSavedLayout(JSON.stringify({ type: venue.type, sections: layout }))
         setHasEvents(venue.hasEvents)
         setLoaded(true)
       },
@@ -69,6 +93,17 @@ export function VenueEditorPage() {
     }
   }, [id, isNew])
 
+  const changeType = (next: VenueType) => {
+    // Örnek yerleşime dokunulmadıysa yeni tipin örneğiyle değişir; yönetici düzenlediyse düzeni korunur.
+    const untouched = JSON.stringify(sections) === JSON.stringify(venueTemplate(type))
+    setSections(untouched ? venueTemplate(next) : fitToType(sections, next))
+    setType(next)
+  }
+
+  const loadTemplate = () => {
+    if (window.confirm('Mevcut bölümler, bu mekân tipinin örnek yerleşimiyle değiştirilsin mi?')) setSections(venueTemplate(type))
+  }
+
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setBusy(true)
@@ -76,15 +111,16 @@ export function VenueEditorPage() {
     setSaved(false)
     try {
       if (isNew) {
-        await venuesApi.create({ name, city, sections }, token)
+        await venuesApi.create({ name, city, type, sections }, token)
         navigate('/mekanlar')
         return
       }
       await venuesApi.update(id, { name, city }, token)
-      // Düzen yalnızca değiştiyse ve mekânda etkinlik yoksa gönderilir.
-      if (!hasEvents && JSON.stringify(sections) !== savedLayout) {
-        await venuesApi.updateLayout(id, sections, token)
-        setSavedLayout(JSON.stringify(sections))
+      // Tip ve düzen yalnızca değiştiyse ve mekânda etkinlik yoksa gönderilir.
+      const layout = JSON.stringify({ type, sections })
+      if (!hasEvents && layout !== savedLayout) {
+        await venuesApi.updateLayout(id, type, sections, token)
+        setSavedLayout(layout)
       }
       setSaved(true)
     } catch (err) {
@@ -149,13 +185,26 @@ export function VenueEditorPage() {
           </div>
 
           <div className="card form">
-            <h2 className="form__title">Bölümler ve sıralar</h2>
+            <h2 className="form__title">Mekân tipi</h2>
+            <p className="muted">Salonun biçimini belirler: sahne, katlar ve bölümlerin yerleşimi 3D önizlemede buna göre kurulur.</p>
+            <VenueTypePicker value={type} onChange={changeType} disabled={hasEvents} />
+          </div>
+
+          <div className="card form">
+            <div className="form__head">
+              <h2 className="form__title">Bölümler ve sıralar</h2>
+              {!hasEvents && (
+                <button type="button" className="button button--outline" onClick={loadTemplate}>
+                  Örnek yerleşimi yükle
+                </button>
+              )}
+            </div>
             {hasEvents && (
               <p className="muted">
-                Bu mekânda etkinlik olduğu için bölüm düzeni değiştirilemez; yalnızca ad ve şehir güncellenebilir.
+                Bu mekânda etkinlik olduğu için tip ve bölüm düzeni değiştirilemez; yalnızca ad ve şehir güncellenebilir.
               </p>
             )}
-            <LayoutEditor sections={sections} onChange={setSections} disabled={hasEvents} />
+            <LayoutEditor type={type} sections={sections} onChange={setSections} disabled={hasEvents} />
           </div>
 
           <div className="editor-actions">
@@ -171,7 +220,7 @@ export function VenueEditorPage() {
         </div>
 
         <aside className="editor-grid__aside">
-          <SeatPreview sections={sections} />
+          <VenuePreview3D type={type} sections={sections} />
         </aside>
       </form>
     </div>

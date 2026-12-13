@@ -1,19 +1,24 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from 'react-oidc-context'
 import { ApiError, toApiError } from '../api/http'
 import { ordersApi } from '../api/orders'
 import { reservationApi } from '../api/reservation'
 import { formatPrice } from '../lib/format'
+import { compareRows } from '../lib/rows'
 import { useLiveSeats } from '../lib/useLiveSeats'
-import type { SeatMap, SeatMapSeat, SeatMapSection, SeatsChanged } from '../types'
+import type { SeatMap, SeatMapSeat, SeatMapSection, SeatsChanged, VenueDetail } from '../types'
 import { ErrorAlert } from './ErrorAlert'
+
+// 3D salon (three.js) yalnızca "Büyük ekranda aç"a basılınca indirilir.
+const SeatMap3D = lazy(() => import('./SeatMap3D').then((module) => ({ default: module.SeatMap3D })))
 
 // Order'ın kuralıyla aynı (CreateOrderCommandValidator); asıl kontrol backend'de.
 const MAX_SEATS = 5
 
 interface Props {
   eventId: string
+  venue: VenueDetail
 }
 
 const SEAT_CLASS = { Available: 'seat', Held: 'seat seat--held', Sold: 'seat seat--taken' } as const
@@ -32,17 +37,18 @@ function applyChange(map: SeatMap, change: SeatsChanged): SeatMap {
   return { ...map, sections, soldOut: sections.every((section) => section.seats.every((seat) => seat.state === 'Sold')) }
 }
 
-// API koltukları sıra ve numaraya göre sıralı verir; burada yalnızca sıralara ayrılır, sıra korunur.
+// API koltukları sıra adına göre metin olarak sıralar ("10" "2"den önce gelir); burada sıralara ayrılır ve doğal sıraya konur.
 function groupByRow(seats: SeatMapSeat[]) {
   const rows = new Map<string, SeatMapSeat[]>()
   for (const seat of seats) rows.set(seat.row, [...(rows.get(seat.row) ?? []), seat])
-  return [...rows.entries()]
+  return [...rows.entries()].sort(([a], [b]) => compareRows(a, b))
 }
 
-export function SeatPicker({ eventId }: Props) {
+export function SeatPicker({ eventId, venue }: Props) {
   const auth = useAuth()
   const navigate = useNavigate()
   const [map, setMap] = useState<SeatMap | null>(null)
+  const [open3d, setOpen3d] = useState(false)
   const [loadError, setLoadError] = useState<ApiError | null>(null)
   const [selected, setSelected] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
@@ -151,6 +157,18 @@ export function SeatPicker({ eventId }: Props) {
         !map.isOnSale && <p className="muted">Bu etkinliğin satışı kapalı.</p>
       )}
 
+      <div className="seat3d-launch">
+        <div>
+          <strong>Salonu 3D gör</strong>
+          <p className="muted">
+            {venue.name} salonunu büyük ekranda döndürün; bölümleri ve sahneyi inceleyin, seçtiğiniz koltuktan sahneye bakın.
+          </p>
+        </div>
+        <button type="button" className="button button--contrast" onClick={() => setOpen3d(true)}>
+          Büyük ekranda aç
+        </button>
+      </div>
+
       <ul className="seat-legend" aria-label="Koltuk durumları">
         <li>
           <span className="seat seat--legend" /> Boş
@@ -227,6 +245,27 @@ export function SeatPicker({ eventId }: Props) {
             </button>
           </div>
         </div>
+      )}
+
+      {open3d && (
+        <Suspense fallback={<div className="seat3d seat3d--loading">3D salon yükleniyor…</div>}>
+          <SeatMap3D
+            venue={venue}
+            map={map}
+            selected={selected}
+            maxSeats={MAX_SEATS}
+            live={live}
+            total={total}
+            busy={busy}
+            authenticated={auth.isAuthenticated}
+            error={error}
+            notice={notice}
+            onToggle={toggle}
+            onClear={() => setSelected([])}
+            onBuy={() => void buy()}
+            onClose={() => setOpen3d(false)}
+          />
+        </Suspense>
       )}
     </div>
   )

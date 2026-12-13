@@ -5,6 +5,9 @@ public sealed class GetAllVenuesResponse
     public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string City { get; set; } = string.Empty;
+
+    // VenueType adı (Hall, Theater, ConcertHall, Amphitheater, Arena).
+    public string Type { get; set; } = string.Empty;
     public int SectionCount { get; set; }
     public int SeatCount { get; set; }
 

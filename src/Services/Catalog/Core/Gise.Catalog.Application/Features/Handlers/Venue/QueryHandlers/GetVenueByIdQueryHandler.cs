@@ -27,6 +27,7 @@ public sealed class GetVenueByIdQueryHandler : IRequestHandler<GetVenueByIdQuery
             Id = venue.Id,
             Name = venue.Name,
             City = venue.City,
+            Type = venue.Type.ToString(),
             HasEvents = await _eventRepository.AnyForVenueAsync(venue.Id, cancellationToken),
             Sections = venue.Sections
                 .OrderBy(s => s.Name)
@@ -34,6 +35,8 @@ public sealed class GetVenueByIdQueryHandler : IRequestHandler<GetVenueByIdQuery
                 {
                     Id = s.Id,
                     Name = s.Name,
+                    Zone = s.Zone.ToString(),
+                    Level = s.Level,
                     Rows = s.Seats
                         .GroupBy(seat => seat.Row)
                         .OrderBy(g => g.Key)

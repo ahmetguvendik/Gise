@@ -1,4 +1,5 @@
 using Gise.Catalog.Application.Features.Commands.Venue.Response;
+using Gise.Catalog.Domain.Enums;
 using MediatR;
 using System.Text.Json.Serialization;
 
@@ -10,6 +11,10 @@ public sealed class UpdateVenueLayoutCommand : IRequest<UpdateVenueLayoutRespons
     // Body'den gelmez — controller route'tan set eder.
     [JsonIgnore]
     public Guid Id { get; set; }
+
+    // Mekân tipi bölümlerin yerleşimiyle birlikte anlam taşır; düzenle birlikte değişir.
+    [JsonConverter(typeof(JsonStringEnumConverter<VenueType>))]
+    public VenueType Type { get; set; } = VenueType.Hall;
 
     public List<VenueSectionInput> Sections { get; set; } = [];
 }

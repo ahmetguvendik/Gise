@@ -9,6 +9,8 @@ public sealed class UpdateVenueLayoutCommandValidator : AbstractValidator<Update
     {
         RuleLevelCascadeMode = CascadeMode.Stop;
 
+        RuleFor(x => x.Type).IsInEnum().WithMessage("Geçersiz mekân tipi.");
+
         RuleFor(x => x.Sections).ValidVenueLayout();
 
         // Koleksiyonda Stop "ilk hatalı elemanda dur" demek; her bölümün hatası görünsün.

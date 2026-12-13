@@ -18,6 +18,8 @@ public sealed class CreateVenueCommandValidator : AbstractValidator<CreateVenueC
             .NotEmpty().WithMessage("Şehir gereklidir.")
             .MaximumLength(100).WithMessage("Şehir en fazla 100 karakter olabilir.");
 
+        RuleFor(x => x.Type).IsInEnum().WithMessage("Geçersiz mekân tipi.");
+
         RuleFor(x => x.Sections).ValidVenueLayout();
 
         // Koleksiyonda Stop "ilk hatalı elemanda dur" demek; her bölümün hatası görünsün.

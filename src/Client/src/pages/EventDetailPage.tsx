@@ -158,7 +158,7 @@ export function EventDetailPage() {
           <h2 id="koltuk-sec" className="section-title">
             Koltuk seç
           </h2>
-          <SeatPicker eventId={event.id} />
+          <SeatPicker eventId={event.id} venue={venue} />
         </section>
       )}
 

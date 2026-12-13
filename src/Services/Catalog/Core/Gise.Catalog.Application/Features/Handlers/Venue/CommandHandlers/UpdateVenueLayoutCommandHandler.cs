@@ -33,6 +33,7 @@ public sealed class UpdateVenueLayoutCommandHandler : IRequestHandler<UpdateVenu
             throw BusinessException.VenueHasEvents(venue.Id);
 
         // Düzen bütün olarak yenilenir: eski bölümler ve koltuklar silinir, yenileri sıra tanımından üretilir.
+        venue.Type = request.Type;
         venue.Sections.Clear();
         foreach (var section in request.Sections.ToSections())
             venue.Sections.Add(section);

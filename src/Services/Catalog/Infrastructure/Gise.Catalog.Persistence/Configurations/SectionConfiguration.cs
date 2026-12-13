@@ -1,4 +1,5 @@
 using Gise.Catalog.Domain.Entities;
+using Gise.Catalog.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -12,6 +13,8 @@ public sealed class SectionConfiguration : IEntityTypeConfiguration<Section>
         builder.Property(s => s.Id).ValueGeneratedNever();
 
         builder.Property(s => s.Name).HasMaxLength(100).IsRequired();
+        builder.Property(s => s.Zone).HasConversion<string>().HasMaxLength(20).HasDefaultValue(SectionZone.Center);
+        builder.Property(s => s.Level).HasDefaultValue(0);
 
         builder.HasMany(s => s.Seats).WithOne().HasForeignKey(seat => seat.SectionId).OnDelete(DeleteBehavior.Cascade);
 

@@ -14,6 +14,11 @@ public sealed class VenueSectionInputValidator : AbstractValidator<VenueSectionI
             .NotEmpty().WithMessage("Bölüm adı gereklidir.")
             .MaximumLength(100).WithMessage("Bölüm adı en fazla 100 karakter olabilir.");
 
+        RuleFor(s => s.Zone).IsInEnum().WithMessage("Geçersiz bölüm yeri.");
+
+        // Zemin kat 0; balkon ve üst tribünler için en çok iki kat daha.
+        RuleFor(s => s.Level).InclusiveBetween(0, 2).WithMessage("Kat 0 (zemin) ile 2 arasında olmalıdır.");
+
         RuleFor(s => s.Rows)
             .NotEmpty().WithMessage("Her bölümde en az bir sıra olmalıdır.")
             .Must(rows => rows.Select(r => (r.Row ?? string.Empty).Trim().ToLowerInvariant()).Distinct().Count() == rows.Count)

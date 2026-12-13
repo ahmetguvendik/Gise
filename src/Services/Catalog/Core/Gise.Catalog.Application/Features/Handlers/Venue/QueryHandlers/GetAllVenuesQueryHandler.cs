@@ -28,6 +28,7 @@ public sealed class GetAllVenuesQueryHandler : IRequestHandler<GetAllVenuesQuery
                 Id = v.Id,
                 Name = v.Name,
                 City = v.City,
+                Type = v.Type.ToString(),
                 SectionCount = stats.GetValueOrDefault(v.Id).SectionCount,
                 SeatCount = stats.GetValueOrDefault(v.Id).SeatCount,
                 HasEvents = inUse.Contains(v.Id)

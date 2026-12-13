@@ -26,6 +26,7 @@ public sealed class CreateVenueCommandHandler : IRequestHandler<CreateVenueComma
         {
             Name = request.Name.Trim(),
             City = request.City.Trim(),
+            Type = request.Type,
             Sections = request.Sections.ToSections()
         };
 

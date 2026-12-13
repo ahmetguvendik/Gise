@@ -106,10 +106,17 @@ export interface PriceInput {
   price: number
 }
 
+/** Mekânın biçimi: 3D görünüm ve bölümlerin yerleşimi buna göre kurulur. */
+export type VenueType = 'Hall' | 'Theater' | 'ConcertHall' | 'Amphitheater' | 'Arena'
+
+/** Bölümün sahneye göre yönü, seyircinin bakışından; Behind* sahnenin arkası (yalnızca arenada). */
+export type SectionZone = 'Center' | 'CenterLeft' | 'CenterRight' | 'Left' | 'Right' | 'BehindLeft' | 'BehindRight' | 'Behind'
+
 export interface VenueSummary {
   id: string
   name: string
   city: string
+  type: VenueType
   sectionCount: number
   seatCount: number
   /** Etkinliği olan mekânın bölüm düzeni değişmez, mekân silinemez. */
@@ -124,6 +131,9 @@ export interface VenueRow {
 export interface VenueSection {
   id: string
   name: string
+  /** Yön ve kat (0 = zemin): yalnızca 3D görünümü belirler. */
+  zone: SectionZone
+  level: number
   rows: VenueRow[]
 }
 
@@ -131,6 +141,7 @@ export interface VenueDetail {
   id: string
   name: string
   city: string
+  type: VenueType
   hasEvents: boolean
   sections: VenueSection[]
 }
@@ -138,6 +149,8 @@ export interface VenueDetail {
 /** Mekân oluşturma ve düzen güncellemede gönderilen bölüm; koltuklar sıradan üretilir. */
 export interface VenueSectionInput {
   name: string
+  zone: SectionZone
+  level: number
   rows: VenueRow[]
 }
 

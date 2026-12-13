@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toApiError } from '../api/http'
 import { venuesApi } from '../api/venues'
+import { venueTypeInfo } from '../lib/venueTypes'
 import type { VenueSummary } from '../types'
 
 // Guard'ın arkasında: yalnızca admin.
@@ -60,7 +61,9 @@ export function VenuesPage() {
                   </h2>
                   {venue.hasEvents && <span className="badge badge--published">Kullanımda</span>}
                 </div>
-                <p className="muted">{venue.city}</p>
+                <p className="muted">
+                  {venue.city} · <span className="venue-card__type">{venueTypeInfo(venue.type).label}</span>
+                </p>
                 <div className="perforation" />
                 <p className="venue-card__stats">
                   <strong>{venue.sectionCount}</strong> bölüm · <strong>{venue.seatCount}</strong> koltuk

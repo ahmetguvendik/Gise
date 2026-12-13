@@ -412,12 +412,13 @@ a:hover { color: var(--link-hover); }
 .venue-card__name a { color: var(--text); text-decoration: none; }
 .venue-card__name a::after { content: ''; position: absolute; inset: 0; }
 .venue-card__stats { font-size: 15px; color: var(--muted); }
+.venue-card__type { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--link); }
 .venue-card__stats strong { font-family: var(--font-display); font-size: 22px; color: var(--text); }
 .skeleton--sm { min-height: 150px; }
 
 .editor-grid { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
 .editor-grid > .form { flex: 999 1 560px; min-width: 0; }
-.editor-grid__aside { flex: 1 1 340px; min-width: 0; position: sticky; top: 96px; }
+.editor-grid__aside { flex: 1 1 460px; min-width: 0; position: sticky; top: 96px; }
 .editor-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 
 .layout-editor { display: grid; gap: 16px; justify-items: start; }
@@ -425,18 +426,41 @@ a:hover { color: var(--link-hover); }
 .section-editor:disabled { opacity: 0.7; }
 .section-editor__head { width: 100%; display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 .section-editor__head label { flex: 1 1 220px; }
-.row-editor { width: 100%; display: grid; gap: 10px; }
-.row-editor__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.section-editor__place { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.form__head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+
+/* Mekân tipi seçimi: kuş bakışı küçük çizimli kartlar. */
+.type-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.type-card { position: relative; display: grid; align-content: start; gap: 6px; padding: 14px; border: 2px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.type-card:hover { border-color: var(--border-strong); }
+.type-card--on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.type-card--disabled { cursor: not-allowed; opacity: 0.6; }
+.type-card:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.type-card__icon { width: 100%; height: 44px; fill: currentcolor; fill-opacity: 0.16; stroke: currentcolor; stroke-width: 1.6; color: var(--muted); }
+.type-card--on .type-card__icon { color: var(--link); fill-opacity: 0.22; }
+.type-card__label { font-family: var(--font-display); font-weight: 800; font-size: 17px; letter-spacing: -0.01em; }
+.type-card__text { font-size: 13px; line-height: 1.35; color: var(--muted); }
+
+/* Düzenleyicideki 3D önizleme. */
+.venue-preview { margin: 0; display: grid; gap: 10px; }
+.venue-preview__stage { height: min(62vh, 520px); min-height: 320px; border-radius: var(--radius); overflow: hidden; }
+.venue-preview__loading { height: 100%; }
+.venue3d__toolbar { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; }
+.venue3d__toolbar button { min-height: 34px; padding: 6px 14px; border: 1px solid rgb(255 255 255 / 22%); border-radius: 999px; background: rgb(12 8 6 / 72%); color: #f7efe9; font: 600 13px/1 var(--font-body); cursor: pointer; backdrop-filter: blur(4px); }
+.venue3d__toolbar button:hover { background: rgb(255 90 31 / 85%); border-color: transparent; color: #1c110a; }
+.venue3d__toolbar button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.section-editor__grid { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.section-editor__irregular { width: 100%; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.section-editor__total { margin: 0; font-size: 15px; color: var(--muted); }
+.section-editor__total strong { font-family: var(--font-display); font-size: 20px; color: var(--text); }
+.row-details { width: 100%; }
+.row-details > summary { cursor: pointer; font-weight: 600; color: var(--link); }
+.row-details > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.row-editor { width: 100%; display: grid; gap: 8px; margin-top: 12px; justify-items: start; }
+.row-editor__row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.row-editor__row input { min-height: 42px; padding-block: 8px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-.seat-preview { margin: 0; background: var(--surface-2); border-radius: var(--radius); padding: 22px; display: grid; gap: 18px; }
-.seat-preview__stage { background: var(--contrast-bg); color: var(--contrast-text); border-radius: 999px; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: 0.3em; padding: 8px; }
-.seat-preview__section { display: grid; gap: 6px; }
-.seat-preview__name { font-family: var(--font-display); font-weight: 800; font-size: 17px; letter-spacing: -0.01em; }
-.seat-preview__row { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; align-items: center; }
-.seat-preview__label { font-size: 12px; font-weight: 700; color: var(--muted); text-align: right; }
-.seat-preview__seats { display: flex; flex-wrap: wrap; gap: 3px; }
-.seat-dot { width: 9px; height: 9px; border-radius: 3px 3px 2px 2px; background: var(--accent); }
 
 /* ---- Koltuk seçimi ---- */
 .seat-picker { display: grid; gap: 20px; }
@@ -654,3 +678,145 @@ a:hover { color: var(--link-hover); }
 .audit-row__target div { display: flex; gap: 6px; min-width: 0; }
 .audit-row__target dt { color: var(--muted); }
 .audit-row__target dd { margin: 0; overflow-wrap: anywhere; }
+
+/* 3D salon (three.js): koyu bir "maket" sahne; sayfanın açık ya da koyu modundan bağımsız. */
+.venue3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 260px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: radial-gradient(120% 90% at 50% 15%, #2d1b12 0%, #0c0806 72%);
+  color: #f7efe9;
+  isolation: isolate;
+}
+
+.venue3d__host {
+  position: absolute;
+  inset: 0;
+}
+
+.venue3d__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+
+.venue3d__labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.venue3d__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 999px;
+  background: rgb(12 8 6 / 74%);
+  font: 600 12px/1.2 var(--font-body);
+  white-space: nowrap;
+  visibility: hidden;
+  backdrop-filter: blur(4px);
+}
+
+.venue3d__label small {
+  color: #cdbfb4;
+  font-weight: 500;
+}
+
+.venue3d__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.venue3d__tooltip {
+  position: absolute;
+  z-index: 3;
+  padding: 8px 12px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 12px;
+  background: rgb(12 8 6 / 90%);
+  font: 500 13px/1.35 var(--font-body);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.venue3d__fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+  color: #cdbfb4;
+  text-align: center;
+}
+
+/* Etkinlik sayfasındaki "büyük ekranda aç" kartı. */
+.seat3d-launch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.seat3d-launch p { margin: 4px 0 0; max-width: 56ch; font-size: 15px; }
+
+/* 3D koltuk haritası: tam ekran katman; solda salon, sağda bölümler, seçim ve satın alma. */
+.seat3d { position: fixed; inset: 0; z-index: 100; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--bg); color: var(--text); }
+.seat3d--loading { place-items: center; font-weight: 600; }
+.seat3d__bar { display: flex; align-items: center; gap: 12px 20px; padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.seat3d__title { display: grid; margin-right: auto; min-width: 0; }
+.seat3d__title strong { font-family: var(--font-display); font-size: 22px; letter-spacing: -0.02em; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat3d__title span { font-size: 14px; color: var(--muted); }
+.seat3d__body { display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: 0; }
+.seat3d__scene.venue3d { border-radius: 0; height: 100%; min-height: 0; }
+.seat3d__panel { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; border-left: 1px solid var(--border); background: var(--surface); }
+.seat3d__scroll { overflow-y: auto; padding: 18px 20px 20px; display: grid; align-content: start; gap: 14px; }
+.seat3d__heading { margin: 8px 0 0; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.seat3d__legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--muted); }
+.seat3d__legend li { display: inline-flex; align-items: center; gap: 8px; }
+.seat3d__dot { width: 14px; height: 14px; border-radius: 4px 4px 3px 3px; background: #38bdf8; }
+.seat3d__dot--chosen { background: #fff; box-shadow: 0 0 0 2px #1c110a, 0 0 0 4px #ff5a1f; }
+.seat3d__dot--held { background: #f59e0b; }
+.seat3d__dot--sold { background: #4b3f38; }
+.seat3d__sections { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.seat3d__section { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'dot name price' 'dot name free'; align-items: center; column-gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.seat3d__section:hover { border-color: var(--accent); background: var(--surface-2); }
+.seat3d__section:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.seat3d__section .venue3d__swatch { grid-area: dot; }
+.seat3d__section-name { grid-area: name; display: grid; font-weight: 700; min-width: 0; }
+.seat3d__section-name small { font-weight: 500; color: var(--muted); }
+.seat3d__section-price { grid-area: price; justify-self: end; font-weight: 800; }
+.seat3d__section small.muted { grid-area: free; justify-self: end; }
+.seat3d__picked { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.seat3d__picked li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.seat3d__picked li > span { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.seat3d__link { grid-column: 1; justify-self: start; padding: 0; border: 0; background: none; color: var(--link); font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.seat3d__picked li > .seat3d__link[aria-label] { grid-column: 2; grid-row: 2; justify-self: end; text-decoration: none; font-size: 15px; }
+.seat3d__buy { display: grid; gap: 12px; margin: 0 16px 16px; padding: 14px 16px; border-radius: var(--radius); background: var(--contrast-bg); color: var(--contrast-text); box-shadow: var(--shadow); }
+.seat3d__buy .seat-summary__actions { margin-left: 0; justify-content: space-between; }
+.seat3d__buy .button--ghost { color: inherit; }
+.seat3d__buy .button--lg { flex: 1; min-height: 48px; padding: 12px 18px; font-size: 16px; }
+.seat3d__exit, .seat3d__hint, .seat3d__help { position: absolute; z-index: 2; }
+.seat3d__exit { top: 12px; left: 12px; min-height: 38px; padding: 8px 16px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: 700 14px/1 var(--font-body); cursor: pointer; }
+.seat3d__hint { top: 12px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 10px 18px; border-radius: 999px; background: rgb(12 8 6 / 92%); border: 1px solid rgb(255 255 255 / 18%); color: #f7efe9; font-size: 14px; font-weight: 600; text-align: center; }
+.seat3d__help { right: 12px; bottom: 12px; margin: 0; max-width: 46%; padding: 6px 12px; border-radius: 999px; background: rgb(12 8 6 / 60%); color: #cdbfb4; font-size: 12px; text-align: right; pointer-events: none; }
+
+@media (max-width: 860px) {
+  .seat3d__body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 46%); }
+  .seat3d__panel { border-left: 0; border-top: 1px solid var(--border); }
+  .seat3d__scroll { padding: 14px 16px 16px; }
+  .seat3d__buy { margin: 0 12px 12px; padding: 12px 14px; }
+  .seat3d__help { display: none; }
+  .seat3d__bar { padding: 10px 14px; gap: 8px 12px; }
+  .seat3d__bar .seat-legend__live { display: none; }
+  .seat3d__bar .button { min-height: 40px; padding: 8px 16px; }
+  .seat3d__title strong { font-size: 18px; }
+  .seat3d__title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
