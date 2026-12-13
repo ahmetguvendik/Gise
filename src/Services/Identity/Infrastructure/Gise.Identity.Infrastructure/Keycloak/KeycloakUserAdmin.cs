@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using Gise.Exceptions;
 using Gise.Identity.Application.Interfaces;
 using Gise.Identity.Application.Users;
@@ -8,8 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Gise.Identity.Infrastructure.Keycloak;
 
-// Kullanıcı arama ve realm rolü verme/alma, gise-identity-roles servis hesabıyla (query-users, view-users,
-// manage-users). Keycloak bu hesaba kendi yönetici rollerini (realm-admin) verdirmez; denendi, 403. Rolün kimliği
+// Kullanıcı arama, realm rolü verme/alma ve hesabı açıp kapatma, gise-identity-roles servis hesabıyla (query-users,
+// view-users, manage-users). Keycloak bu hesaba kendi yönetici rollerini (realm-admin) verdirmez; denendi, 403. Rolün kimliği
 // rol uçlarından değil (view-realm ister) kullanıcının atanabilir/atanmış rol listesinden alınır.
 public sealed class KeycloakUserAdmin : IKeycloakUserAdmin
 {
@@ -86,6 +87,28 @@ public sealed class KeycloakUserAdmin : IKeycloakUserAdmin
             return;
 
         await SendRoleMappingAsync(HttpMethod.Delete, userId, match, cancellationToken);
+    }
+
+    // Keycloak güncellemede gönderilmeyen kullanıcı alanlarını (profil öznitelikleri) silebilir; bu yüzden kayıt olduğu gibi
+    // okunur, yalnızca enabled değiştirilip bütünüyle geri yazılır.
+    public async Task SetEnabledAsync(string userId, bool enabled, CancellationToken cancellationToken = default)
+    {
+        var user = await GetAsync<JsonObject>($"/users/{Escape(userId)}", userId, cancellationToken);
+        user["enabled"] = enabled;
+
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"{_adminUrl}/users/{Escape(userId)}")
+        {
+            Content = JsonContent.Create(user)
+        };
+        using var response = await KeycloakAdminHttp.SendAsync(_httpClientFactory, _token, request, cancellationToken);
+        EnsureSuccess(response, userId);
+    }
+
+    public async Task LogOutAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{_adminUrl}/users/{Escape(userId)}/logout");
+        using var response = await KeycloakAdminHttp.SendAsync(_httpClientFactory, _token, request, cancellationToken);
+        EnsureSuccess(response, userId);
     }
 
     private Task<List<RoleRepresentation>> GetMappedRolesAsync(string userId, CancellationToken cancellationToken)

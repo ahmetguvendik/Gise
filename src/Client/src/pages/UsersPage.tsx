@@ -6,6 +6,7 @@ import { usersApi } from '../api/users'
 import { ROLE_LABELS } from '../auth/roles'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { Pagination } from '../components/Pagination'
+import { ReasonForm } from '../components/ReasonForm'
 import type { ManagedUser, PagedResult } from '../types'
 
 // Uygulamadan verilip alınabilen roller; "customer" herkesin varsayılan rolü, burada yok.
@@ -23,6 +24,8 @@ export function UsersPage() {
   const [result, setResult] = useState<PagedResult<ManagedUser> | null>(null)
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
+  // Devre dışı bırakma sebebi formu açık olan kullanıcı (aynı anda tek satır).
+  const [disabling, setDisabling] = useState<string | null>(null)
   const [error, setError] = useState<ApiError | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   // Açılıştaki token'la ilk sayfa; sessiz yenilemede liste yeniden yüklenmez.
@@ -48,6 +51,7 @@ export function UsersPage() {
     setLoading(true)
     setError(null)
     setNotice(null)
+    setDisabling(null)
     try {
       setResult(await usersApi.list(term, page, token))
       setShownSearch(term)
@@ -92,12 +96,41 @@ export function UsersPage() {
     }
   }
 
+  const setEnabledInList = (user: ManagedUser, enabled: boolean) =>
+    setResult((current) => current && { ...current, items: current.items.map((u) => (u.id === user.id ? { ...u, enabled } : u)) })
+
+  // Devre dışı hesabı yeniden açar. Hiçbir veri silinmemişti: kullanıcı her şeyi olduğu gibi bulur.
+  const enable = async (user: ManagedUser) => {
+    setBusy(`${user.id}:enabled`)
+    setError(null)
+    setNotice(null)
+    try {
+      await usersApi.enable(user.id, token)
+      setEnabledInList(user, true)
+      setNotice(`${user.email}: hesap yeniden etkinleştirildi.`)
+    } catch (err) {
+      setError(toApiError(err))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  // Sebep formu gönderildi ve hesap kapandı (form kendi hatasını ve beklemesini yönetir).
+  const markDisabled = (user: ManagedUser) => {
+    setDisabling(null)
+    setError(null)
+    setEnabledInList(user, false)
+    setNotice(`${user.email}: hesap devre dışı bırakıldı. Giriş yapamaz, açık oturumları kapandı; elindeki token en geç 5 dakika çalışır.`)
+  }
+
   return (
     <div className="container page">
       <div className="stack">
         <p className="eyebrow">Yönetici</p>
         <h1 className="page-title">Kullanıcılar</h1>
-        <p className="muted">Organizatör, kapı görevlisi ya da yönetici rolü verin veya alın. Aramayla e-posta ya da ada göre daraltın.</p>
+        <p className="muted">
+          Organizatör, kapı görevlisi ya da yönetici rolü verin veya alın; gerekirse hesabı devre dışı bırakın. Aramayla e-posta ya da ada göre daraltın.
+        </p>
       </div>
 
       <form className="form users-search" onSubmit={submit}>
@@ -177,6 +210,34 @@ export function UsersPage() {
                     )
                   })}
                 </div>
+                {/* Kendi hesabını kapatmak yok (API de reddeder). Kapatmak sebep ister (açılan form); kapalı hesap giriş
+                    yapamaz, veri silinmez, buradan yeniden açılır. */}
+                <button
+                  type="button"
+                  className={user.enabled ? 'button button--danger-outline' : 'button button--contrast'}
+                  disabled={busy !== null || (self && user.enabled) || disabling === user.id}
+                  title={self && user.enabled ? 'Kendi hesabınızı devre dışı bırakamazsınız.' : undefined}
+                  onClick={() => (user.enabled ? setDisabling(user.id) : void enable(user))}
+                >
+                  {busy === `${user.id}:enabled` ? '…' : user.enabled ? 'Devre dışı bırak' : 'Yeniden etkinleştir'}
+                </button>
+                {disabling === user.id && (
+                  <div className="user-row__reason">
+                    {/* Sınırlar API'yle aynı (DisableUserCommandValidator: 10-100). */}
+                    <ReasonForm
+                      title="Hesabı devre dışı bırak"
+                      description="Kullanıcı giriş yapamaz ve açık oturumları kapanır. Hiçbir veri silinmez, istediğiniz zaman yeniden etkinleştirebilirsiniz. Sebep denetim kaydına yazılır; kişisel veri yazmayın."
+                      label="Sebep"
+                      submitLabel="Devre dışı bırak"
+                      busyLabel="Kapatılıyor…"
+                      minLength={10}
+                      maxLength={100}
+                      onSubmit={(reason) => usersApi.disable(user.id, reason, token)}
+                      onDone={() => markDisabled(user)}
+                      onCancel={() => setDisabling(null)}
+                    />
+                  </div>
+                )}
               </li>
             )
           })}

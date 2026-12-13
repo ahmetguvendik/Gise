@@ -13,13 +13,21 @@ interface Props {
   confirm?: string
   /** Geri alınamaz işlem: ayrı ve kırmızı durur. */
   danger?: boolean
+  /** En az karakter (baştaki ve sondaki boşluklar sayılmaz). Varsayılan 1: boş olmasın. 1'den büyükse sayaç görünür. */
+  minLength?: number
+  /** En fazla karakter; API sınırıyla aynı olmalı. Varsayılan 500 (CancelEventCommandValidator, ReturnEventCommandValidator). */
+  maxLength?: number
+  /** Verilirse "Vazgeç" düğmesi çıkar. */
+  onCancel?: () => void
   onSubmit: (reason: string) => Promise<unknown>
   onDone: () => void
 }
 
-// Sebep zorunlu işlemler: iptal (bilet sahiplerine gider), taslağa geri gönderme (organizatöre gider).
-export function ReasonForm({ title, description, label, submitLabel, busyLabel, confirm, danger, onSubmit, onDone }: Props) {
+// Sebep zorunlu işlemler: iptal (bilet sahiplerine gider), taslağa geri gönderme (organizatöre gider), hesabı devre dışı
+// bırakma (denetim kaydına yazılır; en az 10, en fazla 100 karakter, DisableUserCommandValidator).
+export function ReasonForm({ title, description, label, submitLabel, busyLabel, confirm, danger, minLength = 1, maxLength = 500, onCancel, onSubmit, onDone }: Props) {
   const [reason, setReason] = useState('')
+  const length = reason.trim().length
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
 
@@ -46,13 +54,24 @@ export function ReasonForm({ title, description, label, submitLabel, busyLabel, 
 
       <label>
         {label}
-        {/* API sınırıyla aynı (CatalogRules). */}
-        <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={3} required />
+        <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={maxLength} rows={3} required />
+        {minLength > 1 && (
+          <span className="form__hint" role="status">
+            {length}/{maxLength} karakter · en az {minLength}
+          </span>
+        )}
       </label>
 
-      <button className={danger ? 'button button--danger' : 'button button--outline'} disabled={busy || reason.trim() === ''}>
-        {busy ? busyLabel : submitLabel}
-      </button>
+      <div className="form__buttons">
+        <button className={danger ? 'button button--danger' : 'button button--outline'} disabled={busy || length < minLength}>
+          {busy ? busyLabel : submitLabel}
+        </button>
+        {onCancel && (
+          <button type="button" className="button button--outline" onClick={onCancel} disabled={busy}>
+            Vazgeç
+          </button>
+        )}
+      </div>
     </form>
   )
 }

@@ -14,6 +14,12 @@ public class BusinessException : AppException
         "Kendi yönetici rolünüzü kaldıramazsınız.",
         "Admin rolü başka bir admin tarafından alınabilir.");
 
+    // Admin kendi hesabını devre dışı bırakamaz: kendini dışarıda bırakırdı, sistem adminsiz kalabilirdi.
+    public static BusinessException CannotDisableSelf() => new(
+        ErrorCodes.User.CannotDisableSelf,
+        "Kendi hesabınızı devre dışı bırakamazsınız.",
+        "Hesap başka bir admin tarafından devre dışı bırakılabilir.");
+
     // E-postasını doğrulamamış hesabın sahibi belli değil (adres başkasının olabilir); ona yetki verilmez. Daha önce
     // verilmiş rol alınabilir.
     public static BusinessException UserEmailNotVerified(string userId) => new(

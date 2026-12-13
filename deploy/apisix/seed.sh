@@ -168,6 +168,8 @@ endpoint account-activity GET /api/account/activity identity account "Son giriş
 endpoint users-search      GET    /api/users                  identity users "Kullanıcı arama (admin)"
 endpoint users-role-grant  PUT    /api/users/:id/roles/:role  identity users "Rol verme (admin)"
 endpoint users-role-revoke DELETE /api/users/:id/roles/:role  identity users "Rol alma (admin)"
+endpoint users-disable     POST   /api/users/:id/disable       identity users "Hesabı devre dışı bırakma (admin)"
+endpoint users-enable      POST   /api/users/:id/enable        identity users "Hesabı yeniden etkinleştirme (admin)"
 
 echo "Audit"
 endpoint audit-records GET /api/audit/records audit audit "Denetim kayıtları (admin)"

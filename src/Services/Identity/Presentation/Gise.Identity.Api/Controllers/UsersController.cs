@@ -10,8 +10,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Gise.Identity.Api.Controllers;
 
-// Admin: kullanıcı arama ve rol verme/alma (organizer, gate-staff, admin). Kullanıcılar Keycloak'ta; değişiklik
-// kullanıcının bir sonraki token'ında (en geç 5 dk) görünür. Her işlem denetim loguna yazılır.
+// Admin: kullanıcı arama, rol verme/alma (organizer, gate-staff, admin) ve hesabı devre dışı bırakma/açma. Kullanıcılar
+// Keycloak'ta; değişiklik kullanıcının bir sonraki token'ında (en geç 5 dk) görünür. Her işlem denetim loguna yazılır.
 [ApiController]
 [Authorize(Policy = Policies.Admin)]
 [Route("api/users")]
@@ -43,6 +43,28 @@ public sealed class UsersController : ControllerBase
     public async Task<IActionResult> RevokeRole(Guid id, string role, CancellationToken cancellationToken)
     {
         await _mediator.Send(new RevokeRoleCommand { UserId = id.ToString(), Role = role, RequestedBy = CurrentUserId }, cancellationToken);
+        return NoContent();
+    }
+
+    // Hesap devre dışı kalır: kullanıcı giriş yapamaz, açık oturumları kapanır; verilmiş token'ı süresi dolana kadar (en geç
+    // 5 dk) çalışır. Hiçbir veri silinmez. Zaten devre dışıysa da 204. Gövdede sebep zorunlu: { "reason": "…" }, boşlukları
+    // atılınca 10-100 karakter (değilse 400); denetim satırına yazılır. Admin kendi hesabını kapatamaz (422).
+    [HttpPost("{id:guid}/disable")]
+    public async Task<IActionResult> Disable(Guid id, [FromBody] DisableUserCommand command, CancellationToken cancellationToken)
+    {
+        command.UserId = id.ToString();
+        command.RequestedBy = CurrentUserId;
+        command.Reason = command.Reason?.Trim() ?? string.Empty;
+
+        await _mediator.Send(command, cancellationToken);
+        return NoContent();
+    }
+
+    // Devre dışı hesabı yeniden açar. Zaten etkinse de 204.
+    [HttpPost("{id:guid}/enable")]
+    public async Task<IActionResult> Enable(Guid id, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new EnableUserCommand { UserId = id.ToString(), RequestedBy = CurrentUserId }, cancellationToken);
         return NoContent();
     }
 

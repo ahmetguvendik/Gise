@@ -23,4 +23,11 @@ public interface IKeycloakUserAdmin
 
     // Yoksa bir şey yapmaz.
     Task RemoveRealmRoleAsync(string userId, string role, CancellationToken cancellationToken = default);
+
+    // Hesabı açar ya da kapatır (Keycloak'ta enabled). Kapalı hesap giriş yapamaz; kullanıcının başka hiçbir alanı değişmez.
+    // Zaten o durumdaysa bir şey değişmez.
+    Task SetEnabledAsync(string userId, bool enabled, CancellationToken cancellationToken = default);
+
+    // Kullanıcının bütün oturumlarını kapatır. Verilmiş access token'lar süresi bitene kadar (en geç 5 dk) geçerli kalır.
+    Task LogOutAsync(string userId, CancellationToken cancellationToken = default);
 }

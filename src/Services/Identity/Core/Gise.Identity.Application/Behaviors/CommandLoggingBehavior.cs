@@ -78,14 +78,15 @@ public sealed class CommandLoggingBehavior<TRequest, TResponse> : IPipelineBehav
             if (_errorCode is not null)
                 logEvent.AddPropertyIfAbsent(factory.CreateProperty("error.code", _errorCode));
 
-            // Yalnızca kimlik ve rol adı: e-posta ve ad command'da yok, loga da girmez. İşlemi yapan (RequestedBy) zaten
-            // actor.id'de.
+            // Kimlik, rol adı ve admin'in yazdığı sebep (event.reason; hesap devre dışı bırakırken, en fazla 100 karakter):
+            // e-posta ve ad command'da yok, loga da girmez. İşlemi yapan (RequestedBy) zaten actor.id'de.
             foreach (var property in _request.GetType().GetProperties())
             {
                 var field = property.Name switch
                 {
                     "UserId" => "target.user.id",
                     "Role" => "target.role.name",
+                    "Reason" => "event.reason",
                     _ => null
                 };
 

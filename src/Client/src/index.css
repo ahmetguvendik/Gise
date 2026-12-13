@@ -219,6 +219,7 @@ a:hover { color: var(--link-hover); }
 .form .button { justify-self: start; }
 .form__row .button { min-height: 50px; }
 .form__hint { margin: 0; font-size: 15px; color: var(--muted); }
+.form__buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 .form__hint--warning { color: var(--warning-text); font-weight: 600; }
 
 .alert { background: var(--danger-bg); color: var(--danger-text); border-radius: var(--radius-sm); padding: 14px 16px; display: grid; gap: 4px; }
@@ -582,6 +583,7 @@ a:hover { color: var(--link-hover); }
 .user-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 20px 24px; }
 .user-row__who { display: grid; gap: 4px; min-width: 0; }
 .user-row__who .muted { overflow-wrap: anywhere; }
+.user-row__reason { flex-basis: 100%; padding-top: 16px; border-top: 1px solid var(--border-strong); }
 .user-row__badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .user-row__badges:empty { display: none; }
 .user-row__roles { display: flex; flex-wrap: wrap; gap: 8px; }
