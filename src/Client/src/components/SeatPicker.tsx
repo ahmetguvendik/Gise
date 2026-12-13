@@ -55,6 +55,8 @@ export function SeatPicker({ eventId }: Props) {
     selectedRef.current = selected
     busyRef.current = busy
   })
+  // Abonelikten sonraki yenileme geldiyse ilk yüklemenin (sunucuda önbellekten gelmiş olabilir) geç kalan yanıtı onu ezmesin.
+  const resyncedRef = useRef(false)
 
   // Başkası seçtiğimiz bir koltuğu aldıysa seçimden çıkar. Sipariş açılırken kendi koltuklarımız da "sepette"ye döner;
   // o sırada dokunulmaz, sayfa sipariş ekranına geçer.
@@ -69,15 +71,23 @@ export function SeatPicker({ eventId }: Props) {
       setNotice('Seçtiğiniz koltuklardan biri az önce başkası tarafından alındı; seçiminizden çıkarıldı.')
     },
     () => {
-      reservationApi.seats(eventId).then(setMap, () => undefined)
+      // Abonelik başladı: bundan önceki değişiklikler kanaldan gelmeyecek, harita onları içermeli (önbelleği atlatır).
+      reservationApi.seats(eventId, { fresh: true }).then(
+        (data) => {
+          resyncedRef.current = true
+          setMap(data)
+        },
+        () => undefined,
+      )
     },
   )
 
   useEffect(() => {
     let ignore = false
+    resyncedRef.current = false
     reservationApi.seats(eventId).then(
       (data) => {
-        if (!ignore) setMap(data)
+        if (!ignore && !resyncedRef.current) setMap(data)
       },
       (err) => {
         if (!ignore) setLoadError(toApiError(err))

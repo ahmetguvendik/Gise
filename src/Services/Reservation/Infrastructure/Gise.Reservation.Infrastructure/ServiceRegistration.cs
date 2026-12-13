@@ -1,4 +1,5 @@
 using Gise.Reservation.Application.Interfaces;
+using Gise.Reservation.Infrastructure.Caching;
 using Gise.Reservation.Infrastructure.Locking;
 using Gise.Reservation.Infrastructure.Realtime;
 using Microsoft.Extensions.Configuration;
@@ -24,6 +25,8 @@ public static class ServiceRegistration
         services.AddSingleton<ISeatLockService, RedisSeatLockService>();
         // Koltuk haritasına anlık güncelleme (Redis yayını, bkz. tasarım 3.11).
         services.AddSingleton<ISeatUpdatePublisher, RedisSeatUpdatePublisher>();
+        // Koltuk haritasının kısa süreli önbelleği (süreç içi, bkz. tasarım 3.7).
+        services.AddSingleton<ISeatMapCache, SeatMapCache>();
 
         return services;
     }

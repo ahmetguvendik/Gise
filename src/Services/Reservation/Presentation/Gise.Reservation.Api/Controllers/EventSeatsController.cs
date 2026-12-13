@@ -17,8 +17,12 @@ public sealed class EventSeatsController : ControllerBase
         _mediator = mediator;
     }
 
-    // Koltuk haritası herkese açık.
+    // Koltuk haritası herkese açık. Harita kısa süreli önbellekten gelebilir (bkz. tasarım 3.7); istemci "Cache-Control: no-cache"
+    // gönderirse bu istekten sonra kurulmuş harita verilir (HTTP'nin "yeniden doğrula" isteği).
     [HttpGet("{eventId:guid}/seats")]
     public async Task<ActionResult<GetEventSeatsResponse>> GetSeats(Guid eventId, CancellationToken cancellationToken)
-        => Ok(await _mediator.Send(new GetEventSeatsQuery { EventId = eventId }, cancellationToken));
+    {
+        var fresh = Request.GetTypedHeaders().CacheControl?.NoCache == true;
+        return Ok(await _mediator.Send(new GetEventSeatsQuery { EventId = eventId, Fresh = fresh }, cancellationToken));
+    }
 }

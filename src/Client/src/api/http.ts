@@ -25,9 +25,11 @@ interface RequestOptions {
   method?: string
   body?: unknown
   token?: string
+  /** "Cache-Control: no-cache": sunucudaki kısa süreli önbelleğin eski sonucu yetmez (ör. koltuk haritası). */
+  noCache?: boolean
 }
 
-export async function request<T>(path: string, { method = 'GET', body, token }: RequestOptions = {}): Promise<T> {
+export async function request<T>(path: string, { method = 'GET', body, token, noCache }: RequestOptions = {}): Promise<T> {
   let response: Response
   try {
     response = await fetch(path, {
@@ -35,6 +37,7 @@ export async function request<T>(path: string, { method = 'GET', body, token }: 
       headers: {
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(noCache ? { 'Cache-Control': 'no-cache' } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     })
