@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import type { ReactNode } from 'react'
 import type { ApiError } from '../api/http'
 import { formatPrice } from '../lib/format'
 import { levelLabel, venueTypeInfo, zoneLabel } from '../lib/venueTypes'
@@ -9,15 +9,17 @@ import type { PlacedSeat, SceneSeatInput, SceneSectionInput } from '../venue3d/l
 import { VenueScene3D } from '../venue3d/VenueScene3D'
 import type { VenueScene3DHandle } from '../venue3d/VenueScene3D'
 import { ErrorAlert } from './ErrorAlert'
+import { SeatGrid } from './SeatGrid'
 
 interface Props {
   venue: VenueDetail
   map: SeatMap
+  /** Panelin üstünde yazan etkinlik bilgisi: ad, tarih, mekân, fiyat. */
+  info: ReactNode
   selected: string[]
   maxSeats: number
   /** Anlık güncelleme bağlı. */
   live: boolean
-  total: number
   busy: boolean
   authenticated: boolean
   error: ApiError | null
@@ -25,7 +27,6 @@ interface Props {
   onToggle: (seatId: string) => void
   onClear: () => void
   onBuy: () => void
-  onClose: () => void
 }
 
 const STATE_TEXT: Record<SeatState, string> = { Available: 'Boş', Held: 'Başkasının sepetinde', Sold: 'Dolu' }
@@ -52,14 +53,15 @@ function toScene(venue: VenueDetail, map: SeatMap): SceneSectionInput[] {
   })
 }
 
-// Etkinlik sayfasındaki koltuk seçiminin büyük ekran hâli: salon 3D, bölümler listede, seçim ve satın alma yanda.
-// Seçim ve satın alma durumu SeatPicker'da kalır; burası aynı durumu başka bir yüzle gösterir.
-export function SeatMap3D({ venue, map, selected, maxSeats, live, total, busy, authenticated, error, notice, onToggle, onClear, onBuy, onClose }: Props) {
+// Etkinlik sayfasının asıl görünümü: solda mekânın tipine göre kurulmuş 3D salon, sağda etkinlik bilgisi, bölümler,
+// seçim ve satın alma. Seçim ve satın alma durumu SeatPicker'da kalır; burası aynı durumu 3D yüzle gösterir.
+export function SeatMap3D({ venue, map, info, selected, maxSeats, live, busy, authenticated, error, notice, onToggle, onClear, onBuy }: Props) {
   const handle = useRef<VenueScene3DHandle>(null)
-  const closeButton = useRef<HTMLButtonElement>(null)
   const [seatView, setSeatView] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
-  const info = venueTypeInfo(venue.type)
+  // WebGL açılamazsa salon yerine sıra sıra koltuk listesi gösterilir; kamera düğmeleri anlamsızlaşır.
+  const [unsupported, setUnsupported] = useState(false)
+  const typeInfo = venueTypeInfo(venue.type)
 
   // Harita her anlık değişimde yenilenir; salonun yapısı (bölümler ve koltuk sayıları) ise nadiren değişir.
   const structure = map.sections.map((section) => `${section.sectionId}:${section.seats.length}`).join('|')
@@ -73,27 +75,6 @@ export function SeatMap3D({ venue, map, selected, maxSeats, live, total, busy, a
     for (const section of map.sections) for (const seat of section.seats) result.set(seat.seatId, { section, seat })
     return result
   }, [map])
-
-  // SeatPicker her yenilemede yeni bir onClose verir; odak ve sayfa kilidi yalnızca açılışta kurulur, kapanışta bırakılır.
-  const closeRef = useRef(onClose)
-  useEffect(() => {
-    closeRef.current = onClose
-  })
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    closeButton.current?.focus()
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeRef.current()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      document.body.style.overflow = overflow
-      previous?.focus()
-    }
-  }, [])
 
   useEffect(() => {
     if (!hint) return
@@ -114,7 +95,7 @@ export function SeatMap3D({ venue, map, selected, maxSeats, live, total, busy, a
   // Kat (tek katlıda yok) ve yön: "Üst tribün · Sol yan".
   const placeOf = (index: number) => {
     const section = sections[index]
-    const parts = [info.levels.length > 1 ? levelLabel(venue.type, section.level) : null, zoneLabel(venue.type, section.zone)]
+    const parts = [typeInfo.levels.length > 1 ? levelLabel(venue.type, section.level) : null, zoneLabel(venue.type, section.zone)]
     return parts.filter(Boolean).join(' · ')
   }
 
@@ -140,149 +121,152 @@ export function SeatMap3D({ venue, map, selected, maxSeats, live, total, busy, a
   }
 
   const lastSelected = selected.at(-1)
+  const total = selected.reduce((sum, id) => sum + (seats.get(id)?.section.price ?? 0), 0)
 
-  return createPortal(
-    <div className="seat3d" role="dialog" aria-modal="true" aria-label="3D koltuk haritası">
-      <header className="seat3d__bar">
-        <div className="seat3d__title">
-          <strong>{venue.name}</strong>
-          <span>
-            {venue.city} · {info.label}
-          </span>
-        </div>
-        {live && <span className="seat-legend__live">Anlık güncelleniyor</span>}
-        <button ref={closeButton} type="button" className="button button--outline" onClick={onClose}>
-          Kapat ✕
-        </button>
-      </header>
-
-      <div className="seat3d__body">
-        <VenueScene3D
-          ref={handle}
-          className="seat3d__scene"
-          type={venue.type}
-          sections={sections}
-          colors={colors}
-          states={states}
-          selected={selected}
-          labels={labels}
-          hoverInfo={hoverInfo}
-          onSeatClick={clickSeat}
-          onSeatView={setSeatView}
-          autoRotate
-        >
-          <div className="venue3d__toolbar" role="group" aria-label="Kamera">
-            <button type="button" onClick={() => handle.current?.view('overview')}>
-              Genel
-            </button>
-            <button type="button" onClick={() => handle.current?.view('top')}>
-              Üstten
-            </button>
-            <button type="button" onClick={() => handle.current?.view('stage')}>
-              Sahneden
-            </button>
-            <button type="button" onClick={() => lastSelected && handle.current?.focusSeat(lastSelected)} disabled={!lastSelected}>
-              Koltuktan bak
-            </button>
-          </div>
-          {seatView && (
-            <button type="button" className="seat3d__exit" onClick={() => handle.current?.view('overview')}>
-              ← Salona dön
-            </button>
-          )}
-          {hint && (
-            <div className="seat3d__hint" role="status">
-              {hint}
+  return (
+    <section className="stage" aria-label="Koltuk seçimi">
+      <div className={unsupported ? 'stage__main stage__main--grid' : 'stage__main'}>
+        {unsupported ? (
+          <SeatGrid map={map} selected={selected} maxSeats={maxSeats} onToggle={onToggle} />
+        ) : (
+          <VenueScene3D
+            ref={handle}
+            className="stage__scene"
+            type={venue.type}
+            sections={sections}
+            colors={colors}
+            states={states}
+            selected={selected}
+            labels={labels}
+            hoverInfo={hoverInfo}
+            onSeatClick={clickSeat}
+            onSeatView={setSeatView}
+            onUnsupported={() => setUnsupported(true)}
+            autoRotate
+          >
+            <div className="venue3d__toolbar" role="group" aria-label="Kamera">
+              <button type="button" onClick={() => handle.current?.view('overview')}>
+                Genel
+              </button>
+              <button type="button" onClick={() => handle.current?.view('top')}>
+                Üstten
+              </button>
+              <button type="button" onClick={() => handle.current?.view('stage')}>
+                Sahneden
+              </button>
+              <button type="button" onClick={() => lastSelected && handle.current?.focusSeat(lastSelected)} disabled={!lastSelected}>
+                Koltuktan bak
+              </button>
             </div>
+            <p className="stage__help">Döndürmek için sürükleyin · yakınlaşmak için kaydırın · koltuğa tıklayarak seçin</p>
+            {seatView && (
+              <button type="button" className="stage__exit" onClick={() => handle.current?.view('overview')}>
+                ← Salona dön
+              </button>
+            )}
+            {hint && (
+              <div className="stage__hint" role="status">
+                {hint}
+              </div>
+            )}
+          </VenueScene3D>
+        )}
+      </div>
+
+      <aside className="stage__panel">
+        <div className="stage__scroll">
+          {info}
+
+          <ul className="stage__legend" aria-label="Koltuk durumları">
+            <li>
+              <span className="stage__dot stage__dot--free" /> Boş
+            </li>
+            <li>
+              <span className="stage__dot stage__dot--chosen" /> Seçili
+            </li>
+            <li>
+              <span className="stage__dot stage__dot--held" /> Sepette
+            </li>
+            <li>
+              <span className="stage__dot stage__dot--sold" /> Dolu
+            </li>
+            {live && <li className="stage__live">Anlık güncelleniyor</li>}
+          </ul>
+
+          {notice && <div className="notice notice--warning">{notice}</div>}
+          {map.soldOut ? (
+            <div className="notice notice--soldout">Bu etkinliğin biletleri tükendi.</div>
+          ) : (
+            !map.isOnSale && <p className="muted">Bu etkinliğin satışı kapalı.</p>
           )}
-          <p className="seat3d__help">Döndürmek için sürükleyin · yakınlaşmak için kaydırın · koltuğa tıklayarak seçin</p>
-        </VenueScene3D>
 
-        <aside className="seat3d__panel">
-          <div className="seat3d__scroll">
-            <ul className="seat3d__legend" aria-label="Koltuk durumları">
-              <li>
-                <span className="seat3d__dot seat3d__dot--free" /> Boş
+          <h2 className="stage__heading">Bölümler</h2>
+          <ul className="stage__sections">
+            {map.sections.map((section, index) => (
+              <li key={section.sectionId}>
+                <button type="button" className="stage__section" disabled={unsupported} onClick={() => handle.current?.focusSection(index)}>
+                  <span className="venue3d__swatch" style={{ background: colors[index] }} />
+                  <span className="stage__section-name">
+                    {section.sectionName}
+                    {placeOf(index) && <small>{placeOf(index)}</small>}
+                  </span>
+                  <span className="stage__section-price">{formatPrice(section.price)}</span>
+                  <small className="muted">{section.availableCount} boş</small>
+                </button>
               </li>
-              <li>
-                <span className="seat3d__dot seat3d__dot--chosen" /> Seçili
-              </li>
-              <li>
-                <span className="seat3d__dot seat3d__dot--held" /> Sepette
-              </li>
-              <li>
-                <span className="seat3d__dot seat3d__dot--sold" /> Dolu
-              </li>
-            </ul>
+            ))}
+          </ul>
 
-            {notice && <div className="notice notice--warning">{notice}</div>}
-            {map.soldOut && <div className="notice notice--soldout">Bu etkinliğin biletleri tükendi.</div>}
-
-            <h3 className="seat3d__heading">Bölümler</h3>
-            <ul className="seat3d__sections">
-              {map.sections.map((section, index) => (
-                <li key={section.sectionId}>
-                  <button type="button" className="seat3d__section" onClick={() => handle.current?.focusSection(index)}>
-                    <span className="venue3d__swatch" style={{ background: colors[index] }} />
-                    <span className="seat3d__section-name">
-                      {section.sectionName}
-                      {placeOf(index) && <small>{placeOf(index)}</small>}
+          <h2 className="stage__heading">Seçiminiz</h2>
+          {selected.length === 0 ? (
+            <p className="muted">
+              {unsupported ? 'Listeden' : 'Salondan'} bir koltuk seçin; en fazla {maxSeats} koltuk seçebilirsiniz.
+            </p>
+          ) : (
+            <ul className="stage__picked">
+              {selected.map((id) => {
+                const entry = seats.get(id)
+                if (!entry) return null
+                return (
+                  <li key={id}>
+                    <span>
+                      {entry.section.sectionName} · {entry.seat.row}-{entry.seat.number}
                     </span>
-                    <span className="seat3d__section-price">{formatPrice(section.price)}</span>
-                    <small className="muted">{section.availableCount} boş</small>
-                  </button>
-                </li>
-              ))}
-            </ul>
-
-            <h3 className="seat3d__heading">Seçiminiz</h3>
-            {selected.length === 0 ? (
-              <p className="muted">Salondan bir koltuğa tıklayın; en fazla {maxSeats} koltuk seçebilirsiniz.</p>
-            ) : (
-              <ul className="seat3d__picked">
-                {selected.map((id) => {
-                  const entry = seats.get(id)
-                  if (!entry) return null
-                  return (
-                    <li key={id}>
-                      <span>
-                        {entry.section.sectionName} · {entry.seat.row}-{entry.seat.number}
-                      </span>
-                      <strong>{formatPrice(entry.section.price)}</strong>
-                      <button type="button" className="seat3d__link" onClick={() => handle.current?.focusSeat(id)}>
+                    <strong>{formatPrice(entry.section.price)}</strong>
+                    {!unsupported && (
+                      <button type="button" className="stage__link" onClick={() => handle.current?.focusSeat(id)}>
                         Koltuktan bak
                       </button>
-                      <button type="button" className="seat3d__link" aria-label="Koltuğu seçimden çıkar" onClick={() => onToggle(id)}>
-                        ✕
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-
-            {error && <ErrorAlert error={error} />}
-          </div>
-
-          {selected.length > 0 && (
-            <div className="seat3d__buy">
-              <div className="seat-summary__info">
-                <span>{selected.length} koltuk</span>
-                <strong className="seat-summary__total">{formatPrice(total)}</strong>
-              </div>
-              <div className="seat-summary__actions">
-                <button type="button" className="button button--ghost" onClick={onClear} disabled={busy}>
-                  Temizle
-                </button>
-                <button type="button" className="button button--lg" onClick={onBuy} disabled={busy}>
-                  {busy ? 'Sipariş açılıyor…' : authenticated ? 'Satın al' : 'Giriş yap ve satın al'}
-                </button>
-              </div>
-            </div>
+                    )}
+                    <button type="button" className="stage__link" aria-label="Koltuğu seçimden çıkar" onClick={() => onToggle(id)}>
+                      ✕
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
           )}
-        </aside>
-      </div>
-    </div>,
-    document.body,
+
+          {error && <ErrorAlert error={error} />}
+        </div>
+
+        {selected.length > 0 && (
+          <div className="stage__buy" role="status">
+            <div className="stage__buy-info">
+              <span>{selected.length} koltuk</span>
+              <strong className="stage__buy-total">{formatPrice(total)}</strong>
+            </div>
+            <div className="stage__buy-actions">
+              <button type="button" className="button button--ghost" onClick={onClear} disabled={busy}>
+                Temizle
+              </button>
+              <button type="button" className="button button--lg" onClick={onBuy} disabled={busy}>
+                {busy ? 'Sipariş açılıyor…' : authenticated ? 'Satın al' : 'Giriş yap ve satın al'}
+              </button>
+            </div>
+          </div>
+        )}
+      </aside>
+    </section>
   )
 }

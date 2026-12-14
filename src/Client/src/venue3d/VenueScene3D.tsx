@@ -31,6 +31,8 @@ interface Props {
   hoverInfo?: (seat: PlacedSeat) => ReactNode
   onSeatClick?: (seatId: string) => void
   onSeatView?: (active: boolean) => void
+  /** WebGL açılamadı: üst bileşen yedek bir görünüm gösterebilir. */
+  onUnsupported?: () => void
   ref?: Ref<VenueScene3DHandle>
   className?: string
   children?: ReactNode
@@ -39,7 +41,7 @@ interface Props {
 const NO_SEATS: readonly string[] = []
 
 // Salonu three.js ile çizer. Sahne bir kez kurulur; yerleşim, koltuk durumları ve seçim değişince yalnızca ilgili kısım
-// güncellenir. WebGL açılamazsa kısa bir uyarı gösterir; koltuk listesi her zaman ayrıca durur.
+// güncellenir. WebGL açılamazsa kısa bir uyarı gösterir ve onUnsupported ile üst bileşene haber verir.
 export function VenueScene3D({
   type,
   sections,
@@ -52,6 +54,7 @@ export function VenueScene3D({
   hoverInfo,
   onSeatClick,
   onSeatView,
+  onUnsupported,
   ref,
   className,
   children,
@@ -68,10 +71,10 @@ export function VenueScene3D({
 
   // Sahne bir kez kurulur; geri çağrılar her seferinde en güncel hâllerini görsün.
   const layoutRef = useRef(layout)
-  const handlers = useRef({ onSeatClick, onSeatView })
+  const handlers = useRef({ onSeatClick, onSeatView, onUnsupported })
   useEffect(() => {
     layoutRef.current = layout
-    handlers.current = { onSeatClick, onSeatView }
+    handlers.current = { onSeatClick, onSeatView, onUnsupported }
   })
 
   useEffect(() => {
@@ -97,6 +100,7 @@ export function VenueScene3D({
       )
     } catch {
       setFailed(true)
+      handlers.current.onUnsupported?.()
       return
     }
     sceneRef.current = scene

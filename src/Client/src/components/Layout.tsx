@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from 'react-oidc-context'
 import { useSessionReady } from '../auth/SilentSignin'
@@ -16,6 +16,18 @@ export function Layout() {
   const auth = useAuth()
   const sessionReady = useSessionReady()
   const { pathname } = useLocation()
+  const headerRef = useRef<HTMLElement>(null)
+
+  // Üst çubuğun yüksekliği (dar ekranda satırlara bölünebilir) CSS'e bildirilir: etkinlik sayfasındaki sahne kalan yüksekliği doldurur.
+  useEffect(() => {
+    const header = headerRef.current
+    if (!header) return
+    const update = () => document.documentElement.style.setProperty('--header-h', `${Math.ceil(header.getBoundingClientRect().height)}px`)
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(header, { box: 'border-box' })
+    return () => observer.disconnect()
+  }, [])
 
   // Sayfa değişince en üstten başla; BrowserRouter kaydırma konumunu kendisi sıfırlamıyor.
   useEffect(() => {
@@ -32,7 +44,7 @@ export function Layout() {
 
   return (
     <>
-      <header className="header">
+      <header ref={headerRef} className="header">
         <div className="container header__inner">
           <Link to="/" className="brand" aria-label="Gişe ana sayfa">
             <TicketMark />

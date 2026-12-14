@@ -25,6 +25,11 @@ export function EventDetailPage() {
   const [version, setVersion] = useState(0)
   const [notice, setNotice] = useState<string | null>(null)
 
+  // Yayındaki etkinliğin asıl görünümü 3D salon: parçası etkinlik ve mekân istekleriyle birlikte inmeye başlasın.
+  useEffect(() => {
+    void import('../components/SeatMap3D')
+  }, [])
+
   useEffect(() => {
     // Taslağı yalnızca sahibi görür: sessiz giriş bitmeden istenirse token gitmez ve 404 döner.
     if (!sessionReady) return
@@ -94,6 +99,83 @@ export function EventDetailPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const meta = (
+    <ul className="meta-list">
+      <li>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="3" />
+          <path d="M16 3v4M8 3v4M3 10h18" />
+        </svg>
+        {formatLongDate(event.startsAt)}
+      </li>
+      <li>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+        {formatTime(event.startsAt)}
+      </li>
+      <li>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
+          <circle cx="12" cy="9.5" r="2.5" />
+        </svg>
+        {venue.name}, {venue.city}
+      </li>
+    </ul>
+  )
+
+  // Yayındaki etkinlikte asıl görünüm 3D salondur; etkinlik bilgisi yandaki panelin başında yazar.
+  if (event.status === 'Published') {
+    const stageInfo = (
+      <div className="stage-info">
+        <Link className="back-link" to={back.to}>
+          ← {back.label}
+        </Link>
+        {notice && <div className="notice">{notice}</div>}
+        <div className="stage-info__head">
+          {event.posterUrl && (
+            <img
+              className="stage-info__poster"
+              src={event.posterUrl}
+              srcSet={event.posterSrcset ?? undefined}
+              sizes="88px"
+              alt=""
+              decoding="async"
+            />
+          )}
+          <div className="stage-info__text">
+            {canManage && <StatusBadge status={event.status} />}
+            <h1 className="stage-info__title">{event.title}</h1>
+          </div>
+        </div>
+        {meta}
+        {minPrice !== null && (
+          <p className="price-lead">
+            <strong>{formatPrice(minPrice)}</strong>'den başlayan fiyatlarla
+          </p>
+        )}
+      </div>
+    )
+    return (
+      <>
+        <SeatPicker eventId={event.id} venue={venue} info={stageInfo} />
+        {canManage && (
+          <div className="container page">
+            <EventManage
+              event={event}
+              venue={venue}
+              token={token!}
+              admin={admin}
+              onChanged={announce}
+              onSaved={() => setVersion((v) => v + 1)}
+            />
+          </div>
+        )}
+      </>
+    )
+  }
+
   return (
     <div className="container page">
       <Link className="back-link" to={back.to}>
@@ -120,31 +202,9 @@ export function EventDetailPage() {
           imageSrcset={event.posterSrcset}
         />
         <div className="detail-hero__info">
-          {(canManage || event.status !== 'Published') && <StatusBadge status={event.status} />}
+          <StatusBadge status={event.status} />
           <h1 className="detail-hero__title">{event.title}</h1>
-          <ul className="meta-list">
-            <li>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="3" y="5" width="18" height="16" rx="3" />
-                <path d="M16 3v4M8 3v4M3 10h18" />
-              </svg>
-              {formatLongDate(event.startsAt)}
-            </li>
-            <li>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3 2" />
-              </svg>
-              {formatTime(event.startsAt)}
-            </li>
-            <li>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
-                <circle cx="12" cy="9.5" r="2.5" />
-              </svg>
-              {venue.name}, {venue.city}
-            </li>
-          </ul>
+          {meta}
           {minPrice !== null && !cancelled && (
             <p className="price-lead">
               <strong>{formatPrice(minPrice)}</strong>'den başlayan fiyatlarla
@@ -153,17 +213,8 @@ export function EventDetailPage() {
         </div>
       </section>
 
-      {event.status === 'Published' && (
-        <section className="stack" aria-labelledby="koltuk-sec">
-          <h2 id="koltuk-sec" className="section-title">
-            Koltuk seç
-          </h2>
-          <SeatPicker eventId={event.id} venue={venue} />
-        </section>
-      )}
-
       {/* Yayına çıkmamış etkinlikte (taslak, onay bekliyor) yöneten kişi bölümleri ve fiyatları görür. */}
-      {!cancelled && event.status !== 'Published' && (
+      {!cancelled && (
         <section className="stack" aria-labelledby="bolumler">
           <h2 id="bolumler" className="section-title">
             Bölümler ve fiyatlar
