@@ -583,16 +583,19 @@ a:hover { color: var(--link-hover); }
 .activity__meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 15px; }
 .activity__item--failed .activity__label { color: var(--warning-text); }
 
-/* Kullanıcılar (admin) */
+/* Kullanıcılar (admin): satırlar ortak sütunlara oturur (kullanıcı | roller | işlem); roller ve düğmeler her satırda aynı hizada durur. */
 .users-search { max-width: 640px; }
-.user-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.user-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; padding: 20px 24px; }
+.users-search .form__row { grid-template-columns: minmax(0, 1fr) auto; }
+.user-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; gap: 12px 0; }
+.user-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; gap: 16px 28px; padding: 20px 24px; }
 .user-row__who { display: grid; gap: 4px; min-width: 0; }
 .user-row__who .muted { overflow-wrap: anywhere; }
-.user-row__reason { flex-basis: 100%; padding-top: 16px; border-top: 1px solid var(--border-strong); }
+.user-row__reason { grid-column: 1 / -1; padding-top: 16px; border-top: 1px solid var(--border-strong); }
 .user-row__badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .user-row__badges:empty { display: none; }
-.user-row__roles { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Üç rol düğmesi aynı genişlikte; işlem düğmesi de sütunu doldurur: "Devre dışı bırak" ile "Yeniden etkinleştir" aynı boyda durur. */
+.user-row__roles { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.user-row > .button { justify-self: stretch; }
 .role-toggle {
   min-height: 40px;
   padding: 8px 16px;
@@ -611,6 +614,18 @@ a:hover { color: var(--link-hover); }
 .role-toggle.is-on:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
 .role-toggle:disabled { opacity: 0.55; cursor: not-allowed; }
 .user-row__hint { font-size: 14px; color: var(--warning-text); }
+/* Üç sütun sığmayınca roller ikinci satıra iner (kullanıcı | işlem, altında roller); telefonda her şey alt alta. */
+@media (max-width: 1100px) {
+  .user-list { grid-template-columns: minmax(0, 1fr) max-content; }
+  .user-row__roles { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 560px) {
+  .users-search .form__row { grid-template-columns: minmax(0, 1fr); }
+  .users-search .form__row .button { justify-self: stretch; }
+  .user-list { grid-template-columns: minmax(0, 1fr); }
+  .user-row { grid-template-columns: minmax(0, 1fr); }
+  .user-row__roles { grid-auto-flow: row; grid-auto-columns: auto; }
+}
 
 /* Sayfalama (components/Pagination) */
 .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
