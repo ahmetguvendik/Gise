@@ -56,5 +56,8 @@ export async function request<T>(path: string, { method = 'GET', body, token, no
     )
   }
 
-  return (response.status === 204 ? undefined : await response.json()) as T
+  // Gövdesiz başarılı yanıtlar (204 ya da sipariş iptalindeki gibi boş 202) JSON değildir: önce metin okunur,
+  // yalnızca doluysa ayrıştırılır; boşsa undefined döner.
+  const text = await response.text()
+  return (text ? JSON.parse(text) : undefined) as T
 }
