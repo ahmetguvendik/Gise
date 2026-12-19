@@ -78,6 +78,19 @@ call PUT "$ES/_security/role/audit_reader" '{
 }'
 call PUT "$ES/_security/user/audit_reader" "{\"password\":\"${AUDIT_PASSWORD}\",\"roles\":[\"audit_reader\"]}"
 
+# Grafana (bkz. tasarım 8): panolar yalnızca API ve worker loglarını okur (hata trendi); hiçbir şey yazmaz, denetim akışına
+# (kişisel veri) erişemez. Kapsamı health_reader ile aynı ama hesap ayrı: biri değişince öteki etkilenmesin. Grafana'nın
+# Elasticsearch bağlayıcısı sürümü ve türü anlamak için kök adrese (GET /) sorar; bu istek cluster monitor yetkisi ister,
+# yazma yetkisi vermez. Parola verilmemişse (Grafana kurulu olmayan ortam) bu adım atlanır.
+if [ -n "${GRAFANA_PASSWORD:-}" ]; then
+  echo "grafana_reader rolü ve kullanıcısı"
+  call PUT "$ES/_security/role/grafana_reader" '{
+    "cluster": ["monitor"],
+    "indices": [{ "names": ["logs-gise.api-*", "logs-gise.workers-*"], "privileges": ["read", "view_index_metadata"] }]
+  }'
+  call PUT "$ES/_security/user/grafana_reader" "{\"password\":\"${GRAFANA_PASSWORD}\",\"roles\":[\"grafana_reader\"]}"
+fi
+
 # Log akışı şablonu: $1 akış adı (sonuna -default eklenir), $2 saklama, $3 açıklama. Yerleşik logs-*-* şablonundan önce
 # gelir (öncelik 200); ECS alan eşlemeleri yerleşik bileşenlerden. Tek düğüm: kopya yok. Var olan akış şablon değişikliğini
 # yalnızca sonraki indekslerinde gördüğü için saklama süresi akışa da yazılır.

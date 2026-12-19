@@ -1,0 +1,32 @@
+# KMinion (bkz. tasarım 8): Kafka'dan Prometheus ölçümü üretir; Kafka panosu bunlara bakar. Sağlık servisinin (kafka-topics,
+# kafka-consumers) baktığı değerlerin zaman içindeki seyrini gösterir; uyarı bu sistemden çıkmaz.
+# Başlıca ölçümler: kminion_kafka_consumer_group_topic_lag (grup ve topic başına gecikme), kminion_kafka_topic_high_water_mark_sum
+# eksi kminion_kafka_topic_low_water_mark_sum (topic'te duran mesaj sayısı), kminion_kafka_topic_log_dir_size_total_bytes
+# (topic'in diskteki boyutu; sağlık servisi bayt göremez, burada görünür).
+logger:
+  level: info
+
+kafka:
+  brokers: ["kafka:9092"]
+  clientId: kminion
+
+minion:
+  consumerGroups:
+    enabled: true
+    scrapeMode: adminApi
+    # Grup ve topic başına tek seri (bölüm başına değil): panoya yetiyor, seri sayısı küçük kalıyor.
+    granularity: topic
+    allowedGroups: [".*"]
+    ignoredGroups: []
+  topics:
+    enabled: true
+    granularity: topic
+    allowedTopics: [".*"]
+    # Kafka'nın iç topic'leri (__consumer_offsets gibi) panoyu kalabalıklaştırır.
+    ignoredTopics: ["__.*"]
+  logDirs:
+    enabled: true
+
+exporter:
+  namespace: kminion
+  port: 8080

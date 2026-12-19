@@ -1,7 +1,7 @@
 # Çalıştırma (repo kökünden):  docker compose -f deploy/docker-compose.yml up -d --build
 # Dışarıya yalnızca gateway (8000) açılır; Keycloak da onun arkasında (/auth). Redis, Kafka ve RabbitMQ
 # portları kapalı. Geliştirme araçları (PostgreSQL 5432, RabbitMQ 15672, MinIO konsolu 9001, Keycloak yönetim
-# konsolu 8180) yalnızca 127.0.0.1'e açılır; ağdaki başka makineler erişemez.
+# konsolu 8180, Grafana 3000, Prometheus 9090) yalnızca 127.0.0.1'e açılır; ağdaki başka makineler erişemez.
 name: gise
 
 services:
@@ -274,8 +274,8 @@ services:
       elasticsearch:
         condition: service_healthy
 
-  # Elasticsearch hesapları (Kibana, Logstash, APM Server), 7 günlük log saklama ve Kibana'daki log görünümü
-  # (bkz. deploy/elasticsearch/setup.sh).
+  # Elasticsearch hesapları (Kibana, Logstash, APM Server, sağlık paneli, denetim sayfası, Grafana), saklama süreleri ve
+  # Kibana'daki log görünümü (bkz. deploy/elasticsearch/setup.sh).
   elastic-init:
     profiles: ["setup"]
     image: curlimages/curl:8.11.1
@@ -291,10 +291,96 @@ services:
       APM_PASSWORD: ${APM_PASSWORD}
       HEALTH_PASSWORD: ${HEALTH_PASSWORD}
       AUDIT_PASSWORD: ${AUDIT_PASSWORD}
+      # Boşsa grafana_reader hesabı açılmaz (Grafana kurulu olmayan ortamlar).
+      GRAFANA_PASSWORD: ${GRAFANA_PASSWORD:-}
     entrypoint: ["/bin/sh", "/setup.sh"]
     volumes:
       - ./elasticsearch/setup.sh:/setup.sh:ro
     restart: "no"
+
+  # Altyapı ölçümleri ve panolar (bkz. tasarım 8). Prometheus, RabbitMQ'nun kendi ölçüm ucunu ve iki ölçüm toplayıcıyı
+  # (kminion: Kafka, redis-exporter: Redis) 15 sn'de bir yoklar; Grafana bunları ve Elasticsearch'teki hata loglarını
+  # gösterir. Yalnızca pano: uyarı kuralı yok, uyarılar yalnızca healthcheck-api'den çıkar. Üçü de yalnızca bu makineye açık.
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      # Yerelde disk dolmasın: 7 gün ya da 1 GB, hangisi önce dolarsa.
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=1GB
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      # http://127.0.0.1:9090: ölçümleri sorgulamak ve hedeflerin durumuna (Status → Targets) bakmak için; girişsiz.
+      - "127.0.0.1:9090:9090"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # Kafka ölçümleri (deploy/kminion/config.yaml). İmajda kabuk yok, sağlık denetimi tanımlanamıyor: ayakta olduğunu
+  # Prometheus'ta up{job="kafka"} gösterir.
+  kminion:
+    image: redpandadata/kminion:v2.7.0
+    restart: unless-stopped
+    environment:
+      CONFIG_FILEPATH: /etc/kminion/config.yaml
+    volumes:
+      - ./kminion/config.yaml:/etc/kminion/config.yaml:ro
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.100.0
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: redis://redis:6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    restart: unless-stopped
+    ports:
+      # http://127.0.0.1:3000: kullanıcı admin, parola deploy/.env'deki GRAFANA_ADMIN_PASSWORD.
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?deploy/.env içinde GRAFANA_ADMIN_PASSWORD tanımlı olmalı}
+      GF_SERVER_ROOT_URL: http://localhost:3000
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      # Dışarıya haber yok: sürüm kontrolü, kullanım istatistiği ve haber akışı kapalı.
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      # Uyarılar yalnızca healthcheck-api'den çıkar: Grafana'da uyarı kuralı kurulmaz.
+      GF_UNIFIED_ALERTING_ENABLED: "false"
+      # provisioning/datasources/datasources.yml bu değişkeni okur (Elasticsearch hesabı grafana_reader, bkz. setup.sh).
+      GRAFANA_PASSWORD: ${GRAFANA_PASSWORD:?deploy/.env içinde GRAFANA_PASSWORD tanımlı olmalı}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    depends_on:
+      prometheus:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
 
   catalog-api:
     image: gise/catalog-api:dev
@@ -1000,3 +1086,5 @@ volumes:
   minio_data:
   elasticsearch_data:
   etcd_data:
+  prometheus_data:
+  grafana_data:

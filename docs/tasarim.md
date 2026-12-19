@@ -34,7 +34,7 @@ Gişe; konser, tiyatro ve maç gibi etkinlikler için koltuklu bilet satan bir p
 | Kimlik | **Keycloak**, SPA'da **PKCE'li authorization code** | Uygulama parolayı görmez (Telgraf'taki password grant dersinden) |
 | Servisler arası senkron çağrı | **gRPC** (yalnızca gerektiği yerde) | Tip güvenli, hızlı; ör. Order → Catalog fiyat doğrulama |
 | Veri | PostgreSQL (servis başına ayrı veritabanı), Redis, MinIO | |
-| Gözlemlenebilirlik | **OpenTelemetry** → Grafana, Tempo, Loki, Prometheus | Elastic Stack'ten hafif ve standart |
+| Gözlemlenebilirlik | **Elastic Stack** (loglar ve izler Elasticsearch'te, Kibana'da); altyapı panoları için **Prometheus + Grafana** | Telgraf'taki düzen; Grafana yalnızca gösterir, uyarı vermez (bkz. 3.13 ve 8) |
 | Arayüz | React + Vite | |
 | Test | xUnit, MassTransit test harness, **Testcontainers**, k6 | |
 | CI/CD | GitHub Actions (ilk günden) | |
@@ -712,7 +712,7 @@ stateDiagram-v2
 
 ## 8. Gözlemlenebilirlik
 
-Telgraf'taki düzen: loglar Serilog'dan Kafka'ya, oradan Logstash'le Elasticsearch'e; izler Elastic APM'le Elasticsearch'e. İkisini Kibana gösterir.
+Telgraf'taki düzen: loglar Serilog'dan Kafka'ya, oradan Logstash'le Elasticsearch'e; izler Elastic APM'le Elasticsearch'e. İkisini Kibana gösterir. Altyapının (Kafka, RabbitMQ, Redis) zaman içindeki seyrini Prometheus ve Grafana gösterir (2026-12-19'da eklendi).
 
 ```
 Bütün API ve worker'lar (Gise.Logging)
@@ -724,6 +724,12 @@ Bütün API ve worker'lar (Gise.Logging)
   └─ izler:  Elastic APM .NET ajanı → APM Server → traces-apm*, metrics-apm*
                                                          ↓
                                           Kibana (127.0.0.1:5601): Discover, APM
+
+Altyapı (Kafka, RabbitMQ, Redis)
+  └─ ölçümler: KMinion (Kafka), RabbitMQ'nun kendi eklentisi, redis_exporter → Prometheus (15 sn'de bir, 7 gün)
+                                                         ↓
+                                          Grafana (127.0.0.1:3000): Kafka, RabbitMQ, Redis panoları
+                                          ("Servis hataları" panosu logları Elasticsearch'ten okur)
 ```
 
 - **`Gise.Logging`** (`src/Shared`, Telgraf'taki `Logging.Registration`): her process `Program.cs`'te `UseAppLogging("<servis>")` ve `UseAppApm("<servis>")` çağırır; servis adı compose'daki adla aynıdır.
@@ -764,10 +770,16 @@ Bütün API ve worker'lar (Gise.Logging)
   - Kendi hesabı (`apm_writer`) yalnızca APM veri akışlarına yazar ve ajan ayarlarını okur. Telgraf'ta `elastic` süper kullanıcısıydı.
   - İndeks şablonlarını Elasticsearch'ün apm-data eklentisi kurar; Fleet gerekmez.
 - **Kibana:** yalnızca `127.0.0.1:5601`'den erişilir; giriş `elastic` kullanıcısıyla (parola `deploy/.env`'deki `ELASTIC_PASSWORD`). Kendisi Elasticsearch'e `kibana_system` hesabıyla bağlanır. Veri görünümleri: "Gişe API logları" (varsayılan), "Gişe worker logları", "Gişe denetim kayıtları"; izler Observability → APM'dedir.
-- **Kurulum:** hesaplar, saklama süresi ve veri görünümü `deploy/elasticsearch/setup.sh`'ta; yeni kurulumda bir kez `docker compose -f deploy/docker-compose.yml --profile setup up elastic-init`. Tekrar çalıştırılabilir. Parolalar `deploy/.env`'de (`KIBANA_PASSWORD`, `KIBANA_ENCRYPTION_KEY`, `LOGSTASH_PASSWORD`, `APM_PASSWORD`).
+- **Prometheus ve Grafana** (2026-12-19; `deploy/prometheus`, `deploy/kminion`, `deploy/grafana`): altyapının zaman içindeki seyrini gösterir, **uyarı vermez**. Uyarılar yalnızca healthcheck-api'den çıkar (3.13); Grafana'nın kendi uyarı sistemi kapalıdır ve eşikler panolarda çizilmez. Yalnızca bu makineden erişilir: Grafana `127.0.0.1:3000` (kullanıcı `admin`, parola `deploy/.env`'deki `GRAFANA_ADMIN_PASSWORD`; kayıt olma kapalı), Prometheus `127.0.0.1:9090` (girişsiz; Status → Targets hedeflerin durumunu gösterir).
+  - **Ölçüm kaynakları** (Prometheus 15 sn'de bir toplar, 7 gün ya da 1 GB saklar): Kafka için **KMinion** (tüketici grubu gecikmesi ve üye sayısı, topic'teki mesaj sayısı ve topic'in **diskteki bayt boyutu**: sağlık paneli boyutu Kafka istemcisiyle alamıyor, bu yalnızca burada görünür); RabbitMQ'nun kendi `rabbitmq_prometheus` eklentisi (kuyruk başına bekleyen ve onaylanmamış mesaj ile tüketici, bağlantı, kanal, mesaj hızları, bellek); Redis için **redis_exporter** (bellek, istemci, anahtar, komut, isabet ve ıska, çıkarılan anahtar). Servislerin kendisi metrik yayınlamaz: istek sayısı ve süresi zaten APM'de.
+  - **Panolar** (`deploy/grafana/dashboards`, Grafana'da "Gişe" klasörü): Kafka, RabbitMQ, Redis, Servis hataları. Hepsi dosyadan yüklenir ve arayüzden değiştirilemez: değişiklik dosyada yapılır, 30 sn içinde yansır. Veri kaynakları da dosyadandır (`provisioning/datasources`). "Servis hataları" Elasticsearch'ten çizilir: son 5 dakikadaki ve seçili aralıktaki Error satırı, hata veren servis sayısı, servis başına ve yanıt koduna (4xx, 5xx) göre trend, en çok hata yazan servis ve kaynak, son hatalar. Her panelin açıklaması (i simgesi) neyi gösterdiğini söyler.
+  - **Elasticsearch hesabı** `grafana_reader` (`GRAFANA_PASSWORD`; `setup.sh` açar): yalnızca `logs-gise.api-*` ve `logs-gise.workers-*` okuyabilir, yazamaz. Denetim kayıtlarını (`logs-gise.audit-*`, kişisel veri içerir) ve APM verisini **okuyamaz**. Kümede yalnızca `monitor` yetkisi var: Grafana'nın sağlık kontrolü `GET /` ister, yetkisiz 403 alır. Denendi: api ve worker logları okunuyor; denetim ve APM indeksi `security_exception`, belge yazma 403.
+  - **Redis isabet oranı sunucu geneli:** Redis'in isabet ve ıska sayacı bütün komutları sayar (kilit denemeleri dahil), koltuk haritası önbelleğinin oranı değildir; yerelde ıska çok görünür (ölçümde isabet 62, ıska 10.852). Panelin açıklaması bunu söyler; oran tek başına arıza göstergesi sayılmaz.
+  - **Denendi** (yerelde, gerçek veriyle; staging'de denenmedi): Prometheus'un beş hedefi ayakta; her panelin her sorgusu Grafana üzerinden veri döndürüyor; dört pano geçici bir anonim Grafana örneğinde tarayıcıyla açılıp görüldü (örnek sonra kaldırıldı); Kafka'daki topic mesaj sayıları sağlık panelindekilerle aynı. Grafana açılışında günlükte uyarı ve hata yok (boş `provisioning/alerting` ve `provisioning/plugins` klasörleri bunun için var: yoksa Grafana hata satırı yazar).
+- **Kurulum:** hesaplar, saklama süresi ve veri görünümü `deploy/elasticsearch/setup.sh`'ta; yeni kurulumda bir kez `docker compose -f deploy/docker-compose.yml --profile setup up elastic-init`. Tekrar çalıştırılabilir. Parolalar `deploy/.env`'de (`KIBANA_PASSWORD`, `KIBANA_ENCRYPTION_KEY`, `LOGSTASH_PASSWORD`, `APM_PASSWORD`, `GRAFANA_PASSWORD`; Grafana'nın arayüz parolası `GRAFANA_ADMIN_PASSWORD`). `GRAFANA_PASSWORD` boşsa `grafana_reader` açılmaz; compose ise iki Grafana parolasını da zorunlu tutar.
 - **Sağlık uçları:** `/health/live`, `/health/ready` (yalnızca vazgeçilmez bağımlılıklar), `/health` (hepsi); ortak eşleme `Gise.HealthChecks.MapAppHealthChecks`. Log ve iz altyapısı vazgeçilmez değildir: çökmesi hiçbir servisi "hazır değil" yapmaz. Bütün konteynerlerin (APISIX ve istemci dahil) compose sağlık kontrolü vardır; durumu toplu gösteren panel, Slack uyarıları ve admin sayfası için bkz. 3.13.
 - **Çöken servisin yeniden başlaması:** compose'daki her .NET servisinde `init: true` vardır. .NET süreci konteynerin PID 1'i olunca yakalanmamış bir hatada kapanamıyor (çekirdek PID 1'e gelen SIGABRT'yi yok sayar), asılı kalıyor ve `restart` devreye girmiyordu: Docker yeniden başlayınca Postgres'ten önce açılan order-api migration'da hata alıp takılı kalmıştı. Init süreciyle çöken servis kapanır, Docker yeniden başlatır.
-- **Henüz yok:** metrik panoları ve takılan saga uyarısı, canlıda APM Server için secret token ve TLS. (Hata oranı uyarısı artık var: bkz. 3.13.) RabbitMQ'yu dinleyen 4 worker'da (`order-saga`, `payment-command`, `reservation-command`, `ticket-command`) nabız yok; RabbitMQ düşünce MassTransit'in kendi `masstransit-bus` kontrolü `Degraded` olur (panelde sarı, Slack'te uyarı; denendi) ve `altyapi` içindeki `rabbitmq` sağlıksız olur. `/health/ready` ise 200 kalır (Degraded 200), yani docker sağlığı düşmez. Tüketicisi bağlantı kopmadan sessizce asılan bir worker yine yakalanmaz.
+- **Henüz yok:** Grafana ve Prometheus staging'de (k3s) kurulu değil, healthcheck-api onları yoklamıyor; PostgreSQL ve APISIX ölçümü yok; takılan saga uyarısı; canlıda APM Server için secret token ve TLS. (Hata oranı uyarısı artık var: bkz. 3.13.) RabbitMQ'yu dinleyen 4 worker'da (`order-saga`, `payment-command`, `reservation-command`, `ticket-command`) nabız yok; RabbitMQ düşünce MassTransit'in kendi `masstransit-bus` kontrolü `Degraded` olur (panelde sarı, Slack'te uyarı; denendi) ve `altyapi` içindeki `rabbitmq` sağlıksız olur. `/health/ready` ise 200 kalır (Degraded 200), yani docker sağlığı düşmez. Tüketicisi bağlantı kopmadan sessizce asılan bir worker yine yakalanmaz.
 
 ---
 

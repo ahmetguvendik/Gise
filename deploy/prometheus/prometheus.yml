@@ -1,0 +1,34 @@
+# Prometheus (bkz. tasarım 8): altyapı ölçümlerini 15 sn'de bir yoklar; Grafana panoları buradan okur. Uyarı kuralı yok:
+# uyarılar yalnızca healthcheck-api'den çıkar (aynı arıza iki yerden haber vermesin).
+global:
+  scrape_interval: 15s
+  scrape_timeout: 10s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["prometheus:9090"]
+
+  # RabbitMQ'nun kendi ölçüm ucu (rabbitmq_prometheus eklentisi, imajda açık): bağlantı, kanal, yayın ve tüketim hızları,
+  # bütün kuyrukların toplamı.
+  - job_name: rabbitmq
+    static_configs:
+      - targets: ["rabbitmq:15692"]
+
+  # Kuyruk başına bekleyen ve onaylanmamış mesaj sayısı ile tüketici sayısı: aynı eklentinin ayrıntılı ucu, yalnızca bu iki aile.
+  - job_name: rabbitmq-queues
+    metrics_path: /metrics/detailed
+    params:
+      family: [queue_coarse_metrics, queue_consumer_count]
+    static_configs:
+      - targets: ["rabbitmq:15692"]
+
+  # Kafka: tüketici grubu gecikmesi, topic'teki mesaj sayısı ve disk boyutu (KMinion, bkz. deploy/kminion/config.yaml).
+  - job_name: kafka
+    static_configs:
+      - targets: ["kminion:8080"]
+
+  # Redis: bellek, istemci sayısı, komut hızı, önbellek isabet ve ıska sayıları (redis-exporter).
+  - job_name: redis
+    static_configs:
+      - targets: ["redis-exporter:9121"]

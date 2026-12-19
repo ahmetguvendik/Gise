@@ -1,0 +1,1 @@
+# Uyarı yok: uyarılar yalnızca healthcheck-api'den çıkar. Klasör boş durur; Grafana açılışta bu klasörü arar, yoksa günlüğe hata satırı yazar.

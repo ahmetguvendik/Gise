@@ -1,0 +1,14 @@
+# Panolar depoda dosya olarak durur (deploy/grafana/dashboards/*.json), Grafana'ya salt okunur bağlanır: "pano kod olarak".
+# Değiştirmek için JSON'u düzenleyin; arayüzde "Farklı kaydet" ile kopyası alınıp denenebilir.
+apiVersion: 1
+
+providers:
+  - name: gise
+    orgId: 1
+    folder: Gişe
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards
