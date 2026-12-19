@@ -34,8 +34,10 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 builder.Services.AddKeycloakAuthentication(builder.Configuration).AddHealthCheckPolicies();
 
 // Altyapı bileşenleri ve hata oranı: bu servisin kendi kontrolleri; panel bunları /health/infrastructure ve
-// /health/error-rate üzerinden okur.
+// /health/error-rate üzerinden okur. Log hattı test satırı hata oranının yanında durur: hat takılırsa hata satırları da
+// ulaşmaz ve hata oranı sessizce 0 kalır.
 builder.Services.AddInfrastructureChecks(builder.Configuration);
+builder.Services.AddLogPipelineCheck(builder.Configuration);
 
 builder.Services
     .AddHealthChecksUI(settings =>

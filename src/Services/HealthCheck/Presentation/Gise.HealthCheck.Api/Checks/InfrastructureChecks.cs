@@ -12,9 +12,12 @@ public static class InfrastructureChecks
     // Altyapı bileşenleri ve hata oranı, appsettings'teki Infrastructure ve Alerting bölümlerinden. Hedefler ayarda olduğu
     // için orkestratör değişince (Kubernetes servis adları) yalnızca ayar değişir. Vital olmayan bileşen (log ve izleme
     // altyapısı) düşünce Degraded: sistem çalışır, panelde sarı görünür, Slack'e yazılmaz.
+    // Türler: tcp, http, elasticsearch ve Kafka için üç derin denetim: kafka (broker), kafka-topics (topic'ler ve boyut eşiği),
+    // kafka-consumers (tüketici grupları: üye, gecikme, takılma). Üçü aynı Kafka bağlantısını paylaşır.
     public static IServiceCollection AddInfrastructureChecks(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddHttpClient(Probe.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
+        services.AddSingleton<KafkaConnections>();
 
         var infrastructure = configuration.GetRequiredSection("Infrastructure");
         var timeout = TimeSpan.FromSeconds(infrastructure.GetValue<int>("TimeoutSeconds"));
@@ -30,6 +33,11 @@ public static class InfrastructureChecks
             var failureStatus = target.GetValue("Vital", true) ? HealthStatus.Unhealthy : HealthStatus.Degraded;
             var accepted = target.GetSection("AcceptedStatuses").Get<int[]>() ?? [];
 
+            // Kafka denetimlerinin eşikleri açılışta okunur: eksik ayar ilk yoklamada değil uygulama başlarken hata verir.
+            var topicLimits = type == "kafka-topics" ? KafkaTopicsHealthCheck.Limits(target) : [];
+            var groupLimits = type == "kafka-consumers" ? KafkaConsumersHealthCheck.Limits(target) : [];
+            var stallAfter = type == "kafka-consumers" ? KafkaConsumersHealthCheck.StallAfter(target) : TimeSpan.Zero;
+
             builder.Add(new HealthCheckRegistration(
                 name,
                 provider => type switch
@@ -38,7 +46,13 @@ public static class InfrastructureChecks
                     "http" => new HttpHealthCheck(provider.GetRequiredService<IHttpClientFactory>(), address, accepted),
                     "elasticsearch" => new ElasticsearchClusterHealthCheck(
                         provider.GetRequiredService<IHttpClientFactory>(), address, elasticsearch["Username"], elasticsearch["Password"]),
-                    _ => throw new InvalidOperationException($"Infrastructure:Targets:{name}: bilinmeyen tür '{type}' (tcp, http, elasticsearch).")
+                    "kafka" => new KafkaHealthCheck(provider.GetRequiredService<KafkaConnections>().For(address), address, timeout),
+                    "kafka-topics" => new KafkaTopicsHealthCheck(provider.GetRequiredService<KafkaConnections>().For(address), address, timeout, topicLimits),
+                    "kafka-consumers" => new KafkaConsumersHealthCheck(
+                        provider.GetRequiredService<KafkaConnections>().For(address), address, timeout, groupLimits, stallAfter,
+                        provider.GetService<TimeProvider>() ?? TimeProvider.System),
+                    _ => throw new InvalidOperationException(
+                        $"Infrastructure:Targets:{name}: bilinmeyen tür '{type}' (tcp, http, elasticsearch, kafka, kafka-topics, kafka-consumers).")
                 },
                 failureStatus,
                 tags: [InfrastructureTag],

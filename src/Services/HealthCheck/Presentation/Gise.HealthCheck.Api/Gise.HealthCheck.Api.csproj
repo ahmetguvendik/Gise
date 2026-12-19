@@ -12,6 +12,8 @@
   <ItemGroup>
     <PackageReference Include="AspNetCore.HealthChecks.UI" />
     <PackageReference Include="AspNetCore.HealthChecks.UI.InMemory.Storage" />
+    <!-- Kafka denetimleri (broker, topic boyutu, tüketici grupları) yönetim istemcisiyle bakar; Gise.Logging'den geçişli de gelir. -->
+    <PackageReference Include="Confluent.Kafka" />
     <!-- Geçişli KubernetesClient'ın güvenlik açığı olan sürümünü ezer (bkz. Directory.Packages.props). -->
     <PackageReference Include="KubernetesClient" />
     <PackageReference Include="IdentityModel.OidcClient" />
