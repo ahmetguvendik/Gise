@@ -63,6 +63,8 @@ public static class ErrorCodes
         public const string AlreadyActive = "HOLD_ALREADY_ACTIVE";
         public const string OrderClosed = "HOLD_ORDER_CLOSED";
         public const string NotActive = "HOLD_NOT_ACTIVE";
+        public const string CustomerSeatLimit = "HOLD_CUSTOMER_SEAT_LIMIT";
+        public const string UnpaidQuota = "HOLD_UNPAID_QUOTA";
     }
 
     public static class Order

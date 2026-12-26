@@ -11,4 +11,7 @@ public interface ISeatHoldRepository
 
     // Değişiklikler izlenir.
     Task<SeatHold?> GetByOrderIdForUpdateAsync(Guid orderId, CancellationToken cancellationToken);
+
+    // Salt okunur. Müşterinin bu etkinlikteki satılmış tutmalarının tümü; satılmamışların yalnızca verilen andan sonra açılanları.
+    Task<List<SeatHold>> GetByCustomerAsync(Guid eventId, string customerId, DateTime unsoldSince, CancellationToken cancellationToken);
 }

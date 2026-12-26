@@ -41,3 +41,17 @@ apisix:
   # yoksa APISIX bunları kendi (http) değerleriyle ezer ve Keycloak çerezleri Secure işaretlemez. Compose'ta etkisi yok.
   trusted_addresses:
     - 10.42.0.0/16
+
+# Gerçek istemci adresi. Kubernetes'te istek TLS vekilinden (tls-proxy, pod ağı) gelir ve vekil kendisine bağlanan adresi
+# X-Forwarded-For başlığına yazar; yalnızca o ağdan gelen başlığa güvenilir. k3s ServiceLB kaynağı değiştirdiği için
+# staging'de o adres henüz istemcinin adresi değildir (bkz. docs/tasarim.md 14). İstek sınırı (seed.sh, limit-count, anahtar
+# remote_addr) ve erişim logu bu adresi kullanır; bu olmadan vekilin arkasındaki herkes tek istemci sayılır. Compose'ta
+# istemciler gateway'e doğrudan bağlanır, başlıkları dikkate alınmaz. real_ip_from listesi APISIX'in varsayılanının
+# (127.0.0.1, unix:) yerine geçtiği için onlar da yazılı.
+nginx_config:
+  http:
+    real_ip_header: X-Forwarded-For
+    real_ip_from:
+      - 127.0.0.1
+      - "unix:"
+      - 10.42.0.0/16

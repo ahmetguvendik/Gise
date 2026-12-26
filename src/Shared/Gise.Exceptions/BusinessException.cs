@@ -157,6 +157,18 @@ public class BusinessException : AppException
         "Sipariş kapandığı için koltuklar tutulmadı.",
         $"'{orderId}' ID'li siparişin koltukları daha önce bırakıldı (vazgeçildi ya da süresi doldu).");
 
+    public static BusinessException CustomerSeatLimit(Guid eventId, int limit, int owned) => new(
+        ErrorCodes.Hold.CustomerSeatLimit,
+        owned > 0
+            ? $"Bu etkinlik için hesap başına en fazla {limit} bilet alınabilir; daha önce {owned} bilet aldınız."
+            : $"Bu etkinlik için hesap başına en fazla {limit} bilet alınabilir.",
+        $"'{eventId}' ID'li etkinlikte müşterinin satılmış ya da tutulan {owned} koltuğu var; istenenlerle birlikte sınır ({limit}) aşılıyor.");
+
+    public static BusinessException UnpaidHoldQuota(Guid eventId, int quotaMinutes) => new(
+        ErrorCodes.Hold.UnpaidQuota,
+        "Bu etkinlikte ödemesini tamamlamadan koltuk bekletme hakkınız doldu. En geç 24 saat sonra yeniden deneyebilirsiniz.",
+        $"'{eventId}' ID'li etkinlikte müşterinin son 24 saatte ödenmeden bırakılan tutmaları {quotaMinutes} dakikalık kotayı dolduruyor.");
+
     public static BusinessException TicketNotTransferable(Guid ticketId) => new(
         ErrorCodes.Ticket.NotTransferable,
         "Kullanılmış bilet aktarılamaz.",

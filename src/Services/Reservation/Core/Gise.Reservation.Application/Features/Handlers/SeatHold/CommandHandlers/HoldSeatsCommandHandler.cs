@@ -19,6 +19,8 @@ public sealed class HoldSeatsCommandHandler : IRequestHandler<HoldSeatsCommand, 
     private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _timeProvider;
     private readonly TimeSpan _holdDuration;
+    private readonly int _maxSeatsPerCustomer;
+    private readonly TimeSpan _unpaidHoldQuota;
 
     public HoldSeatsCommandHandler(
         IEventStockRepository eventStockRepository,
@@ -35,7 +37,10 @@ public sealed class HoldSeatsCommandHandler : IRequestHandler<HoldSeatsCommand, 
         _seatLockService = seatLockService;
         _unitOfWork = unitOfWork;
         _timeProvider = timeProvider;
-        _holdDuration = TimeSpan.FromMinutes(configuration.GetRequiredSection("ReservationRules").GetValue<int>("HoldMinutes"));
+        var rules = configuration.GetRequiredSection("ReservationRules");
+        _holdDuration = TimeSpan.FromMinutes(rules.GetValue<int>("HoldMinutes"));
+        _maxSeatsPerCustomer = rules.GetValue<int>("MaxSeatsPerCustomer");
+        _unpaidHoldQuota = TimeSpan.FromMinutes(rules.GetValue<int>("UnpaidHoldMinutesPerDay"));
     }
 
     public async Task<HoldSeatsResponse> Handle(HoldSeatsCommand request, CancellationToken cancellationToken)
@@ -85,12 +90,16 @@ public sealed class HoldSeatsCommandHandler : IRequestHandler<HoldSeatsCommand, 
 
         try
         {
+            // Kilit alındıktan sonra sayılır: müşterinin aynı anda tek tutması olabildiği için sayımla kayıt arasına
+            // ikinci bir tutma giremez.
+            await EnsureCustomerLimitsAsync(request, now, cancellationToken);
+
             await _seatHoldRepository.AddAsync(hold, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
         catch
         {
-            // Kayıt yazılamazsa kilit de kaldırılır; koltuklar süre dolana kadar boşuna kilitli kalmasın.
+            // Sınır aşıldıysa ya da kayıt yazılamadıysa kilit de kaldırılır; koltuklar süre dolana kadar boşuna kilitli kalmasın.
             await _seatLockService.ReleaseAsync(stock.Id, request.CustomerId, request.SeatIds, request.OrderId);
             throw;
         }
@@ -99,6 +108,34 @@ public sealed class HoldSeatsCommandHandler : IRequestHandler<HoldSeatsCommand, 
         await _seatUpdatePublisher.PublishAsync(stock.Id, request.SeatIds, SeatState.Held);
 
         return ToResponse(hold, seats);
+    }
+
+    // Hesap başına sınırlar (bkz. tasarım 5.1): toplu alımı ve ödemeden koltuk bekletmeyi keser.
+    private async Task EnsureCustomerLimitsAsync(HoldSeatsCommand request, DateTime now, CancellationToken cancellationToken)
+    {
+        var holds = await _seatHoldRepository.GetByCustomerAsync(request.EventId, request.CustomerId, now.AddHours(-24), cancellationToken);
+
+        // Satılmış ya da süresi henüz dolmamış tutmaların koltukları; bırakılanlar ve süresi dolanlar sayılmaz. Süresi
+        // dolan kayıt, bırakma komutu gelene kadar (ya da komut kaybolursa hep) "Active" kalır.
+        bool Owned(Domain.Entities.SeatHold h) => h.Status == HoldStatus.Confirmed || (h.Status == HoldStatus.Active && h.ExpiresAt > now);
+
+        var owned = holds.Where(Owned).Sum(h => h.SeatIds.Count);
+        if (owned + request.SeatIds.Count > _maxSeatsPerCustomer)
+            throw BusinessException.CustomerSeatLimit(request.EventId, _maxSeatsPerCustomer, owned);
+
+        // Gerisi son 24 saatte açılıp satışa dönmeyen tutmalar: koltukları toplam ne kadar beklettikleri. Yeni tutma en
+        // fazla bir tutma süresi ekleyeceği için kota aşılmaz. Parası iade edilen tutma da buraya girer (sebep saklanmıyor).
+        var unpaid = TimeSpan.FromTicks(holds.Where(h => !Owned(h)).Sum(h => HeldFor(h).Ticks));
+        if (unpaid + _holdDuration > _unpaidHoldQuota)
+            throw BusinessException.UnpaidHoldQuota(request.EventId, (int)_unpaidHoldQuota.TotalMinutes);
+    }
+
+    // Tutmanın koltukları beklettiği süre: bırakıldığı ana ya da süresinin dolduğu ana kadar (hangisi önceyse). Koltuk
+    // tutulamadan yazılan "bırakıldı" kaydında sıfırdır.
+    private static TimeSpan HeldFor(Domain.Entities.SeatHold hold)
+    {
+        var until = hold.UpdatedAt is { } releasedAt && releasedAt < hold.ExpiresAt ? releasedAt : hold.ExpiresAt;
+        return until > hold.CreatedAt ? until - hold.CreatedAt : TimeSpan.Zero;
     }
 
     private async Task<HoldSeatsResponse> ToResponseAsync(Domain.Entities.SeatHold hold, CancellationToken cancellationToken)
