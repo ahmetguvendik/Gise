@@ -3,6 +3,7 @@ using Gise.Logging;
 using Gise.Order.Application.Sagas;
 using Gise.Order.Persistence;
 using Gise.Order.Persistence.Contexts;
+using Gise.Order.SagaWorker;
 using MassTransit;
 using Quartz;
 
@@ -91,7 +92,9 @@ builder.Services.AddMassTransit(x =>
 
 // MassTransit kendi kontrolünü ("ready" etiketiyle) ekler: RabbitMQ'ya bağlı değilse worker hazır sayılmaz.
 builder.Services.AddHealthChecks()
-    .AddDbContextCheck<OrderDbContext>("postgres", tags: ["ready"]);
+    .AddDbContextCheck<OrderDbContext>("postgres", tags: ["ready"])
+    // Etiketsiz: yalnızca /health'te (panel yoklar) görünür; takılan sipariş worker'ı hazır-değil yapmaz.
+    .AddCheck<StuckOrdersHealthCheck>("takilan-siparisler");
 
 var app = builder.Build();
 
