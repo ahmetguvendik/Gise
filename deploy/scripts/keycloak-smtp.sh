@@ -15,7 +15,7 @@ SMTP_PASSWORD=$(read_env SMTP_PASSWORD)
 docker compose exec -T -e SMTP_USERNAME="$SMTP_USERNAME" -e SMTP_PASSWORD="$SMTP_PASSWORD" keycloak bash -s <<'EOF'
 set -euo pipefail
 kc=/opt/keycloak/bin/kcadm.sh
-$kc config credentials --server http://localhost:8080 --realm master \
+$kc config credentials --server http://localhost:8080/auth --realm master \
   --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD" >/dev/null
 # Gmail, gönderen olarak yalnızca giriş yapılan hesabı kabul eder.
 $kc update realms/gise \
