@@ -7,6 +7,9 @@ public class EventStock : BaseEntity
 {
     public DateTime StartsAt { get; set; }
 
+    // Satışın açılacağı an; boşsa stok kurulur kurulmaz açıktır. Doluysa koltuk tutmak için bekleme sırasından geçmek gerekir.
+    public DateTime? SalesStartsAt { get; set; }
+
     // EventCancelled gelince dolar; satış durur.
     public DateTime? CancelledAt { get; set; }
 

@@ -38,6 +38,7 @@ public sealed class CreateEventCommandHandler : IRequestHandler<CreateEventComma
             Title = request.Title.Trim(),
             VenueId = request.VenueId,
             StartsAt = request.StartsAt.UtcDateTime,
+            SalesStartsAt = request.SalesStartsAt.ToMinuteUtc(),
             OrganizerId = request.OrganizerId,
             Status = EventStatus.Draft
         };

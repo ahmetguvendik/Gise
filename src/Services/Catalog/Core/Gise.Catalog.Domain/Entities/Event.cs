@@ -10,6 +10,8 @@ public class Event : BaseEntity
     public string? PosterKey { get; set; }
     public Guid VenueId { get; set; }
     public DateTime StartsAt { get; set; }
+    // Biletlerin satışa açılacağı an; boşsa yayınla birlikte açılır. Doluysa alıcılar bekleme sırasından geçer.
+    public DateTime? SalesStartsAt { get; set; }
     public string OrganizerId { get; set; } = string.Empty;
     public EventStatus Status { get; set; } = EventStatus.Draft;
     // Admin taslağa geri gönderirken yazar; organizatör yeniden gönderince silinir.

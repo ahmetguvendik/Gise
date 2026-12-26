@@ -11,6 +11,7 @@ public sealed class GetEventByIdResponse : ICacheableResponse
     public Guid VenueId { get; set; }
     public string Status { get; set; } = string.Empty;
     public DateTime StartsAt { get; set; }
+    public DateTime? SalesStartsAt { get; set; }
 
     // Afiş yoksa boş; ön yüz o zaman renkli yer tutucuyu çizer.
     public string? PosterUrl { get; set; }

@@ -6,8 +6,10 @@ import { ApiError, toApiError } from '../api/http'
 import { ordersApi } from '../api/orders'
 import { reservationApi } from '../api/reservation'
 import { useLiveSeats } from '../lib/useLiveSeats'
+import { useSalesQueue } from '../lib/useSalesQueue'
 import type { SeatMap, SeatsChanged, VenueDetail } from '../types'
 import { ErrorAlert } from './ErrorAlert'
+import { SalesQueuePanel } from './SalesQueuePanel'
 
 // 3D salon (three.js) ayrı bir parça olarak iner; ana paket küçük kalır. Etkinlik sayfası açılırken indirme zaten başlamıştır.
 const SeatMap3D = lazy(() => import('./SeatMap3D').then((module) => ({ default: module.SeatMap3D })))
@@ -20,6 +22,8 @@ interface Props {
   venue: VenueDetail
   /** Panelin üstünde yazan etkinlik bilgisi (ad, tarih, mekân, fiyat). */
   info: ReactNode
+  /** Doluysa biletler bu saatte açılır ve alıcılar bekleme sırasıyla içeri alınır. */
+  salesStartsAt: string | null
 }
 
 // Anlık değişikliği haritaya uygular; bölümlerin boş koltuk sayısı ve "tükendi" bilgisi yeniden hesaplanır.
@@ -47,7 +51,7 @@ function StagePlaceholder({ info, children }: { info: ReactNode; children: React
   )
 }
 
-export function SeatPicker({ eventId, venue, info }: Props) {
+export function SeatPicker({ eventId, venue, info, salesStartsAt }: Props) {
   const auth = useAuth()
   const navigate = useNavigate()
   const [map, setMap] = useState<SeatMap | null>(null)
@@ -90,6 +94,8 @@ export function SeatPicker({ eventId, venue, info }: Props) {
     },
   )
 
+  const queue = useSalesQueue(eventId, auth.user?.access_token, !!salesStartsAt && !!map?.isOnSale)
+
   useEffect(() => {
     let ignore = false
     resyncedRef.current = false
@@ -105,6 +111,30 @@ export function SeatPicker({ eventId, venue, info }: Props) {
       ignore = true
     }
   }, [eventId])
+
+  // Girişten sonra bu sayfaya döner; seçim kaybolur, yeniden seçilir.
+  const login = () => void auth.signinRedirect({ redirect_uri: window.location.origin + window.location.pathname })
+  const panelInfo = salesStartsAt && map?.isOnSale ? (
+    <>
+      {info}
+      <SalesQueuePanel salesStartsAt={salesStartsAt} queue={queue} authenticated={auth.isAuthenticated} onLogin={login} />
+    </>
+  ) : (
+    info
+  )
+  // Sırası gelmemiş kişi satın alamaz (asıl kontrol backend'de). Durum alınamadıysa düğme açık kalır, kararı sunucu verir.
+  const waitLabel =
+    !salesStartsAt || !auth.isAuthenticated
+      ? null
+      : queue.status
+        ? queue.status.admitted
+          ? null
+          : Date.parse(queue.status.salesStartsAt ?? salesStartsAt) > Date.parse(queue.status.serverTime)
+            ? 'Satış henüz açılmadı'
+            : 'Sıranızı bekleyin'
+        : queue.error
+          ? null
+          : 'Sıra kontrol ediliyor…'
 
   if (loadError?.status === 404) {
     // Etkinlik yeni yayınlandıysa Reservation koltukları birkaç saniye içinde hazırlar.
@@ -133,8 +163,7 @@ export function SeatPicker({ eventId, venue, info }: Props) {
 
   const buy = async () => {
     if (!auth.isAuthenticated) {
-      // Girişten sonra bu sayfaya döner; seçim kaybolur, yeniden seçilir.
-      void auth.signinRedirect({ redirect_uri: window.location.origin + window.location.pathname })
+      login()
       return
     }
     setBusy(true)
@@ -149,11 +178,12 @@ export function SeatPicker({ eventId, venue, info }: Props) {
   }
 
   return (
-    <Suspense fallback={<StagePlaceholder info={info}>3D salon yükleniyor…</StagePlaceholder>}>
+    <Suspense fallback={<StagePlaceholder info={panelInfo}>3D salon yükleniyor…</StagePlaceholder>}>
       <SeatMap3D
         venue={venue}
         map={map}
-        info={info}
+        info={panelInfo}
+        waitLabel={waitLabel}
         selected={selected}
         maxSeats={MAX_SEATS}
         live={live}

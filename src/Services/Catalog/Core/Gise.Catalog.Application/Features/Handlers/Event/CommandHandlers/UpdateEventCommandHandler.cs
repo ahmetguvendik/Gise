@@ -55,6 +55,18 @@ public sealed class UpdateEventCommandHandler : IRequestHandler<UpdateEventComma
         if (entity.StartsAt <= _timeProvider.GetUtcNow().UtcDateTime)
             throw BusinessException.EventStarted(entity.Id);
 
+        var previousSalesStartsAt = entity.SalesStartsAt;
+        var salesStartsAt = request.SalesStartsAt.ToMinuteUtc();
+        if (salesStartsAt != previousSalesStartsAt)
+        {
+            var now = _timeProvider.GetUtcNow().UtcDateTime;
+            // Yayındaki etkinlikte satış açıldıktan sonra saat değişmez: bilet alınmış, bekleme sırası işlemiştir.
+            if (entity.Status == EventStatus.Published && !(previousSalesStartsAt > now))
+                throw BusinessException.SalesAlreadyStarted(entity.Id);
+            if (salesStartsAt <= now)
+                throw BusinessException.SalesStartInPast(entity.Id);
+        }
+
         var previousVenueId = entity.VenueId;
 
         if (request.VenueId != entity.VenueId)
@@ -75,9 +87,11 @@ public sealed class UpdateEventCommandHandler : IRequestHandler<UpdateEventComma
         var previousStartsAt = entity.StartsAt;
         entity.Title = request.Title.Trim();
         entity.StartsAt = request.StartsAt.UtcDateTime;
+        entity.SalesStartsAt = salesStartsAt;
 
         // Taslağı başka servis bilmiyor; yalnızca yayındaki etkinliğin değişikliği duyurulur.
-        if (entity.Status == EventStatus.Published && (entity.Title != previousTitle || entity.StartsAt != previousStartsAt))
+        if (entity.Status == EventStatus.Published
+            && (entity.Title != previousTitle || entity.StartsAt != previousStartsAt || entity.SalesStartsAt != previousSalesStartsAt))
         {
             var venue = await _venueRepository.GetByIdAsync(entity.VenueId, cancellationToken)
                 ?? throw NotFoundException.Venue(entity.VenueId);
@@ -88,6 +102,7 @@ public sealed class UpdateEventCommandHandler : IRequestHandler<UpdateEventComma
                 VenueId = entity.VenueId,
                 Title = entity.Title,
                 StartsAt = entity.StartsAt,
+                SalesStartsAt = entity.SalesStartsAt,
                 VenueName = venue.Name,
                 City = venue.City,
                 MinPrice = entity.PriceCategories.Min(p => p.Price),

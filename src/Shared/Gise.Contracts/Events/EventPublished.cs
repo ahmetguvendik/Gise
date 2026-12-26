@@ -8,6 +8,8 @@ public sealed class EventPublished
     public Guid VenueId { get; set; }
     public string Title { get; set; } = string.Empty;
     public DateTime StartsAt { get; set; }
+    // Biletlerin satışa açılacağı an; boşsa yayınla birlikte açılır.
+    public DateTime? SalesStartsAt { get; set; }
     public string VenueName { get; set; } = string.Empty;
     public string City { get; set; } = string.Empty;
     public decimal MinPrice { get; set; }

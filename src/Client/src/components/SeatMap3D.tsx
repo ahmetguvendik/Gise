@@ -22,6 +22,8 @@ interface Props {
   live: boolean
   busy: boolean
   authenticated: boolean
+  /** Doluysa satın alma kapalıdır ve düğmede bu yazar (bekleme sırası). */
+  waitLabel: string | null
   error: ApiError | null
   notice: string | null
   onToggle: (seatId: string) => void
@@ -55,7 +57,7 @@ function toScene(venue: VenueDetail, map: SeatMap): SceneSectionInput[] {
 
 // Etkinlik sayfasının asıl görünümü: solda mekânın tipine göre kurulmuş 3D salon, sağda etkinlik bilgisi, bölümler,
 // seçim ve satın alma. Seçim ve satın alma durumu SeatPicker'da kalır; burası aynı durumu 3D yüzle gösterir.
-export function SeatMap3D({ venue, map, info, selected, maxSeats, live, busy, authenticated, error, notice, onToggle, onClear, onBuy }: Props) {
+export function SeatMap3D({ venue, map, info, selected, maxSeats, live, busy, authenticated, waitLabel, error, notice, onToggle, onClear, onBuy }: Props) {
   const handle = useRef<VenueScene3DHandle>(null)
   const [seatView, setSeatView] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
@@ -260,8 +262,8 @@ export function SeatMap3D({ venue, map, info, selected, maxSeats, live, busy, au
               <button type="button" className="button button--ghost" onClick={onClear} disabled={busy}>
                 Temizle
               </button>
-              <button type="button" className="button button--lg" onClick={onBuy} disabled={busy}>
-                {busy ? 'Sipariş açılıyor…' : authenticated ? 'Satın al' : 'Giriş yap ve satın al'}
+              <button type="button" className="button button--lg" onClick={onBuy} disabled={busy || waitLabel !== null}>
+                {busy ? 'Sipariş açılıyor…' : (waitLabel ?? (authenticated ? 'Satın al' : 'Giriş yap ve satın al'))}
               </button>
             </div>
           </div>

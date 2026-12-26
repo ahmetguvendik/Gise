@@ -57,6 +57,10 @@ namespace Gise.Catalog.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("return_reason");
 
+                    b.Property<DateTime?>("SalesStartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sales_starts_at");
+
                     b.Property<DateTime>("StartsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("starts_at");

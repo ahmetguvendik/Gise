@@ -16,6 +16,7 @@ export function CreateEventForm({ token, venues, onCreated }: Props) {
   const [title, setTitle] = useState('')
   const [venueId, setVenueId] = useState('')
   const [startsAt, setStartsAt] = useState('')
+  const [salesStartsAt, setSalesStartsAt] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
 
@@ -25,7 +26,15 @@ export function CreateEventForm({ token, venues, onCreated }: Props) {
     setError(null)
     try {
       // datetime-local saat dilimi taşımaz; tarayıcının yerel saati UTC'ye çevrilerek gönderilir.
-      const result = await eventsApi.create({ title, venueId, startsAt: new Date(startsAt).toISOString() }, token)
+      const result = await eventsApi.create(
+        {
+          title,
+          venueId,
+          startsAt: new Date(startsAt).toISOString(),
+          salesStartsAt: salesStartsAt ? new Date(salesStartsAt).toISOString() : null,
+        },
+        token,
+      )
       onCreated(result.id)
     } catch (err) {
       setError(toApiError(err))
@@ -62,11 +71,19 @@ export function CreateEventForm({ token, venues, onCreated }: Props) {
           Tarih ve saat
           <input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} required />
         </label>
+        <label>
+          Satış başlangıcı (isteğe bağlı)
+          <input type="datetime-local" value={salesStartsAt} onChange={(e) => setSalesStartsAt(e.target.value)} />
+        </label>
 
         <button className="button" disabled={busy || venues.length === 0}>
           {busy ? 'Kaydediliyor…' : 'Oluştur'}
         </button>
       </div>
+      <p className="form__hint">
+        Satış başlangıcı girerseniz biletler o saatte satışa açılır ve alıcılar bekleme sırasıyla içeri alınır. Boş
+        bırakırsanız satış yayınlanınca başlar.
+      </p>
     </form>
   )
 }

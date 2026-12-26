@@ -21,6 +21,12 @@ export function EventInfoForm({ event, venueName, token, onSaved }: Props) {
   const [title, setTitle] = useState(event.title)
   const [venueId, setVenueId] = useState(event.venueId)
   const [startsAt, setStartsAt] = useState(() => toDateTimeLocal(event.startsAt))
+  const savedSalesStart = event.salesStartsAt ? toDateTimeLocal(event.salesStartsAt) : ''
+  const [salesStartsAt, setSalesStartsAt] = useState(savedSalesStart)
+  // Yayındaki etkinlikte satış açıldıysa (saat verilmemiş ya da geçmişte) satış başlangıcı artık değiştirilemez.
+  const [salesOpen] = useState(
+    () => event.status === 'Published' && !(event.salesStartsAt && Date.parse(event.salesStartsAt) > Date.now()),
+  )
   const [venues, setVenues] = useState<VenueSummary[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
@@ -43,7 +49,8 @@ export function EventInfoForm({ event, venueName, token, onSaved }: Props) {
   }, [isDraft])
 
   const venueChanged = venueId !== event.venueId
-  const dirty = title.trim() !== event.title || venueChanged || startsAt !== toDateTimeLocal(event.startsAt)
+  const salesStartChanged = salesStartsAt !== savedSalesStart
+  const dirty = title.trim() !== event.title || venueChanged || startsAt !== toDateTimeLocal(event.startsAt) || salesStartChanged
 
   const change = (apply: () => void) => {
     apply()
@@ -53,11 +60,24 @@ export function EventInfoForm({ event, venueName, token, onSaved }: Props) {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (venueChanged && event.prices.length > 0 && !window.confirm('Mekân değişince girilen fiyatlar silinir. Devam edilsin mi?')) return
+    if (
+      event.status === 'Published' &&
+      salesStartChanged &&
+      !salesStartsAt &&
+      !window.confirm('Satış başlangıcı silinirse biletler hemen satışa açılır. Devam edilsin mi?')
+    )
+      return
     setBusy(true)
     setError(null)
     try {
       // datetime-local saat dilimi taşımaz; tarayıcının yerel saati UTC'ye çevrilerek gönderilir.
-      await eventsApi.update(event.id, { title, venueId, startsAt: new Date(startsAt).toISOString() }, token)
+      // Dokunulmayan satış başlangıcı olduğu gibi gönderilir; gönderilmezse kaldırılmış sayılır.
+      const salesStart = !salesStartChanged
+        ? event.salesStartsAt
+        : salesStartsAt
+          ? new Date(salesStartsAt).toISOString()
+          : null
+      await eventsApi.update(event.id, { title, venueId, startsAt: new Date(startsAt).toISOString(), salesStartsAt: salesStart }, token)
       setSaved(true)
       onSaved()
     } catch (err) {
@@ -98,6 +118,15 @@ export function EventInfoForm({ event, venueName, token, onSaved }: Props) {
           Tarih ve saat
           <input type="datetime-local" value={startsAt} onChange={(e) => change(() => setStartsAt(e.target.value))} required />
         </label>
+        <label>
+          Satış başlangıcı (isteğe bağlı)
+          <input
+            type="datetime-local"
+            value={salesStartsAt}
+            onChange={(e) => change(() => setSalesStartsAt(e.target.value))}
+            disabled={salesOpen}
+          />
+        </label>
 
         <button className="button button--contrast" disabled={busy || !dirty}>
           {busy ? 'Kaydediliyor…' : 'Bilgileri kaydet'}
@@ -107,6 +136,7 @@ export function EventInfoForm({ event, venueName, token, onSaved }: Props) {
       {!isDraft && (
         <p className="form__hint">Yayındaki etkinliğin mekânı değiştirilemez; koltuk stoğu bu mekânın koltuklarıyla kuruldu.</p>
       )}
+      {salesOpen && <p className="form__hint">Satış açıldığı için satış başlangıcı değiştirilemez.</p>}
       {isDraft && venueChanged && event.prices.length > 0 && (
         <p className="form__hint form__hint--warning">
           Mekân değişirse girilen fiyatlar silinir; yeni mekânın bölümleri için yeniden girilir.

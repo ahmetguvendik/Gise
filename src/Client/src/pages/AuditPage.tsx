@@ -27,6 +27,7 @@ const ACTIONS: Record<string, string> = {
   CommitUpload: 'Yüklemeyi tamamlama',
   CreateOrder: 'Sipariş oluşturma',
   PayOrder: 'Ödeme',
+  JoinSalesQueue: 'Bekleme sırasına girme',
   OfferTicketTransfer: 'Bilet aktarma teklifi',
   AcceptTicketTransfer: 'Bilet aktarımını kabul',
 }

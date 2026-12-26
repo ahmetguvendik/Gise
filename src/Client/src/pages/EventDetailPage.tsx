@@ -122,6 +122,10 @@ export function EventDetailPage() {
         </svg>
         {venue.name}, {venue.city}
       </li>
+      {/* Yayındaki etkinlikte satış saati panelde sıra durumuyla yazar; yayından önce burada görünür. */}
+      {event.salesStartsAt && event.status !== 'Published' && (
+        <li>Satış başlangıcı: {formatDate(event.salesStartsAt)}</li>
+      )}
     </ul>
   )
 
@@ -159,7 +163,7 @@ export function EventDetailPage() {
     )
     return (
       <>
-        <SeatPicker eventId={event.id} venue={venue} info={stageInfo} />
+        <SeatPicker eventId={event.id} venue={venue} info={stageInfo} salesStartsAt={event.salesStartsAt} />
         {canManage && (
           <div className="container page">
             <EventManage

@@ -200,7 +200,7 @@ stateDiagram-v2
 
 | | Taslak | Onay bekliyor | Yayında | İptal |
 |---|---|---|---|---|
-| Ad, tarih (`PUT /api/events/{id}`) | Sahibi, admin | Kimse (422 `EVENT_IN_REVIEW`) | Yalnızca admin (organizatöre 403 `EVENT_ADMIN_ONLY`); `EventUpdated` gider | Kimse |
+| Ad, tarih, satış başlangıcı (`PUT /api/events/{id}`; bkz. 5.2) | Sahibi, admin | Kimse (422 `EVENT_IN_REVIEW`) | Yalnızca admin (organizatöre 403 `EVENT_ADMIN_ONLY`); `EventUpdated` gider | Kimse |
 | Mekân | Sahibi, admin; fiyatlar silinir | Kimse | Kimse (422 `EVENT_VENUE_LOCKED`): koltuk stoğu mekâna bağlı | Kimse |
 | Fiyat (`PUT .../prices`) | Sahibi, admin | Kimse | Yalnızca admin; `EventUpdated` gider | Kimse |
 | Afiş (`PUT .../poster`) | Sahibi, admin | Kimse | Yalnızca admin | Kimse |
@@ -223,7 +223,7 @@ stateDiagram-v2
 
 ### 3.5 Catalog: olaylar ve gRPC
 
-- **`EventPublished`** (`Gise.Contracts/Events`) küçük bir olaydır: etkinlik, mekân, başlık, tarih, mekân adı, şehir ve en düşük fiyat. Koltuk listesi olayda **yoktur**; her servis kendi ihtiyacını Catalog'a sorar.
+- **`EventPublished`** (`Gise.Contracts/Events`) küçük bir olaydır: etkinlik, mekân, başlık, tarih, satış başlangıcı, mekân adı, şehir ve en düşük fiyat. Koltuk listesi olayda **yoktur**; her servis kendi ihtiyacını Catalog'a sorar.
 - **`EventUpdated`** aynı alanları ve `PreviousStartsAt`'i taşır; tarih değiştiyse bilet sahiplerine bildirim bununla gider.
 - **`EventCancelled`**: etkinlik, sebep ve iptal zamanı. Reservation satışı durduracak, Order ve Payment iade başlatacak.
 - Olayları `IOutboxMessageRepository.AddCatalogEventAsync` yazar: `Type` olayın sınıf adı, anahtar etkinlik ID'si.
@@ -631,10 +631,29 @@ stateDiagram-v2
   - **Toplam bilet** `MaxSeatsPerCustomer` (5): satılmış ve süresi henüz dolmamış tutmalardaki koltuklar. Aşılırsa `HOLD_CUSTOMER_SEAT_LIMIT`. Parası iade edilen sipariş hakkı geri açar. Sayım satın alan hesaptadır: devredilen bilet devredenin hakkını geri açmaz, alıcının sayısına eklenmez.
   - **Ödenmeyen bekletme** `UnpaidHoldMinutesPerDay` (30): son 24 saatte açılıp satışa dönmeyen tutmaların (vazgeçilen, süresi dolan) koltuk beklettiği toplam süre. Yeni tutma 10 dakika daha ekleyeceği için 20 dakikadan fazlasını kullanmış hesap `HOLD_UNPAID_QUOTA` alır. Hemen vazgeçilen sipariş yalnızca beklettiği saniyeler kadar sayılır. Parası iade edilen tutma da buraya girer (bırakma sebebi saklanmıyor; en fazla bir tutma süresi).
   - Süresi dolan kayıt bırakma komutu gelene kadar `Active` kaldığı için satın alınmış sayılmaz; yoksa komut kaybolduğunda müşteri hiç almadığı biletler yüzünden kalıcı olarak reddedilirdi.
-  - **Sınırı:** hesap başınadır, çok hesap açan aşar. Kayıtta CAPTCHA, satış başlangıç saati ve bekleme sırası henüz yok. Müşteri reddi koltuk seçerken değil, iptal olan sipariş sayfasında görür.
+  - **Sınırı:** hesap başınadır, çok hesap açan aşar. Kayıtta CAPTCHA (5.3) ve satışta bekleme sırası (5.2) bunu zorlaştırır. Müşteri reddi koltuk seçerken değil, iptal olan sipariş sayfasında görür.
 - **Redis:** koltuk başına `hold:{etkinlik}:{koltuk}`, müşteri başına `hold-user:{etkinlik}:{müşteri}`; değer siparişin ID'si, süre 10 dakika. Kontrol ve yazma tek Lua betiğinde; aynı koltuğa aynı anda gelen isteklerden yalnızca biri kazanır (60 eşzamanlı istekle denendi). Bırakırken yalnızca değeri bu siparişin ID'si olan anahtarlar silinir.
 - **PostgreSQL:** `seat_holds` kimin hangi koltukları ne zamana kadar tuttuğunu saklar; kayıt yazılamazsa Redis kilidi geri bırakılır. Koltuğun kalıcı durumu yalnızca `Available` ya da `Sold`. Süre dolunca Redis anahtarı kendiliğinden silinir; tarama işi yok. Kayıt "Active" kalır ama bitiş zamanı geçtiği için dışarıya `Expired` görünür.
 - Etkinlik iptal edilince açık tutmalar kayıtta bırakılmış sayılır; Redis'teki kilitler süre dolunca kalkar, o arada yeni tutma zaten açılamaz.
+
+### 5.2 Satış saati ve bekleme sırası (2026-12-26)
+
+Amaç: açılışta herkesin aynı anda yüklenmesini ve botların ilk saniyede koltukları toplamasını engellemek. 5.1'deki sınırlar tek hesabı, sıra ise hızı sınırlar.
+
+- **Satış başlangıcı** (`events.sales_starts_at`, isteğe bağlı): organizatör etkinliği açarken ya da düzenlerken verir; gelecekte ve etkinlik tarihinden önce olmalıdır (dakikaya yuvarlanır). Boşsa satış yayınla açılır ve sıra yoktur. `EventPublished`/`EventUpdated` ile Reservation'a gider (`event_stocks.sales_starts_at`). Yayındaki etkinlikte satış açıldıktan sonra değiştirilemez (`EVENT_SALES_ALREADY_STARTED`); açılmadan önce değiştirilebilir ya da kaldırılabilir (kaldırılırsa satış hemen açılır).
+- **Sıraya giriş** (Reservation, Redis sorted set `queue:{etkinlik}`): giriş yapan kullanıcı etkinlik sayfasını açınca sıraya girer (`POST /api/reservation/events/{id}/queue`; komut olduğu için denetime yazılır) ve durumunu `GET` ile yoklar. Satış açılmadan girenlerin puanı rastgeledir (**kura**): açılıştaki sıra sayfayı kimin önce açtığına bağlı değildir. Sonradan gelenler **geliş sırasıyla** sona eklenir. Kayıt etkinlik tarihinden bir gün sonra silinir.
+- **İçeri alma:** arkada çalışan bir iş yoktur; içeri alınan sayısı her soruluşta `QueueAdmitPerMinute × (1 + açılıştan beri geçen dakika)` olarak hesaplanır (`ReservationRules:QueueAdmitPerMinute`, 100). Sırası bundan küçük olan koltuk tutabilir.
+- **Denetim koltuk tutmadadır:** `HoldSeats`, satış açılmadıysa `STOCK_SALES_NOT_STARTED`, sıra gelmemişse (ya da sıraya girilmemişse) `HOLD_NOT_ADMITTED` ile reddeder; sipariş bu açıklamayla iptal olur. Arayüzdeki kilitli düğme yalnızca kolaylıktır.
+- `QueueAdmitPerMinute`, reservation-api (durumu gösterir) ve reservation-command-worker (karar verir) ayarlarında **aynı olmalıdır**.
+- **Sınırları:** her yoklama stoku veritabanından okur (çok büyük açılışta kısa bir önbellek gerekebilir); Redis verisi kaybolursa sıra sıfırlanır (açık sayfalar geliş sırasıyla yeniden girer); sıraya girip satın almayan da kontenjandan sayılır; kura hesap başınadır, çok hesap şansı artırır (bkz. 5.3).
+
+### 5.3 Kayıtta CAPTCHA (2026-12-26)
+
+- Keycloak'ın hazır kayıt akışındaki **reCAPTCHA** adımı kullanılır (v2, "Ben robot değilim" kutusu); kendi kodumuz ve özel akış yoktur.
+- Anahtarlar `deploy/.env`'dedir (`RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY`); ikisi boşsa CAPTCHA kapalıdır. Realm JSON'u yalnızca ilk kurulumda içe aktarıldığı için `./deploy/scripts/keycloak-recaptcha.sh` (Kubernetes: `./deploy/k8s/keycloak-recaptcha.sh`) çalıştırılır. Betik adımı açar ya da kapatır ve güvenlik başlığında `frame-src`'a `https://www.google.com` ekler.
+- Kutunun sonucunu Keycloak sunucusu Google'a sorar; Keycloak'ın internete çıkabilmesi gerekir.
+- **Kişisel veri:** reCAPTCHA, kayıt sayfasını açanın verisini (IP, tarayıcı bilgisi, çerez) Google'a gönderir; canlıya çıkmadan KVKK aydınlatma metnine yazılmalıdır.
+- **Sınırı:** CAPTCHA çözdürme hizmetleriyle aşılabilir; toplu hesap açmayı pahalılaştırır, imkânsız yapmaz.
 
 ---
 
@@ -693,7 +712,7 @@ stateDiagram-v2
 - **Tarayıcı güvenlik başlıkları** istemcinin nginx'inde (`src/Client/security-headers.conf`, bkz. `docs/threat-model.md` T5): Content-Security-Policy (betik ve stil yalnızca bu siteden, yazı tipleri Google Fonts'tan; Keycloak'a token istekleri ve sessiz giriş çerçevesi, MinIO'ya afiş okuma ve yükleme; websocket aynı adreste), `frame-ancestors 'self'` ve `X-Frame-Options: SAMEORIGIN` (başka siteler çerçeveye alamaz; sessiz giriş sayfası kendi sitemizde çerçevelenebilmeli, `'none'` onu bozar), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (kamera, mikrofon, konum kapalı). Keycloak aynı adreste (`/auth`, `'self'`); MinIO adresi `MINIO_ORIGIN` ortam değişkeninden gelir (varsayılan yerel), canlıda compose'dan verilir ve `Strict-Transport-Security` eklenir. `Server` başlığı sürüm göstermez (APISIX `enable_server_tokens: false`, nginx `server_tokens off`). API'lerin JSON yanıtlarına bu başlıklar eklenmez.
 - APISIX **etcd ile** çalışır (`deploy/apisix/config.yaml`): route'lar, upstream'ler ve eklentiler etcd'de durur ve **dashboard**'dan yönetilir: `http://127.0.0.1:9180/ui/`. Dashboard ile yönetim API'si aynı porttadır. Port yalnızca makinenin `127.0.0.1`'ine açıktır ve `deploy/.env`'deki `APISIX_ADMIN_KEY` olmadan açılmaz.
 - **Başlangıç route'ları** `deploy/apisix/seed.sh`'tadır; yeni kurulumda bir kez yüklenir: `docker compose -f deploy/docker-compose.yml --profile setup up apisix-init`. Script tekrar çalıştırılırsa aynı id'li route'lar script'teki hâline döner. Dashboard'dan yapılan değişiklik koda yansımaz; kalıcı olması istenen değişiklik script'e de yazılır.
-- **Her API ucu ayrı bir route'tur**, yöntem ve yoluyla: ör. `POST /api/events/:id/publish` (39 uç). Yol parametreleri `:ad` biçimindedir (router `radixtree_uri_with_parameter`). Serviste yeni bir uç açılınca `seed.sh`'a da route eklenir; eklenmezse gateway 404 döner.
+- **Her API ucu ayrı bir route'tur**, yöntem ve yoluyla: ör. `POST /api/events/:id/publish` (46 uç). Yol parametreleri `:ad` biçimindedir (router `radixtree_uri_with_parameter`). Serviste yeni bir uç açılınca `seed.sh`'a da route eklenir; eklenmezse gateway 404 döner.
 - **Tanımsız yol ya da yöntem** (`/api/*`, öncelik 1) istemciye (index.html) düşmez: 404 ProblemDetails, `ROUTE_NOT_FOUND`. İstemci route'u (`/*`) en düşük önceliktedir.
 - **İstek sınırı** IP başına, dakikalıktır. Aynı gruptaki uçlar tek sayacı paylaşır (limit-count `group`); sınır kaynağın bütün uçları için toplamdır. Kötüye kullanıma açık uçların kendi sayacı ve daha dar sınırı vardır:
 
@@ -703,6 +722,7 @@ stateDiagram-v2
 | `venues` | mekânların 6 ucu | 300 |
 | `media` | `POST /api/media/commit`, `GET /api/media/policy` | 300 |
 | `reservation` | koltuk durumu | 300 |
+| `queue` | bekleme sırası (durum ve sıraya giriş) | 600 |
 | `orders` | siparişlerim, sipariş durumu, ödeme, vazgeçme | 300 |
 | `tickets` | biletlerim, PDF, kapı etkinlikleri, kapıda okutma, aktarımı geri alma, kabul, ret | 300 |
 | `search` | arama, yazarken öneri | 600 |
@@ -907,6 +927,8 @@ Kodda ve konteyner adlarında ASCII **`gise`** kullanılır; klasör adındaki `
 ## 13. Açık sorular
 
 Şu an açık soru yok.
+
+**Karara bağlananlar (2026-12-26, bot koruması):** Bekleme sırasında satış açılmadan gelenler kurayla dizilir, sonrakiler geliş sırasıyla eklenir; satış saati verilen her etkinlikte açıktır (ayrı anahtar yok); sıra Reservation içinde, var olan Redis'tedir (yeni servis yok). CAPTCHA için Keycloak'ın hazır reCAPTCHA adımı kullanılır.
 
 **Karara bağlananlar (2026-10-29, bildirim):** E-postalar Telgraf'taki gibi Gmail SMTP ile gönderilir. Alıcının adresi olaylarla taşınır (sipariş açılırken token'dan). Bilet e-postası PDF eki içermez, Biletlerim bağlantısı verir. Etkinlik iptalinde tamamlanmış siparişlerin iadesi bu adımda yapılır.
 

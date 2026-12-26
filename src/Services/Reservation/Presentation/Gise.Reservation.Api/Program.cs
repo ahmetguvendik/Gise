@@ -23,7 +23,8 @@ builder.Services.AddGrpc();
 
 // gRPC (8081) servisler arası token ister (bkz. tasarım 6). REST uçları herkese açık okuma: kullanıcı kimliği kurulmaz.
 builder.Services.AddInternalAuthentication(builder.Configuration);
-builder.Services.AddAuthorizationBuilder().AddReservationGrpcPolicies();
+// Kullanıcı girişi (bekleme sırası); koltuk haritası herkese açık kalır.
+builder.Services.AddKeycloakAuthentication(builder.Configuration).AddReservationGrpcPolicies();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>

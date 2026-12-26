@@ -39,6 +39,7 @@ public sealed class GetEventByIdQueryHandler : IRequestHandler<GetEventByIdQuery
             VenueId = entity.VenueId,
             Status = entity.Status.ToString(),
             StartsAt = entity.StartsAt,
+            SalesStartsAt = entity.SalesStartsAt,
             PosterUrl = _storageService.ResolvePublicUrl(entity.PosterKey),
             PosterSrcset = _storageService.ResolveSrcset(entity.PosterKey),
             OrganizerId = entity.OrganizerId,

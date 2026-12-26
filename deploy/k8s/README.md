@@ -52,6 +52,7 @@ kubectl get nodes
 ```bash
 ./deploy/k8s/deploy.sh <IP>      # ilk seferde IP; sonrasında parametresiz
 ./deploy/k8s/dev-users.sh        # demo kullanıcıları
+./deploy/k8s/keycloak-recaptcha.sh   # deploy/.env'de reCAPTCHA anahtarı varsa kayıtta CAPTCHA'yı açar
 ```
 
 Parolalar ilk çalıştırmada üretilir ve `deploy/k8s/.secrets.env`'de kalır (git'e girmez; kaybederseniz volume'lardaki

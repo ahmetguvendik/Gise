@@ -40,6 +40,8 @@ public static class ErrorCodes
         public const string InReview = "EVENT_IN_REVIEW";
         public const string NotInReview = "EVENT_NOT_IN_REVIEW";
         public const string AdminOnly = "EVENT_ADMIN_ONLY";
+        public const string SalesAlreadyStarted = "EVENT_SALES_ALREADY_STARTED";
+        public const string SalesStartInPast = "EVENT_SALES_START_IN_PAST";
     }
 
     public static class Media
@@ -54,6 +56,7 @@ public static class ErrorCodes
     {
         public const string NotFound = "STOCK_NOT_FOUND";
         public const string NotOnSale = "STOCK_NOT_ON_SALE";
+        public const string SalesNotStarted = "STOCK_SALES_NOT_STARTED";
     }
 
     public static class Hold
@@ -65,6 +68,7 @@ public static class ErrorCodes
         public const string NotActive = "HOLD_NOT_ACTIVE";
         public const string CustomerSeatLimit = "HOLD_CUSTOMER_SEAT_LIMIT";
         public const string UnpaidQuota = "HOLD_UNPAID_QUOTA";
+        public const string NotAdmitted = "HOLD_NOT_ADMITTED";
     }
 
     public static class Order

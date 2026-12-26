@@ -5,6 +5,7 @@ using Gise.Reservation.Infrastructure.Realtime;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using StackExchange.Redis;
+using Gise.Reservation.Infrastructure.Queueing;
 
 namespace Gise.Reservation.Infrastructure;
 
@@ -23,6 +24,8 @@ public static class ServiceRegistration
             return ConnectionMultiplexer.Connect(options);
         });
         services.AddSingleton<ISeatLockService, RedisSeatLockService>();
+        // Satış saati olan etkinliklerin bekleme sırası (bkz. tasarım 5.2).
+        services.AddSingleton<ISalesQueue, RedisSalesQueue>();
         // Koltuk haritasına anlık güncelleme (Redis yayını, bkz. tasarım 3.11).
         services.AddSingleton<ISeatUpdatePublisher, RedisSeatUpdatePublisher>();
         // Koltuk haritasının kısa süreli önbelleği (süreç içi, bkz. tasarım 3.7).

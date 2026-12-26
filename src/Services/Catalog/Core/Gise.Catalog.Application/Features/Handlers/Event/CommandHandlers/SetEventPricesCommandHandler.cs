@@ -100,6 +100,7 @@ public sealed class SetEventPricesCommandHandler : IRequestHandler<SetEventPrice
                 VenueId = entity.VenueId,
                 Title = entity.Title,
                 StartsAt = entity.StartsAt,
+                SalesStartsAt = entity.SalesStartsAt,
                 VenueName = venue.Name,
                 City = venue.City,
                 MinPrice = entity.PriceCategories.Min(p => p.Price),

@@ -68,7 +68,23 @@ export interface EventDetail {
   /** İptal edildiyse dolu; sayfada sebebiyle gösterilir. */
   cancelledAt: string | null
   cancellationReason: string | null
+  /** Biletlerin satışa açılacağı an; boşsa yayınla birlikte açılır. Doluysa koltuk almak için bekleme sırasına girilir. */
+  salesStartsAt: string | null
   prices: EventPrice[]
+}
+
+/** Bekleme sırasındaki durum (Reservation). */
+export interface SalesQueueStatus {
+  /** Boşsa bu etkinlikte sıra yoktur. */
+  salesStartsAt: string | null
+  joined: boolean
+  /** true ise koltuk alınabilir. */
+  admitted: boolean
+  /** Önünde içeri alınmayı bekleyen kişi sayısı. */
+  ahead: number
+  /** Satış açılmadıysa açılışa, açıldıysa sıranın gelmesine tahmini saniye. */
+  waitSeconds: number
+  serverTime: string
 }
 
 /** Organizatörün kendi etkinlikleri: taslaklar dahil. */
@@ -93,6 +109,8 @@ export interface CreateEventInput {
   title: string
   venueId: string
   startsAt: string
+  /** Güncellemede de gönderilmeli: boş gönderilirse satış saati kaldırılır. */
+  salesStartsAt: string | null
 }
 
 export interface CreatedEvent {

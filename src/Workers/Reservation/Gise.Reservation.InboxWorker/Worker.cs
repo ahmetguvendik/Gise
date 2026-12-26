@@ -166,7 +166,7 @@ public sealed class Worker : BackgroundService
         if (seats is null)
         {
             // Yayınlanıp hemen iptal edilmiş: satışa hiç açılmaz. Ardından gelen EventCancelled zararsızdır.
-            db.EventStocks.Add(new EventStock { Id = evt.EventId, StartsAt = evt.StartsAt, CancelledAt = DateTime.UtcNow });
+            db.EventStocks.Add(new EventStock { Id = evt.EventId, StartsAt = evt.StartsAt, SalesStartsAt = evt.SalesStartsAt, CancelledAt = DateTime.UtcNow });
             return;
         }
 
@@ -174,6 +174,7 @@ public sealed class Worker : BackgroundService
         {
             Id = evt.EventId,
             StartsAt = evt.StartsAt,
+            SalesStartsAt = evt.SalesStartsAt,
             Seats = seats.Select(seat => new EventSeat
             {
                 EventId = evt.EventId,
@@ -200,6 +201,7 @@ public sealed class Worker : BackgroundService
             return;
 
         stock.StartsAt = evt.StartsAt;
+        stock.SalesStartsAt = evt.SalesStartsAt;
 
         var seats = await GetSeatsAsync(catalog, evt.EventId, cancellationToken);
         if (seats is null)

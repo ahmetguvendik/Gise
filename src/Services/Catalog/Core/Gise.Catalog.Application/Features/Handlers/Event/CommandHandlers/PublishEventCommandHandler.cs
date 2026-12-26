@@ -70,6 +70,7 @@ public sealed class PublishEventCommandHandler : IRequestHandler<PublishEventCom
             VenueId = entity.VenueId,
             Title = entity.Title,
             StartsAt = entity.StartsAt,
+            SalesStartsAt = entity.SalesStartsAt,
             VenueName = venue.Name,
             City = venue.City,
             MinPrice = entity.PriceCategories.Min(p => p.Price)

@@ -45,3 +45,4 @@ kubectl -n gise get pods
 echo
 echo "Hazır: $(grep ^PUBLIC_URL $OVERLAY/public.env | cut -d= -f2-)"
 echo "Test kullanıcıları için: ./deploy/k8s/dev-users.sh"
+echo "Kayıtta CAPTCHA için: anahtarları deploy/.env'e yazıp ./deploy/k8s/keycloak-recaptcha.sh"

@@ -72,6 +72,26 @@ public class BusinessException : AppException
         "Yayındaki etkinliğin mekânı değiştirilemez.",
         $"'{eventId}' ID'li etkinliğin koltuk stoğu mekânın koltuklarıyla kuruldu.");
 
+    public static BusinessException SalesAlreadyStarted(Guid eventId) => new(
+        ErrorCodes.Event.SalesAlreadyStarted,
+        "Satış açıldıktan sonra satış başlangıcı değiştirilemez.",
+        $"'{eventId}' ID'li etkinliğin satışı açılmış.");
+
+    public static BusinessException SalesStartInPast(Guid eventId) => new(
+        ErrorCodes.Event.SalesStartInPast,
+        "Satış başlangıcı gelecekte olmalıdır.",
+        $"'{eventId}' ID'li etkinlik için geçmiş bir satış başlangıcı gönderildi.");
+
+    public static BusinessException SalesNotStarted(Guid eventId) => new(
+        ErrorCodes.Stock.SalesNotStarted,
+        "Bu etkinliğin biletleri henüz satışa açılmadı.",
+        $"'{eventId}' ID'li etkinliğin satış başlangıcı gelmedi.");
+
+    public static BusinessException NotAdmitted(Guid eventId) => new(
+        ErrorCodes.Hold.NotAdmitted,
+        "Bekleme sırasında sıranız henüz gelmedi. Etkinlik sayfasını açıp sıranızı bekleyin.",
+        $"'{eventId}' ID'li etkinlikte müşteri bekleme sırasından geçmemiş.");
+
     public static BusinessException EventNotPublished(Guid eventId) => new(
         ErrorCodes.Event.NotPublished,
         "Etkinlik yayında değil.",

@@ -62,6 +62,8 @@ JSON
 group_limits() {
   case "$1" in
     search) limits search 600 "Çok fazla istek gönderdiniz." ;;
+    # Sıra bekleyenler sık yoklar: koltuk haritasının sayacını tüketmesin.
+    queue) limits queue 600 "Çok fazla istek gönderdiniz." ;;
     *) limits "$1" 300 "Çok fazla istek gönderdiniz." ;;
   esac
 }
@@ -145,6 +147,8 @@ endpoint media-policy GET  /api/media/policy catalog media "Yükleme kuralları 
 
 echo "Reservation"
 endpoint reservation-seats GET /api/reservation/events/:eventId/seats reservation reservation "Koltuk durumu"
+endpoint reservation-queue-status GET  /api/reservation/events/:eventId/queue reservation queue "Bekleme sırası durumu"
+endpoint reservation-queue-join   POST /api/reservation/events/:eventId/queue reservation queue "Bekleme sırasına girme"
 
 echo "Order"
 # Her sipariş koltuk tutar; çok sayıda sipariş açıp koltukları satışa kapatmaya karşı dar.

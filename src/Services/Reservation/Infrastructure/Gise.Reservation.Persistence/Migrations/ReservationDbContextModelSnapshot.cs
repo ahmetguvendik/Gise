@@ -116,6 +116,10 @@ namespace Gise.Reservation.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTime?>("SalesStartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sales_starts_at");
+
                     b.Property<DateTime>("StartsAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("starts_at");

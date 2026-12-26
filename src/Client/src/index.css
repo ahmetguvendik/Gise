@@ -780,6 +780,11 @@ a:hover { color: var(--link-hover); }
 .stage-info .price-lead { margin: 0; }
 .stage-info .price-lead strong { font-size: 24px; }
 
+/* Bekleme sırası paneli (satış saati olan etkinlik). */
+.queue { display: grid; gap: 8px; justify-items: start; }
+.queue p { margin: 0; font-weight: 500; }
+.queue__countdown { font-family: var(--font-display); font-size: 30px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+
 .stage__heading { margin: 8px 0 0; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .stage__legend { list-style: none; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; color: var(--muted); }
 .stage__legend li { display: inline-flex; align-items: center; gap: 8px; }

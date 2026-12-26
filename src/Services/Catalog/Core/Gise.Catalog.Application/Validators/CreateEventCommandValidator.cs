@@ -17,5 +17,15 @@ public sealed class CreateEventCommandValidator : AbstractValidator<CreateEventC
         RuleFor(x => x.StartsAt)
             .Must(startsAt => startsAt > timeProvider.GetUtcNow())
             .WithMessage("Etkinlik tarihi gelecekte olmalıdır.");
+
+        RuleFor(x => x.SalesStartsAt)
+            .Must(salesStartsAt => salesStartsAt > timeProvider.GetUtcNow())
+            .WithMessage("Satış başlangıcı gelecekte olmalıdır.")
+            .When(x => x.SalesStartsAt is not null);
+
+        RuleFor(x => x.SalesStartsAt)
+            .Must((command, salesStartsAt) => salesStartsAt < command.StartsAt)
+            .WithMessage("Satış başlangıcı etkinlik tarihinden önce olmalıdır.")
+            .When(x => x.SalesStartsAt is not null);
     }
 }

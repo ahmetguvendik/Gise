@@ -1,6 +1,7 @@
 using Gise.Reservation.Application.Features.Commands.SeatHold.Request;
 using Gise.Reservation.Application.Features.Commands.SeatHold.Response;
 using Gise.Reservation.Application.Interfaces;
+using Gise.Reservation.Application.SalesQueue;
 using Gise.Reservation.Application.UnitOfWorks;
 using Gise.Reservation.Domain.Enums;
 using Gise.Contracts.Realtime;
@@ -15,17 +16,20 @@ public sealed class HoldSeatsCommandHandler : IRequestHandler<HoldSeatsCommand, 
     private readonly IEventStockRepository _eventStockRepository;
     private readonly ISeatHoldRepository _seatHoldRepository;
     private readonly ISeatLockService _seatLockService;
+    private readonly ISalesQueue _salesQueue;
     private readonly ISeatUpdatePublisher _seatUpdatePublisher;
     private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _timeProvider;
     private readonly TimeSpan _holdDuration;
     private readonly int _maxSeatsPerCustomer;
     private readonly TimeSpan _unpaidHoldQuota;
+    private readonly int _admitPerMinute;
 
     public HoldSeatsCommandHandler(
         IEventStockRepository eventStockRepository,
         ISeatHoldRepository seatHoldRepository,
         ISeatLockService seatLockService,
+        ISalesQueue salesQueue,
         ISeatUpdatePublisher seatUpdatePublisher,
         IUnitOfWork unitOfWork,
         TimeProvider timeProvider,
@@ -35,12 +39,14 @@ public sealed class HoldSeatsCommandHandler : IRequestHandler<HoldSeatsCommand, 
         _eventStockRepository = eventStockRepository;
         _seatHoldRepository = seatHoldRepository;
         _seatLockService = seatLockService;
+        _salesQueue = salesQueue;
         _unitOfWork = unitOfWork;
         _timeProvider = timeProvider;
         var rules = configuration.GetRequiredSection("ReservationRules");
         _holdDuration = TimeSpan.FromMinutes(rules.GetValue<int>("HoldMinutes"));
         _maxSeatsPerCustomer = rules.GetValue<int>("MaxSeatsPerCustomer");
         _unpaidHoldQuota = TimeSpan.FromMinutes(rules.GetValue<int>("UnpaidHoldMinutesPerDay"));
+        _admitPerMinute = rules.GetValue<int>("QueueAdmitPerMinute");
     }
 
     public async Task<HoldSeatsResponse> Handle(HoldSeatsCommand request, CancellationToken cancellationToken)
@@ -62,6 +68,17 @@ public sealed class HoldSeatsCommandHandler : IRequestHandler<HoldSeatsCommand, 
         var now = _timeProvider.GetUtcNow().UtcDateTime;
         if (stock.CancelledAt is not null || stock.StartsAt <= now)
             throw BusinessException.EventNotOnSale(stock.Id);
+
+        // Satış saati olan etkinlik: saatten önce koltuk tutulmaz; sonrasında müşterinin bekleme sırası gelmiş olmalı.
+        if (stock.SalesStartsAt is { } salesStartsAt)
+        {
+            if (now < salesStartsAt)
+                throw BusinessException.SalesNotStarted(stock.Id);
+
+            var rank = await _salesQueue.GetRankAsync(stock.Id, request.CustomerId);
+            if (rank is null || rank >= SalesQueueAdmission.AdmittedCount(_admitPerMinute, salesStartsAt, now))
+                throw BusinessException.NotAdmitted(stock.Id);
+        }
 
         var seats = await _eventStockRepository.GetSeatsAsync(stock.Id, request.SeatIds, cancellationToken);
         if (seats.Count != request.SeatIds.Count)
