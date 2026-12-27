@@ -329,6 +329,23 @@ a:hover { color: var(--gise-link-hover); }
 /* İki aşamalı doğrulama kurulumundaki QR kodu koyu zeminde de okunsun. */
 #kc-totp-secret-qr-code { background: #fff; padding: 8px; border-radius: 14px; }
 
+/* ---- reCAPTCHA (kayıt) ----
+   Kutunun rengini ve boyunu js/recaptcha-theme.js seçer. PatternFly iframe'lere height:auto verdiği için boy burada yazılır
+   (yoksa 150px olup düğmenin altına taşar); color-scheme, koyu sayfada çerçevenin boş yerlerinin beyaz boyanmasını önler.
+   Geniş kutuda Google'ın ince gri kenarlığı kırpılır, yerine alanlarınki gelir. */
+.g-recaptcha { display: flex; justify-content: center; }
+.g-recaptcha iframe { display: block; height: 78px; color-scheme: light; }
+.g-recaptcha[data-size='compact'] iframe { height: 144px; }
+.g-recaptcha[data-size='normal'] > div {
+  box-sizing: content-box;
+  width: 300px !important;
+  height: 74px !important;
+  overflow: hidden;
+  border: 2px solid var(--gise-border-strong);
+  border-radius: 14px;
+}
+.g-recaptcha[data-size='normal'] iframe { margin: -1px 0 0 -1px; }
+
 @media (max-width: 480px) {
   .pf-v5-c-login__main { border-radius: 0; border-left: 0; border-right: 0; }
   #kc-page-title { font-size: 26px; }

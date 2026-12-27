@@ -93,4 +93,5 @@ configMapGenerator:
       - login__resources__img__gise-mark.svg=../../keycloak/themes/gise/login/resources/img/gise-mark.svg
       - login__resources__js__otp-boxes.js=../../keycloak/themes/gise/login/resources/js/otp-boxes.js
       - login__resources__js__otp-timer.js=../../keycloak/themes/gise/login/resources/js/otp-timer.js
+      - login__resources__js__recaptcha-theme.js=../../keycloak/themes/gise/login/resources/js/recaptcha-theme.js
       - login__theme.properties=../../keycloak/themes/gise/login/theme.properties
