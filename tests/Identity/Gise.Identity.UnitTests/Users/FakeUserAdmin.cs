@@ -38,4 +38,14 @@ public sealed class FakeUserAdmin : IKeycloakUserAdmin
         Roles.GetValueOrDefault(userId)?.Remove(role);
         return Task.CompletedTask;
     }
+
+    public Task SetEnabledAsync(string userId, bool enabled, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task LogOutAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
+    }
 }
