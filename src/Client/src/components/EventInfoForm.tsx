@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError, toApiError } from '../api/http'
 import { eventsApi } from '../api/events'
+import { useTwoFactor } from '../auth/twoFactor'
 import { venuesApi } from '../api/venues'
 import { toDateTimeLocal } from '../lib/format'
 import { LISTING_DELAY_NOTE } from '../lib/listing'
@@ -11,12 +12,14 @@ import { ErrorAlert } from './ErrorAlert'
 interface Props {
   event: EventDetail
   venueName: string
-  token: string
+  /** Yönetici yetkisiyle yapılan değişiklik: 2FA kodu sorulur. */
+  needsTwoFactor: boolean
   onSaved: () => void
 }
 
 // Ad ve tarih her zaman değişir; mekân yalnızca taslakta, çünkü yayından sonra koltuk stoğu mekâna bağlıdır.
-export function EventInfoForm({ event, venueName, token, onSaved }: Props) {
+export function EventInfoForm({ event, venueName, needsTwoFactor, onSaved }: Props) {
+  const { verify, withTwoFactor } = useTwoFactor()
   const isDraft = event.status === 'Draft'
   const [title, setTitle] = useState(event.title)
   const [venueId, setVenueId] = useState(event.venueId)
@@ -59,17 +62,19 @@ export function EventInfoForm({ event, venueName, token, onSaved }: Props) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (venueChanged && event.prices.length > 0 && !window.confirm('Mekân değişince girilen fiyatlar silinir. Devam edilsin mi?')) return
-    if (
-      event.status === 'Published' &&
-      salesStartChanged &&
-      !salesStartsAt &&
-      !window.confirm('Satış başlangıcı silinirse biletler hemen satışa açılır. Devam edilsin mi?')
-    )
-      return
     setBusy(true)
     setError(null)
     try {
+      // 2FA kodu onay kutularından önce sorulur: sonrasında tarayıcı açılır pencereyi engelleyebilir.
+      if (needsTwoFactor) await verify()
+      if (venueChanged && event.prices.length > 0 && !window.confirm('Mekân değişince girilen fiyatlar silinir. Devam edilsin mi?')) return
+      if (
+        event.status === 'Published' &&
+        salesStartChanged &&
+        !salesStartsAt &&
+        !window.confirm('Satış başlangıcı silinirse biletler hemen satışa açılır. Devam edilsin mi?')
+      )
+        return
       // datetime-local saat dilimi taşımaz; tarayıcının yerel saati UTC'ye çevrilerek gönderilir.
       // Dokunulmayan satış başlangıcı olduğu gibi gönderilir; gönderilmezse kaldırılmış sayılır.
       const salesStart = !salesStartChanged
@@ -77,7 +82,10 @@ export function EventInfoForm({ event, venueName, token, onSaved }: Props) {
         : salesStartsAt
           ? new Date(salesStartsAt).toISOString()
           : null
-      await eventsApi.update(event.id, { title, venueId, startsAt: new Date(startsAt).toISOString(), salesStartsAt: salesStart }, token)
+      await withTwoFactor(
+        (token) => eventsApi.update(event.id, { title, venueId, startsAt: new Date(startsAt).toISOString(), salesStartsAt: salesStart }, token),
+        needsTwoFactor,
+      )
       setSaved(true)
       onSaved()
     } catch (err) {

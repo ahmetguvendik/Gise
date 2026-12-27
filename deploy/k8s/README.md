@@ -56,6 +56,9 @@ kubectl get nodes
 ./deploy/k8s/keycloak-recaptcha.sh   # deploy/.env'de reCAPTCHA anahtarı varsa kayıtta CAPTCHA'yı açar
 ```
 
+`deploy.sh` yöneticilerde iki aşamalı doğrulamayı da kurar (`keycloak-2fa.sh`): yönetici bir sonraki girişinde doğrulayıcı
+uygulamayı bağlar.
+
 Parolalar ilk çalıştırmada üretilir ve `deploy/k8s/.secrets.env`'de kalır (git'e girmez; kaybederseniz volume'lardaki
 hesaplar eşleşmez, yedekleyin). SMTP ve Slack adresi `deploy/.env`'den okunur.
 

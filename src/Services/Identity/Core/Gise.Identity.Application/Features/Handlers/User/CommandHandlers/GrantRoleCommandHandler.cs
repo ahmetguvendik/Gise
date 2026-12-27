@@ -1,6 +1,7 @@
 using Gise.Exceptions;
 using Gise.Identity.Application.Features.Commands.User.Request;
 using Gise.Identity.Application.Interfaces;
+using Gise.Identity.Application.Users;
 using MediatR;
 
 namespace Gise.Identity.Application.Features.Handlers.User.CommandHandlers;
@@ -23,5 +24,9 @@ public sealed class GrantRoleCommandHandler : IRequestHandler<GrantRoleCommand>
             throw BusinessException.UserEmailNotVerified(request.UserId);
 
         await _keycloak.AddRealmRoleAsync(request.UserId, request.Role, cancellationToken);
+
+        // Açık oturum 2FA'sız açılmış olabilir; kapatılır, yeni yönetici bir sonraki girişinde 2FA'yı kurar.
+        if (request.Role == AssignableRoles.Admin)
+            await _keycloak.LogOutAsync(request.UserId, cancellationToken);
     }
 }

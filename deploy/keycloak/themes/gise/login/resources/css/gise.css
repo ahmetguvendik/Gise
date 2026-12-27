@@ -325,6 +325,8 @@ a:hover { color: var(--gise-link-hover); }
 .gise-otp-timer strong { color: var(--gise-text); font-variant-numeric: tabular-nums; }
 .gise-otp-timer.is-ending strong { color: var(--gise-danger-text); }
 .gise-otp-back { margin-top: 12px; }
+/* Tek yöntem doğrulayıcı uygulama: "Başka bir yol deneyin" yalnızca tek seçenekli bir ekran açardı. */
+[data-page-id='login-login-otp'] #kc-select-try-another-way-form { display: none; }
 
 /* İki aşamalı doğrulama kurulumundaki QR kodu koyu zeminde de okunsun. */
 #kc-totp-secret-qr-code { background: #fff; padding: 8px; border-radius: 14px; }

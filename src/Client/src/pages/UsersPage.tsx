@@ -4,6 +4,7 @@ import { useAuth } from 'react-oidc-context'
 import { ApiError, toApiError } from '../api/http'
 import { usersApi } from '../api/users'
 import { ROLE_LABELS } from '../auth/roles'
+import { useTwoFactor } from '../auth/twoFactor'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { Pagination } from '../components/Pagination'
 import { ReasonForm } from '../components/ReasonForm'
@@ -12,12 +13,13 @@ import type { ManagedUser, PagedResult } from '../types'
 // Uygulamadan verilip alınabilen roller; "customer" herkesin varsayılan rolü, burada yok.
 const MANAGED_ROLES = ['organizer', 'gate-staff', 'admin']
 
-// Guard'ın arkasında: yalnızca admin. Açılışta bütün kullanıcılar, sayfada 10 (yalnızca o sayfa çekilir); arama e-posta ya
+// Guard'ın arkasında: yalnızca admin. Değişiklikler 2FA kodu ister. Açılışta bütün kullanıcılar, sayfada 10 (yalnızca o sayfa çekilir); arama e-posta ya
 // da adla daraltır ve ilk sayfaya döner. Rol verme/alma identity-api üzerinden Keycloak'ta.
 export function UsersPage() {
   const auth = useAuth()
   const token = auth.user?.access_token ?? ''
   const currentUserId = auth.user?.profile.sub
+  const { verify, withTwoFactor } = useTwoFactor()
   const [search, setSearch] = useState('')
   // Listenin şu an gösterdiği arama (kutudaki yazı değişse de sayfa değişimi buna göre).
   const [shownSearch, setShownSearch] = useState('')
@@ -71,15 +73,16 @@ export function UsersPage() {
   const toggle = async (user: ManagedUser, role: string) => {
     const has = user.roles.includes(role)
     const label = ROLE_LABELS[role] ?? role
-    if (role === 'admin' && !window.confirm(has ? `${user.email} artık yönetici olmayacak. Devam edilsin mi?` : `${user.email} yönetici olacak: her şeyi yönetebilir, başkasına rol verebilir. Devam edilsin mi?`))
-      return
 
     setBusy(`${user.id}:${role}`)
     setError(null)
     setNotice(null)
     try {
-      if (has) await usersApi.revokeRole(user.id, role, token)
-      else await usersApi.grantRole(user.id, role, token)
+      await verify()
+      if (role === 'admin' && !window.confirm(has ? `${user.email} artık yönetici olmayacak. Devam edilsin mi?` : `${user.email} yönetici olacak: her şeyi yönetebilir, başkasına rol verebilir. Açık oturumu kapatılır, yeniden girişte 2FA kurması istenir. Devam edilsin mi?`))
+        return
+
+      await withTwoFactor((fresh) => (has ? usersApi.revokeRole(user.id, role, fresh) : usersApi.grantRole(user.id, role, fresh)))
       setResult((current) =>
         current && {
           ...current,
@@ -88,7 +91,8 @@ export function UsersPage() {
           ),
         },
       )
-      setNotice(`${user.email}: ${label} rolü ${has ? 'alındı' : 'verildi'}. Kullanıcının oturumu yenilenince (en geç 5 dakika) geçerli olur.`)
+      const applies = !has && role === 'admin' ? 'Açık oturumu kapatıldı; yeniden giriş yapınca geçerli olur.' : 'Kullanıcının oturumu yenilenince (en geç 5 dakika) geçerli olur.'
+      setNotice(`${user.email}: ${label} rolü ${has ? 'alındı' : 'verildi'}. ${applies}`)
     } catch (err) {
       setError(toApiError(err))
     } finally {
@@ -105,7 +109,7 @@ export function UsersPage() {
     setError(null)
     setNotice(null)
     try {
-      await usersApi.enable(user.id, token)
+      await withTwoFactor((fresh) => usersApi.enable(user.id, fresh))
       setEnabledInList(user, true)
       setNotice(`${user.email}: hesap yeniden etkinleştirildi.`)
     } catch (err) {
@@ -232,7 +236,7 @@ export function UsersPage() {
                       busyLabel="Kapatılıyor…"
                       minLength={10}
                       maxLength={100}
-                      onSubmit={(reason) => usersApi.disable(user.id, reason, token)}
+                      onSubmit={(reason) => withTwoFactor((fresh) => usersApi.disable(user.id, reason, fresh))}
                       onDone={() => markDisabled(user)}
                       onCancel={() => setDisabling(null)}
                     />

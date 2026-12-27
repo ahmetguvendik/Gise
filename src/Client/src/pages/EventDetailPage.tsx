@@ -169,7 +169,6 @@ export function EventDetailPage() {
             <EventManage
               event={event}
               venue={venue}
-              token={token!}
               admin={admin}
               onChanged={announce}
               onSaved={() => setVersion((v) => v + 1)}
@@ -249,7 +248,6 @@ export function EventDetailPage() {
         <EventManage
           event={event}
           venue={venue}
-          token={token!}
           admin={admin}
           onChanged={announce}
           onSaved={() => setVersion((v) => v + 1)}

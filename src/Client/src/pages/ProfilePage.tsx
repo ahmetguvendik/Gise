@@ -5,7 +5,7 @@ import { accountApi } from '../api/account'
 import { ApiError, toApiError } from '../api/http'
 import { accountActionResult, clearAccountActionResult, startAccountAction } from '../auth/accountActions'
 import type { AccountAction, AccountActionResult } from '../auth/accountActions'
-import { ROLE_LABELS, rolesOf } from '../auth/roles'
+import { ROLE_LABELS, isAdmin, rolesOf } from '../auth/roles'
 import { AccountActivityList } from '../components/AccountActivityList'
 import { AccountSessions } from '../components/AccountSessions'
 import { ErrorAlert } from '../components/ErrorAlert'
@@ -100,6 +100,7 @@ export function ProfilePage() {
   }
 
   const notice = actionResult && resultNotice(actionResult)
+  const admin = isAdmin(auth.user)
   const roles = rolesOf(auth.user)
     .map((role) => ROLE_LABELS[role])
     .filter(Boolean)
@@ -203,7 +204,9 @@ export function ProfilePage() {
                         ) : (
                           <span className="badge badge--unverified">Kapalı</span>
                         )}
-                        <span>Girişte parolaya ek olarak doğrulayıcı uygulamadaki kod sorulur.</span>
+                        <span>
+                          Girişte parolaya ek olarak doğrulayıcı uygulamadaki kod sorulur.{admin && ' Yönetici hesaplarında zorunludur.'}
+                        </span>
                       </dd>
                     </div>
                     {otpDevices.length === 0 && (
@@ -218,14 +221,16 @@ export function ProfilePage() {
                         <dt>{device.label}</dt>
                         {device.createdDate && <dd>Eklenme: {formatLongDate(new Date(device.createdDate).toISOString())}</dd>}
                       </div>
-                      <button
-                        type="button"
-                        className="button button--danger-outline"
-                        disabled={redirecting}
-                        onClick={() => go(`delete_credential:${device.id}`)}
-                      >
-                        Kaldır
-                      </button>
+                      {!admin && (
+                        <button
+                          type="button"
+                          className="button button--danger-outline"
+                          disabled={redirecting}
+                          onClick={() => go(`delete_credential:${device.id}`)}
+                        >
+                          Kaldır
+                        </button>
+                      )}
                     </div>
                   ))}
                 </dl>

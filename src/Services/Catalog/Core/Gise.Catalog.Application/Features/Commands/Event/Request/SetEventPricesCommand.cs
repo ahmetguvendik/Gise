@@ -18,6 +18,9 @@ public sealed class SetEventPricesCommand : IRequest<SetEventPricesResponse>
 
     [JsonIgnore]
     public bool IsAdmin { get; set; }
+
+    [JsonIgnore]
+    public bool HasRecentTwoFactor { get; set; }
 }
 
 public sealed class SetEventPriceItem

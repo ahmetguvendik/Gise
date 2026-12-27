@@ -64,6 +64,7 @@ public sealed class EventsController : ControllerBase
         command.UserId = User.FindFirst("sub")?.Value
             ?? throw UnauthorizedException.MissingClaim("sub");
         command.IsAdmin = User.IsInRole(Roles.Admin);
+        command.HasRecentTwoFactor = User.HasRecentTwoFactor();
 
         return Ok(await _mediator.Send(command, cancellationToken));
     }
@@ -77,7 +78,8 @@ public sealed class EventsController : ControllerBase
         {
             EventId = id,
             UserId = User.FindFirst("sub")?.Value ?? throw UnauthorizedException.MissingClaim("sub"),
-            IsAdmin = User.IsInRole(Roles.Admin)
+            IsAdmin = User.IsInRole(Roles.Admin),
+            HasRecentTwoFactor = User.HasRecentTwoFactor()
         }, cancellationToken);
 
         return NoContent();
@@ -86,6 +88,7 @@ public sealed class EventsController : ControllerBase
     // Geri alınamaz; sebep zorunlu.
     [Authorize(Policy = Policies.EventModerator)]
     [HttpPost("{id:guid}/cancel")]
+    [RequireRecentTwoFactor]
     public async Task<ActionResult<CancelEventResponse>> Cancel(Guid id, [FromBody] CancelEventCommand command, CancellationToken cancellationToken)
     {
         command.EventId = id;
@@ -101,7 +104,8 @@ public sealed class EventsController : ControllerBase
         {
             EventId = id,
             UserId = User.FindFirst("sub")?.Value ?? throw UnauthorizedException.MissingClaim("sub"),
-            IsAdmin = User.IsInRole(Roles.Admin)
+            IsAdmin = User.IsInRole(Roles.Admin),
+            HasRecentTwoFactor = User.HasRecentTwoFactor()
         }, cancellationToken);
 
         return NoContent();
@@ -116,7 +120,8 @@ public sealed class EventsController : ControllerBase
         {
             EventId = id,
             UserId = User.FindFirst("sub")?.Value ?? throw UnauthorizedException.MissingClaim("sub"),
-            IsAdmin = User.IsInRole(Roles.Admin)
+            IsAdmin = User.IsInRole(Roles.Admin),
+            HasRecentTwoFactor = User.HasRecentTwoFactor()
         }, cancellationToken);
 
         return NoContent();
@@ -125,6 +130,7 @@ public sealed class EventsController : ControllerBase
     // Admin onay bekleyeni sebebiyle taslağa geri gönderir.
     [Authorize(Policy = Policies.EventModerator)]
     [HttpPost("{id:guid}/return")]
+    [RequireRecentTwoFactor]
     public async Task<IActionResult> Return(Guid id, [FromBody] ReturnEventCommand command, CancellationToken cancellationToken)
     {
         command.EventId = id;
@@ -141,6 +147,7 @@ public sealed class EventsController : ControllerBase
         command.UserId = User.FindFirst("sub")?.Value
             ?? throw UnauthorizedException.MissingClaim("sub");
         command.IsAdmin = User.IsInRole(Roles.Admin);
+        command.HasRecentTwoFactor = User.HasRecentTwoFactor();
 
         return Ok(await _mediator.Send(command, cancellationToken));
     }
@@ -153,12 +160,14 @@ public sealed class EventsController : ControllerBase
         command.UserId = User.FindFirst("sub")?.Value
             ?? throw UnauthorizedException.MissingClaim("sub");
         command.IsAdmin = User.IsInRole(Roles.Admin);
+        command.HasRecentTwoFactor = User.HasRecentTwoFactor();
 
         return Ok(await _mediator.Send(command, cancellationToken));
     }
 
     [Authorize(Policy = Policies.EventModerator)]
     [HttpPost("{id:guid}/publish")]
+    [RequireRecentTwoFactor]
     public async Task<ActionResult<PublishEventResponse>> Publish(Guid id, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new PublishEventCommand { EventId = id }, cancellationToken));
 }

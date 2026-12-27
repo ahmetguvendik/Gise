@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useAuth } from 'react-oidc-context'
 import { ApiError, toApiError } from '../api/http'
 import { ordersApi } from '../api/orders'
+import { useTwoFactor } from '../auth/twoFactor'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { OrderTickets } from '../components/OrderTickets'
@@ -32,6 +33,7 @@ export function OrderPage() {
   const { id = '' } = useParams()
   const auth = useAuth()
   const token = auth.user?.access_token ?? ''
+  const { withTwoFactor } = useTwoFactor()
   const [order, setOrder] = useState<OrderDetail | null>(null)
   const [loadError, setLoadError] = useState<ApiError | null>(null)
   const [version, setVersion] = useState(0)
@@ -125,7 +127,8 @@ export function OrderPage() {
     setCancelling(true)
     setActionError(null)
     try {
-      await ordersApi.cancel(order.id, token)
+      // Yönetici başkasının siparişinden vazgeçiyorsa sunucu 2FA kodu ister; o durumda kod sorulup yeniden denenir.
+      await withTwoFactor((fresh) => ordersApi.cancel(order.id, fresh), false)
       setVersion((v) => v + 1)
     } catch (err) {
       setActionError(toApiError(err))

@@ -21,4 +21,7 @@ public sealed class UpdateEventCommand : IRequest<UpdateEventResponse>
 
     [JsonIgnore]
     public bool IsAdmin { get; set; }
+
+    [JsonIgnore]
+    public bool HasRecentTwoFactor { get; set; }
 }

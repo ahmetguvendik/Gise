@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useAuth } from 'react-oidc-context'
 import { ApiError, toApiError } from '../api/http'
 import { venuesApi } from '../api/venues'
+import { useTwoFactor } from '../auth/twoFactor'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { LayoutEditor } from '../components/LayoutEditor'
 import { VenuePreview3D } from '../components/VenuePreview3D'
@@ -29,7 +29,7 @@ function withLayoutNames(error: ApiError, sections: VenueSectionInput[]) {
       return [key, messages.map((message) => `${where}: ${message}`)]
     }),
   )
-  return new ApiError(error.status, error.message, fieldErrors, error.detail)
+  return new ApiError(error.status, error.message, fieldErrors, error.detail, error.code)
 }
 
 // Tip değişince yeni tipte olmayan yön ve katlar en yakın geçerli değere çekilir (ör. "sahne arkası" yalnızca arenada;
@@ -49,8 +49,7 @@ function fitToType(sections: VenueSectionInput[], type: VenueType): VenueSection
 export function VenueEditorPage() {
   const { id } = useParams()
   const isNew = id === undefined
-  const auth = useAuth()
-  const token = auth.user?.access_token ?? ''
+  const { verify, withTwoFactor } = useTwoFactor()
   const navigate = useNavigate()
 
   const [name, setName] = useState('')
@@ -111,17 +110,19 @@ export function VenueEditorPage() {
     setSaved(false)
     try {
       if (isNew) {
-        await venuesApi.create({ name, city, type, sections }, token)
+        await withTwoFactor((token) => venuesApi.create({ name, city, type, sections }, token))
         navigate('/mekanlar')
         return
       }
-      await venuesApi.update(id, { name, city }, token)
-      // Tip ve düzen yalnızca değiştiyse ve mekânda etkinlik yoksa gönderilir.
-      const layout = JSON.stringify({ type, sections })
-      if (!hasEvents && layout !== savedLayout) {
-        await venuesApi.updateLayout(id, type, sections, token)
-        setSavedLayout(layout)
-      }
+      await withTwoFactor(async (token) => {
+        await venuesApi.update(id, { name, city }, token)
+        // Tip ve düzen yalnızca değiştiyse ve mekânda etkinlik yoksa gönderilir.
+        const layout = JSON.stringify({ type, sections })
+        if (!hasEvents && layout !== savedLayout) {
+          await venuesApi.updateLayout(id, type, sections, token)
+          setSavedLayout(layout)
+        }
+      })
       setSaved(true)
     } catch (err) {
       setError(withLayoutNames(toApiError(err), sections))
@@ -131,11 +132,18 @@ export function VenueEditorPage() {
   }
 
   const remove = async () => {
-    if (isNew || !window.confirm(`"${name}" mekânı bölümleri ve koltuklarıyla silinsin mi? Bu geri alınamaz.`)) return
-    setBusy(true)
+    if (isNew) return
     setError(null)
     try {
-      await venuesApi.remove(id, token)
+      await verify()
+    } catch (err) {
+      setError(toApiError(err))
+      return
+    }
+    if (!window.confirm(`"${name}" mekânı bölümleri ve koltuklarıyla silinsin mi? Bu geri alınamaz.`)) return
+    setBusy(true)
+    try {
+      await withTwoFactor((token) => venuesApi.remove(id, token))
       navigate('/mekanlar')
     } catch (err) {
       setError(toApiError(err))

@@ -52,6 +52,10 @@ public sealed class UpdateEventCommandHandler : IRequestHandler<UpdateEventComma
         if (entity.Status == EventStatus.Published && !request.IsAdmin)
             throw ForbiddenException.PublishedEventAdminOnly(entity.Id);
 
+        // Yönetici yetkisiyle değişiklik (başkasının etkinliği ya da yayındaki etkinlik) son 5 dakikada 2FA ister.
+        if ((entity.OrganizerId != request.UserId || entity.Status == EventStatus.Published) && !request.HasRecentTwoFactor)
+            throw ForbiddenException.TwoFactorRequired();
+
         if (entity.StartsAt <= _timeProvider.GetUtcNow().UtcDateTime)
             throw BusinessException.EventStarted(entity.Id);
 

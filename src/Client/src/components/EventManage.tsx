@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from 'react-oidc-context'
 import { ApiError, toApiError } from '../api/http'
 import { eventsApi } from '../api/events'
+import { useTwoFactor } from '../auth/twoFactor'
 import { formatDate } from '../lib/format'
 import type { EventDetail, VenueDetail } from '../types'
 import { ErrorAlert } from './ErrorAlert'
@@ -13,7 +15,6 @@ import { ReasonForm } from './ReasonForm'
 interface Props {
   event: EventDetail
   venue: VenueDetail
-  token: string
   admin: boolean
   /** Durum değişti: sayfa veriyi yeniden yükler ve mesajı üstte gösterir. */
   onChanged: (message: string) => void
@@ -22,10 +23,15 @@ interface Props {
 }
 
 // Organizatör taslak hazırlar ve onaya gönderir; yayınlama, yayındaki etkinliği değiştirme ve iptal admin'in işi.
-export function EventManage({ event, venue, token, admin, onChanged, onSaved }: Props) {
+export function EventManage({ event, venue, admin, onChanged, onSaved }: Props) {
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
+  const userId = useAuth().user?.profile.sub
+  const { verify, withTwoFactor } = useTwoFactor()
+  // Yönetici yetkisine dayanan değişiklik (yayındaki ya da başkasının etkinliği) 2FA kodu ister; API de aynı koşula bakar.
+  const needsTwoFactor = admin && (event.status === 'Published' || event.organizerId !== userId)
+  const protect = <T,>(action: (fresh: string) => Promise<T>) => withTwoFactor(action, needsTwoFactor)
 
   const unpriced = venue.sections.filter((s) => !event.prices.some((p) => p.sectionId === s.id))
   const unpricedText = `Her bölümün fiyatı girilmeli. Eksik: ${unpriced.map((s) => s.name).join(', ')}.`
@@ -50,15 +56,23 @@ export function EventManage({ event, venue, token, admin, onChanged, onSaved }: 
   const publish = () => {
     const opensLater = !!event.salesStartsAt && Date.parse(event.salesStartsAt) > Date.now()
     const sales = opensLater ? `; biletler ${formatDate(event.salesStartsAt!)} tarihinde satışa açılacak` : ' ve satışa açıldı'
-    return run(() => eventsApi.publish(event.id, token), `Etkinlik yayınlandı${sales}. Ana sayfada ve aramada en geç 1 dakika içinde görünür.`)
+    return run(() => withTwoFactor((fresh) => eventsApi.publish(event.id, fresh)), `Etkinlik yayınlandı${sales}. Ana sayfada ve aramada en geç 1 dakika içinde görünür.`)
   }
 
   const remove = async () => {
+    if (needsTwoFactor) {
+      try {
+        await verify()
+      } catch (err) {
+        setError(toApiError(err))
+        return
+      }
+    }
     if (!window.confirm(`"${event.title}" taslağı fiyatlarıyla birlikte silinsin mi? Bu geri alınamaz.`)) return
     setBusy(true)
     setError(null)
     try {
-      await eventsApi.remove(event.id, token)
+      await protect((fresh) => eventsApi.remove(event.id, fresh))
       navigate('/etkinliklerim')
     } catch (err) {
       setError(toApiError(err))
@@ -94,15 +108,15 @@ export function EventManage({ event, venue, token, admin, onChanged, onSaved }: 
 
           {editable && (
             <>
-              <EventInfoForm event={event} venueName={`${venue.name}, ${venue.city}`} token={token} onSaved={onSaved} />
+              <EventInfoForm event={event} venueName={`${venue.name}, ${venue.city}`} needsTwoFactor={needsTwoFactor} onSaved={onSaved} />
 
-              <PosterForm event={event} token={token} onSaved={onSaved} />
+              <PosterForm event={event} needsTwoFactor={needsTwoFactor} onSaved={onSaved} />
 
               {/* Mekân değişince bölümler değişir: form yeni bölümlerle baştan kurulur. */}
               <PriceForm
                 key={venue.id}
                 eventId={event.id}
-                token={token}
+                needsTwoFactor={needsTwoFactor}
                 sections={venue.sections}
                 prices={event.prices}
                 published={event.status === 'Published'}
@@ -134,7 +148,7 @@ export function EventManage({ event, venue, token, admin, onChanged, onSaved }: 
                 </p>
                 <button
                   className="button button--lg"
-                  onClick={() => void run(() => eventsApi.submit(event.id, token), 'Etkinlik onaya gönderildi; yönetici inceleyince yayınlanır.')}
+                  onClick={() => void run(() => protect((fresh) => eventsApi.submit(event.id, fresh)), 'Etkinlik onaya gönderildi; yönetici inceleyince yayınlanır.')}
                   disabled={busy || unpriced.length > 0}
                 >
                   {busy ? 'Gönderiliyor…' : 'Onaya gönder'}
@@ -158,7 +172,7 @@ export function EventManage({ event, venue, token, admin, onChanged, onSaved }: 
                   label="Sebep"
                   submitLabel="Taslağa geri gönder"
                   busyLabel="Gönderiliyor…"
-                  onSubmit={(reason) => eventsApi.returnToDraft(event.id, reason, token)}
+                  onSubmit={(reason) => withTwoFactor((fresh) => eventsApi.returnToDraft(event.id, reason, fresh))}
                   onDone={() => onChanged('Etkinlik organizatöre geri gönderildi.')}
                 />
               </>
@@ -170,7 +184,7 @@ export function EventManage({ event, venue, token, admin, onChanged, onSaved }: 
                 </p>
                 <button
                   className="button button--outline"
-                  onClick={() => void run(() => eventsApi.withdraw(event.id, token), 'Etkinlik onaydan geri çekildi; yeniden düzenleyebilirsiniz.')}
+                  onClick={() => void run(() => protect((fresh) => eventsApi.withdraw(event.id, fresh)), 'Etkinlik onaydan geri çekildi; yeniden düzenleyebilirsiniz.')}
                   disabled={busy}
                 >
                   Onaydan geri çek
@@ -197,7 +211,8 @@ export function EventManage({ event, venue, token, admin, onChanged, onSaved }: 
               submitLabel="Etkinliği iptal et"
               busyLabel="İptal ediliyor…"
               confirm={`"${event.title}" iptal edilsin mi? Bu geri alınamaz; etkinlik satıştan ve listeden kalkar.`}
-              onSubmit={(reason) => eventsApi.cancel(event.id, reason, token)}
+              beforeSubmit={verify}
+              onSubmit={(reason) => withTwoFactor((fresh) => eventsApi.cancel(event.id, reason, fresh))}
               onDone={() => onChanged('Etkinlik iptal edildi. Ana sayfadan ve aramadan en geç 1 dakika içinde kalkar.')}
             />
           )}

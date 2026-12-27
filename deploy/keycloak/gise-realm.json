@@ -252,5 +252,71 @@
     { "alias": "idp_link", "name": "Linking Identity Provider", "providerId": "idp_link", "enabled": true, "defaultAction": false, "priority": 120 },
     { "alias": "CONFIGURE_RECOVERY_AUTHN_CODES", "name": "Recovery Authentication Codes", "providerId": "CONFIGURE_RECOVERY_AUTHN_CODES", "enabled": true, "defaultAction": false, "priority": 130 },
     { "alias": "update_user_locale", "name": "Update User Locale", "providerId": "update_user_locale", "enabled": true, "defaultAction": false, "priority": 1000 }
+  ],
+  "browserFlow": "gise-giris",
+  "resetCredentialsFlow": "gise-parola-sifirlama",
+  "authenticationFlows": [
+    { "alias": "gise-giris", "description": "Browser based authentication", "providerId": "basic-flow", "topLevel": true, "builtIn": false, "authenticationExecutions": [
+      { "authenticator": "auth-cookie", "authenticatorFlow": false, "requirement": "ALTERNATIVE", "priority": 10, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticator": "auth-spnego", "authenticatorFlow": false, "requirement": "DISABLED", "priority": 20, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticator": "identity-provider-redirector", "authenticatorFlow": false, "requirement": "ALTERNATIVE", "priority": 25, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticatorFlow": true, "requirement": "ALTERNATIVE", "priority": 26, "autheticatorFlow": true, "flowAlias": "gise-giris Organization", "userSetupAllowed": false },
+      { "authenticatorFlow": true, "requirement": "ALTERNATIVE", "priority": 1000, "autheticatorFlow": true, "flowAlias": "gise-giris-formlar", "userSetupAllowed": false }
+    ] },
+    { "alias": "gise-giris Browser - Conditional Organization", "description": "Flow to determine if the organization identity-first login is to be used", "providerId": "basic-flow", "topLevel": false, "builtIn": false, "authenticationExecutions": [
+      { "authenticator": "conditional-user-configured", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 10, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticator": "organization", "authenticatorFlow": false, "requirement": "ALTERNATIVE", "priority": 20, "autheticatorFlow": false, "userSetupAllowed": false }
+    ] },
+    { "alias": "gise-giris Organization", "providerId": "basic-flow", "topLevel": false, "builtIn": false, "authenticationExecutions": [
+      { "authenticatorFlow": true, "requirement": "CONDITIONAL", "priority": 10, "autheticatorFlow": true, "flowAlias": "gise-giris Browser - Conditional Organization", "userSetupAllowed": false }
+    ] },
+    { "alias": "gise-giris-2fa", "description": "", "providerId": "basic-flow", "topLevel": false, "builtIn": false, "authenticationExecutions": [
+      { "authenticator": "conditional-user-configured", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 10, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticator": "conditional-credential", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 20, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticatorConfig": "gise-giris-yonetici-degil", "authenticator": "conditional-user-role", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 30, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticator": "auth-otp-form", "authenticatorFlow": false, "requirement": "ALTERNATIVE", "priority": 40, "autheticatorFlow": false, "userSetupAllowed": false }
+    ] },
+    { "alias": "gise-giris-formlar", "description": "", "providerId": "basic-flow", "topLevel": false, "builtIn": false, "authenticationExecutions": [
+      { "authenticatorFlow": true, "requirement": "CONDITIONAL", "priority": 10, "autheticatorFlow": true, "flowAlias": "gise-giris-seviye1", "userSetupAllowed": false },
+      { "authenticatorFlow": true, "requirement": "CONDITIONAL", "priority": 20, "autheticatorFlow": true, "flowAlias": "gise-giris-seviye2", "userSetupAllowed": false }
+    ] },
+    { "alias": "gise-giris-seviye1", "description": "", "providerId": "basic-flow", "topLevel": false, "builtIn": false, "authenticationExecutions": [
+      { "authenticatorConfig": "gise-giris-seviye1", "authenticator": "conditional-level-of-authentication", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 10, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticator": "auth-username-password-form", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 20, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticatorFlow": true, "requirement": "CONDITIONAL", "priority": 30, "autheticatorFlow": true, "flowAlias": "gise-giris-2fa", "userSetupAllowed": false },
+      { "authenticatorFlow": true, "requirement": "CONDITIONAL", "priority": 40, "autheticatorFlow": true, "flowAlias": "gise-giris-yonetici", "userSetupAllowed": false }
+    ] },
+    { "alias": "gise-giris-seviye2", "description": "", "providerId": "basic-flow", "topLevel": false, "builtIn": false, "authenticationExecutions": [
+      { "authenticatorConfig": "gise-giris-seviye2", "authenticator": "conditional-level-of-authentication", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 10, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticator": "auth-otp-form", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 20, "autheticatorFlow": false, "userSetupAllowed": false }
+    ] },
+    { "alias": "gise-giris-yonetici", "description": "", "providerId": "basic-flow", "topLevel": false, "builtIn": false, "authenticationExecutions": [
+      { "authenticatorConfig": "gise-giris-yonetici", "authenticator": "conditional-user-role", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 10, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticator": "auth-otp-form", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 20, "autheticatorFlow": false, "userSetupAllowed": false }
+    ] },
+    { "alias": "gise-parola-sifirlama", "description": "Reset credentials for a user if they forgot their password or something", "providerId": "basic-flow", "topLevel": true, "builtIn": false, "authenticationExecutions": [
+      { "authenticator": "reset-credentials-choose-user", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 10, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticator": "reset-credential-email", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 20, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticator": "reset-password", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 30, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticatorFlow": true, "requirement": "CONDITIONAL", "priority": 1000, "autheticatorFlow": true, "flowAlias": "gise-parola-sifirlama-yonetici", "userSetupAllowed": false },
+      { "authenticatorFlow": true, "requirement": "CONDITIONAL", "priority": 1010, "autheticatorFlow": true, "flowAlias": "gise-parola-sifirlama-2fa", "userSetupAllowed": false }
+    ] },
+    { "alias": "gise-parola-sifirlama-2fa", "description": "", "providerId": "basic-flow", "topLevel": false, "builtIn": false, "authenticationExecutions": [
+      { "authenticatorConfig": "gise-parola-sifirlama-yonetici-degil", "authenticator": "conditional-user-role", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 10, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticator": "conditional-user-configured", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 20, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticator": "reset-otp", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 30, "autheticatorFlow": false, "userSetupAllowed": false }
+    ] },
+    { "alias": "gise-parola-sifirlama-yonetici", "description": "", "providerId": "basic-flow", "topLevel": false, "builtIn": false, "authenticationExecutions": [
+      { "authenticatorConfig": "gise-parola-sifirlama-yonetici", "authenticator": "conditional-user-role", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 10, "autheticatorFlow": false, "userSetupAllowed": false },
+      { "authenticator": "auth-otp-form", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 20, "autheticatorFlow": false, "userSetupAllowed": false }
+    ] }
+  ],
+  "authenticatorConfig": [
+    { "alias": "gise-giris-seviye1", "config": {"loa-condition-level": "1", "loa-max-age": "36000"} },
+    { "alias": "gise-giris-seviye2", "config": {"loa-condition-level": "2", "loa-max-age": "300"} },
+    { "alias": "gise-giris-yonetici", "config": {"condUserRole": "admin", "negate": "false"} },
+    { "alias": "gise-giris-yonetici-degil", "config": {"condUserRole": "admin", "negate": "true"} },
+    { "alias": "gise-parola-sifirlama-yonetici", "config": {"condUserRole": "admin", "negate": "false"} },
+    { "alias": "gise-parola-sifirlama-yonetici-degil", "config": {"condUserRole": "admin", "negate": "true"} }
   ]
 }

@@ -28,6 +28,11 @@ public class ForbiddenException : AppException
         "Yayındaki etkinlikte değişikliği yalnızca admin yapabilir.",
         $"'{eventId}' ID'li etkinlik yayında.");
 
+    public static ForbiddenException TwoFactorRequired() => new(
+        ErrorCodes.Auth.TwoFactorRequired,
+        "Bu işlem için iki aşamalı doğrulama gerekiyor.",
+        "Doğrulayıcı uygulamadaki kodu yeniden girin; girilen kod 5 dakika geçerlidir.");
+
     public static ForbiddenException EmailNotVerified() => new(
         ErrorCodes.Auth.EmailNotVerified,
         "E-posta adresiniz doğrulanmamış.",

@@ -41,6 +41,9 @@ kubectl -n gise wait --for=condition=complete job/minio-init job/elastic-init jo
 
 echo "Uygulamalar bekleniyor (ilk açılışta veritabanı şemaları kurulur, birkaç dakika sürebilir)..."
 kubectl -n gise rollout status deployment --timeout=900s || true
+
+# Yöneticilerde 2FA: API'ler şart koşar. Var olan kurulumda realm dosyası yeniden okunmadığı için burada kurulur.
+./keycloak-2fa.sh
 kubectl -n gise get pods
 echo
 echo "Hazır: $(grep ^PUBLIC_URL $OVERLAY/public.env | cut -d= -f2-)"

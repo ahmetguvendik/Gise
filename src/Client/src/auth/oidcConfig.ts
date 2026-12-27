@@ -17,6 +17,10 @@ export const userManagerSettings: UserManagerSettings = {
   post_logout_redirect_uri: `${window.location.origin}/`,
   // Sessiz girişin gizli çerçevede döndüğü küçük sayfa (silent-renew.html).
   silent_redirect_uri: `${window.location.origin}/silent-renew.html`,
+  // Kritik yönetici işlemi öncesi 2FA kodu küçük bir pencerede sorulur (bkz. twoFactor.ts); dönüş aynı sayfaya.
+  popup_redirect_uri: `${window.location.origin}/silent-renew.html`,
+  // Kütüphane varsayılanda "acr" ve "auth_time"ı profile koymaz; 2FA'nın güncel olup olmadığı bunlardan anlaşılır.
+  filterProtocolClaims: ['nbf', 'jti', 'nonce', 'amr', 'azp', 'at_hash'],
   // Keycloak'a ulaşılamazsa sayfa bundan uzun beklemesin; kullanıcı misafir olarak devam eder.
   silentRequestTimeoutInSeconds: 5,
   scope: 'openid profile email',

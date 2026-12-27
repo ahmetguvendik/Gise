@@ -1,8 +1,10 @@
 import type { ApiError } from '../api/http'
+import { CANCELLED } from '../auth/twoFactor'
 
 // Doğrulama hatalarında alan mesajları, iş kuralı hatalarında ayrıntı (ör. eksik bölümler) gösterilir.
 export function ErrorAlert({ error }: { error: ApiError }) {
   const fieldMessages = Object.values(error.fieldErrors).flat()
+  if (error.code === CANCELLED) return null
 
   return (
     <div className="alert">

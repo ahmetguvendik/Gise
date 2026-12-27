@@ -29,6 +29,10 @@ public sealed class WithdrawEventCommandHandler : IRequestHandler<WithdrawEventC
         if (!request.IsAdmin && entity.OrganizerId != request.UserId)
             throw ForbiddenException.NotEventOwner(entity.Id);
 
+        // Başkasının etkinliğinde işlem yönetici yetkisidir: son 5 dakikada 2FA ister.
+        if (entity.OrganizerId != request.UserId && !request.HasRecentTwoFactor)
+            throw ForbiddenException.TwoFactorRequired();
+
         if (entity.Status != EventStatus.PendingReview)
             throw BusinessException.EventNotInReview(entity.Id);
 

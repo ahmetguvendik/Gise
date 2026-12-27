@@ -43,7 +43,9 @@
       if (left === 0) {
         clearInterval(timer);
         leave(true);
-        window.location.replace(restartUrl);
+        // Kritik işlem penceresinde başa dönülmez: pencere kapanır, uygulama işlemin yapılmadığını söyler.
+        if (document.documentElement.hasAttribute('data-two-factor-window')) window.close();
+        else window.location.replace(restartUrl);
       }
     }
 

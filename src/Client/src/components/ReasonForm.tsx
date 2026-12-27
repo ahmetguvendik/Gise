@@ -19,13 +19,15 @@ interface Props {
   maxLength?: number
   /** Verilirse "Vazgeç" düğmesi çıkar. */
   onCancel?: () => void
+  /** Onay penceresinden önce çalışır (2FA kodu: açılır pencere onaydan sonra engellenebilir). Hata verirse gönderilmez. */
+  beforeSubmit?: () => Promise<unknown>
   onSubmit: (reason: string) => Promise<unknown>
   onDone: () => void
 }
 
 // Sebep zorunlu işlemler: iptal (bilet sahiplerine gider), taslağa geri gönderme (organizatöre gider), hesabı devre dışı
 // bırakma (denetim kaydına yazılır; en az 10, en fazla 100 karakter, DisableUserCommandValidator).
-export function ReasonForm({ title, description, label, submitLabel, busyLabel, confirm, danger, minLength = 1, maxLength = 500, onCancel, onSubmit, onDone }: Props) {
+export function ReasonForm({ title, description, label, submitLabel, busyLabel, confirm, danger, minLength = 1, maxLength = 500, onCancel, beforeSubmit, onSubmit, onDone }: Props) {
   const [reason, setReason] = useState('')
   const length = reason.trim().length
   const [busy, setBusy] = useState(false)
@@ -33,10 +35,14 @@ export function ReasonForm({ title, description, label, submitLabel, busyLabel, 
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (confirm && !window.confirm(confirm)) return
     setBusy(true)
     setError(null)
     try {
+      await beforeSubmit?.()
+      if (confirm && !window.confirm(confirm)) {
+        setBusy(false)
+        return
+      }
       await onSubmit(reason)
       onDone()
     } catch (err) {

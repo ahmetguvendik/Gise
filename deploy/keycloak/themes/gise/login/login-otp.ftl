@@ -1,7 +1,8 @@
 <#-- Girişteki doğrulama kodu ekranı. Keycloak'ın keycloak.v2/login/login-otp.ftl'inden (26.8) türetildi; farkı: başlık ve
      açıklama, 2 dakikalık geri sayım (js/otp-timer.js) ve "Girişe dön" düğmesi. Üstteki e-posta satırını sayfa düzeni
      (template.ftl) çizer; bu sayfada gise.css gizler. Hesap kilitlenince (kaba kuvvet koruması) kod kutusu, geri sayım ve
-     "Giriş yap" kalkar: yalnızca uyarı ve "Girişe dön" kalır. Keycloak yükseltilince üst temadaki dosyayla karşılaştırılmalı. -->
+     "Giriş yap" kalkar: yalnızca uyarı, kalan süre ve "Girişe dön" kalır; yenilenen sayfada ve yeni pencerede de (js/otp-lock.js).
+     Keycloak yükseltilince üst temadaki dosyayla karşılaştırılmalı. -->
 <#import "template.ftl" as layout>
 <#import "field.ftl" as field>
 <#import "buttons.ftl" as buttons>
@@ -13,6 +14,16 @@
     <#if section="header">
         ${msg("giseOtpTitle")}
     <#elseif section="form">
+        <#-- Hesap kilidi (js/otp-lock.js): kalan süreyi, yenilenen sayfada ayrıca uyarıyı gösterir ve formu kaldırır.
+             Deneme sayısı ve süreler realm'deki failureFactor, waitIncrementSeconds ve maxDeltaTimeSeconds ile aynıdır. -->
+        <div data-otp-lock data-account="${(auth.attemptedUsername)!''}" data-attempts="5" data-seconds="300" data-forget="43200"
+             <#if locked>data-locked<#elseif messagesPerField.existsError('totp')>data-wrong</#if> hidden>
+            <div class="${properties.kcAlertClass!} pf-m-danger" data-lock-alert>
+                <div class="${properties.kcAlertIconClass!}"><span class="${properties.kcFeedbackErrorIcon!}"></span></div>
+                <span class="${properties.kcAlertTitleClass!} kc-feedback-text">${msg("accountTemporarilyDisabledMessageTotp")}</span>
+            </div>
+            <p class="gise-otp-timer">${msg("giseOtpRemaining")} <strong data-lock-remaining></strong></p>
+        </div>
         <#if !locked>
         <p class="gise-otp-hint">${msg("giseOtpHint")}</p>
         <form id="kc-otp-login-form" class="${properties.kcFormClass!}" onsubmit="login.disabled = true; return true;" action="${url.loginAction}" method="post">
@@ -46,7 +57,8 @@
             <@buttons.loginButton />
         </form>
         </#if>
-        <a class="${properties.kcButtonSecondaryClass!} ${properties.kcButtonBlockClass!} gise-otp-back" href="${url.loginRestartFlowUrl}" data-otp-back>${msg("giseOtpBack")}</a>
+        <a class="${properties.kcButtonSecondaryClass!} ${properties.kcButtonBlockClass!} gise-otp-back" href="${url.loginRestartFlowUrl}" data-otp-back
+           data-cancel-label="${msg('giseOtpCancel')}" data-verify-label="${msg('giseOtpVerify')}">${msg("giseOtpBack")}</a>
         <script>
             <#outputformat "JavaScript">
             function toggleOTP(index, value) {

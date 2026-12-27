@@ -2,13 +2,15 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError, toApiError } from '../api/http'
 import { eventsApi } from '../api/events'
+import { useTwoFactor } from '../auth/twoFactor'
 import { LISTING_DELAY_NOTE } from '../lib/listing'
 import type { EventPrice, VenueSection } from '../types'
 import { ErrorAlert } from './ErrorAlert'
 
 interface Props {
   eventId: string
-  token: string
+  /** Yönetici yetkisiyle yapılan değişiklik: 2FA kodu sorulur. */
+  needsTwoFactor: boolean
   sections: VenueSection[]
   prices: EventPrice[]
   /** Yayındaki etkinlikte ana sayfanın gecikmeyle güncelleneceği yazılır. */
@@ -24,11 +26,12 @@ function withSectionNames(error: ApiError, submitted: VenueSection[]) {
       return [key, section ? messages.map((message) => `${section.name}: ${message}`) : messages]
     }),
   )
-  return new ApiError(error.status, error.message, fieldErrors, error.detail)
+  return new ApiError(error.status, error.message, fieldErrors, error.detail, error.code)
 }
 
 // Her bölüm için bir fiyat. Boş bırakılan bölüm listeye girmez; kayıtlı fiyatı varsa kalkar.
-export function PriceForm({ eventId, token, sections, prices, published = false, onSaved }: Props) {
+export function PriceForm({ eventId, needsTwoFactor, sections, prices, published = false, onSaved }: Props) {
+  const { withTwoFactor } = useTwoFactor()
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(sections.map((s) => [s.id, prices.find((p) => p.sectionId === s.id)?.price.toString() ?? ''])),
   )
@@ -44,7 +47,7 @@ export function PriceForm({ eventId, token, sections, prices, published = false,
     const filled = sections.filter((s) => values[s.id].trim() !== '')
     try {
       const items = filled.map((s) => ({ sectionId: s.id, price: Number(values[s.id].replace(',', '.')) }))
-      await eventsApi.setPrices(eventId, items, token)
+      await withTwoFactor((token) => eventsApi.setPrices(eventId, items, token), needsTwoFactor)
       setSaved(true)
       onSaved()
     } catch (err) {

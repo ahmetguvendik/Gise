@@ -8,4 +8,5 @@ public sealed class WithdrawEventCommand : IRequest
     public Guid EventId { get; set; }
     public string UserId { get; set; } = string.Empty;
     public bool IsAdmin { get; set; }
+    public bool HasRecentTwoFactor { get; set; }
 }

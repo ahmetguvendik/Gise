@@ -1,3 +1,4 @@
+using Gise.Authentication;
 using Gise.Catalog.Api.Authentication;
 using Gise.Catalog.Application.Features.Commands.Venue.Request;
 using Gise.Catalog.Application.Features.Commands.Venue.Response;
@@ -30,6 +31,7 @@ public sealed class VenuesController : ControllerBase
 
     [Authorize(Policy = Policies.VenueManager)]
     [HttpPost]
+    [RequireRecentTwoFactor]
     public async Task<ActionResult<CreateVenueResponse>> Create([FromBody] CreateVenueCommand command, CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(command, cancellationToken);
@@ -38,6 +40,7 @@ public sealed class VenuesController : ControllerBase
 
     [Authorize(Policy = Policies.VenueManager)]
     [HttpPut("{id:guid}")]
+    [RequireRecentTwoFactor]
     public async Task<ActionResult<UpdateVenueResponse>> Update(Guid id, [FromBody] UpdateVenueCommand command, CancellationToken cancellationToken)
     {
         command.Id = id;
@@ -47,6 +50,7 @@ public sealed class VenuesController : ControllerBase
     // Bölüm düzeni yalnızca mekânda etkinlik yokken değişir (aksi 422).
     [Authorize(Policy = Policies.VenueManager)]
     [HttpPut("{id:guid}/layout")]
+    [RequireRecentTwoFactor]
     public async Task<ActionResult<UpdateVenueLayoutResponse>> UpdateLayout(Guid id, [FromBody] UpdateVenueLayoutCommand command, CancellationToken cancellationToken)
     {
         command.Id = id;
@@ -55,6 +59,7 @@ public sealed class VenuesController : ControllerBase
 
     [Authorize(Policy = Policies.VenueManager)]
     [HttpDelete("{id:guid}")]
+    [RequireRecentTwoFactor]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         await _mediator.Send(new DeleteVenueCommand { Id = id }, cancellationToken);

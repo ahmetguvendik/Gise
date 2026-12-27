@@ -18,4 +18,7 @@ public sealed class SetEventPosterCommand : IRequest<SetEventPosterResponse>
 
     [JsonIgnore]
     public bool IsAdmin { get; set; }
+
+    [JsonIgnore]
+    public bool HasRecentTwoFactor { get; set; }
 }

@@ -1,7 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- API'lerin ortak kimlik doğrulaması: Keycloak JWT ayarı ve rol adları. Policy'ler her API'nin kendisinde. -->
+  <!-- API'lerin ortak kimlik doğrulaması: Keycloak JWT ayarı, rol adları ve yöneticinin 2FA kuralı. Policy'ler her API'nin kendisinde. -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Gise.Exceptions\Gise.Exceptions.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />

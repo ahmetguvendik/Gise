@@ -19,6 +19,8 @@ public static class ErrorCodes
     {
         public const string MissingClaim = "AUTH_MISSING_CLAIM";
         public const string EmailNotVerified = "AUTH_EMAIL_NOT_VERIFIED";
+        // Ön yüz bu kodu görünce 2FA kodunu yeniden sorup isteği tekrarlar (src/Client/src/auth/twoFactor.ts).
+        public const string TwoFactorRequired = "AUTH_TWO_FACTOR_REQUIRED";
     }
 
     public static class Venue

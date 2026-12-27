@@ -78,7 +78,8 @@ public sealed class OrdersController : ControllerBase
         {
             OrderId = id,
             CustomerId = User.FindFirst("sub")?.Value ?? throw UnauthorizedException.MissingClaim("sub"),
-            IsAdmin = User.IsInRole(Roles.Admin)
+            IsAdmin = User.IsInRole(Roles.Admin),
+            HasRecentTwoFactor = User.HasRecentTwoFactor()
         }, cancellationToken);
 
         return Accepted();
