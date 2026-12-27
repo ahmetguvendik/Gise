@@ -16,6 +16,8 @@
     <PackageReference Include="Confluent.Kafka" />
     <!-- Geçişli KubernetesClient'ın güvenlik açığı olan sürümünü ezer (bkz. Directory.Packages.props). -->
     <PackageReference Include="KubernetesClient" />
+    <!-- Yalnızca sürümü yükseltmek için: bkz. Directory.Packages.props. -->
+    <PackageReference Include="YamlDotNet" />
     <PackageReference Include="IdentityModel.OidcClient" />
   </ItemGroup>
 </Project>

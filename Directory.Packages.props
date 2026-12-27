@@ -36,6 +36,9 @@
     <!-- HealthChecks.UI'nin getirdiği KubernetesClient 15.0.1'de CVE-2025-9708 (sertifika zinciri doğrulanmıyor) var; 17.0.14'te
          düzeltildi. Panel bu istemciyi yalnızca Kubernetes servis keşfi açıksa kullanır (bizde kapalı). -->
     <PackageVersion Include="KubernetesClient" Version="17.0.14" />
+    <!-- KubernetesClient'ın getirdiği YamlDotNet 16.3.0 açıklı (GHSA-r5w3-c3gf-w53h, 18.1.2'de düzeltildi); KubernetesClient'ın
+         en yeni sürümü de 18.1.2'yi henüz istemediği için burada yükseltilir. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <PackageVersion Include="IdentityModel.OidcClient" Version="5.2.1" />
     <PackageVersion Include="AspNetCore.HealthChecks.UI.Client" Version="9.0.0" />
     <PackageVersion Include="AspNetCore.HealthChecks.UI.InMemory.Storage" Version="9.0.0" />
