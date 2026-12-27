@@ -8,8 +8,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace Gise.Order.Application.Sagas;
 
-// Satın alma saga'sı (bkz. tasarım 4). Order akışı yönetir; Reservation, Payment ve Ticket yalnızca kendisine gelen
-// komutu yapıp sonucu bildirir. Müşterinin gördüğü sipariş her adımda saga ile aynı transaction'da güncellenir.
+// Sipariş her adımda saga ile aynı transaction'da güncellenir (tasarım 4).
 public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
 {
     private static readonly Uri ReserveSeatsQueue = new($"queue:{Queues.ReserveSeats}");
@@ -37,7 +36,7 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
     public Event<TicketsIssued> TicketsIssued { get; private set; } = null!;
     public Event<TicketIssueFailed> TicketIssueFailed { get; private set; } = null!;
 
-    // Ödeme süresi; Reservation ya da Payment hiç cevap vermezse bekleme sınırı da odur. Quartz ile Order veritabanında saklanır.
+    // Cevap hiç gelmezse bekleme sınırı da bu süredir.
     public Schedule<OrderState, OrderExpired> Expiry { get; private set; } = null!;
 
     public OrderStateMachine(IConfiguration configuration)
@@ -48,8 +47,7 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
         InstanceState(x => x.CurrentState);
 
         Event(() => Submitted, e => e.CorrelateById(c => c.Message.OrderId));
-        // Saga kapandıktan sonra gelen geç cevaplar ve istekler yok sayılır. Kapanırken ödeme sürüyorsa RefundPayment
-        // gönderilmiştir; geç gelen PaymentSucceeded'ın parasını Payment kendisi iade eder.
+        // Geç cevaplar yok sayılır: geç gelen ödemeyi Payment kendisi iade eder.
         Event(() => SeatsReserved, e => { e.CorrelateById(c => c.Message.OrderId); e.OnMissingInstance(m => m.Discard()); });
         Event(() => SeatReservationFailed, e => { e.CorrelateById(c => c.Message.OrderId); e.OnMissingInstance(m => m.Discard()); });
         Event(() => CancellationRequested, e => { e.CorrelateById(c => c.Message.OrderId); e.OnMissingInstance(m => m.Discard()); });
@@ -101,11 +99,11 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
                 .Unschedule(Expiry)
                 .Finalize(),
             When(Expiry.Received)
-                // Cevap gelmedi; koltuklar yine de tutulmuş olabilir, bırakılır.
+                // Cevap gelmedi ama koltuklar tutulmuş olabilir: bırakılır.
                 .Send(ReleaseSeatsQueue, c => ReleaseSeatsFor(c.Saga))
                 .ThenAsync(c => SetOrderStatusAsync(c, OrderStatus.Expired, "Koltuklar zamanında tutulamadı."))
                 .Finalize(),
-            // Vazgeçme yalnızca koltuklar tutulduktan sonra kabul edilir (bkz. CancelOrderCommandHandler).
+            // Vazgeçme yalnızca koltuklar tutulduktan sonra kabul edilir.
             Ignore(CancellationRequested));
 
         During(PaymentPending,
@@ -119,7 +117,7 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
                     Amount = c.Saga.Amount,
                     CardLast4 = c.Message.CardLast4
                 })
-                // Zaman aşımı sürer: ödemenin cevabı süre dolmadan gelmezse sipariş düşer.
+                // Zaman aşımı sürer: ödeme cevabı süre dolmadan gelmezse sipariş düşer.
                 .TransitionTo(PaymentProcessing),
             When(CancellationRequested)
                 .Unschedule(Expiry)
@@ -135,22 +133,21 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
 
         During(PaymentProcessing,
             When(PaymentSucceeded)
-                // Para alındı; koltuklar süre dolsa da satılmaya çalışılır (bkz. Reservation ConfirmHoldCommandHandler).
+                // Para alındı: süre dolsa da koltuklar satılmaya çalışılır.
                 .Unschedule(Expiry)
                 .Send(ConfirmSeatsQueue, c => new ConfirmSeats { OrderId = c.Saga.CorrelationId })
                 .TransitionTo(SeatsConfirming),
             When(PaymentFailed)
-                // Kart reddedildi: sipariş açık kalır, müşteri süre dolana kadar yeniden dener.
+                // Kart reddedildi: sipariş açık kalır, süre dolana kadar yeniden denenebilir.
                 .ThenAsync(c => SetOrderStatusAsync(c, OrderStatus.AwaitingPayment, c.Message.Reason))
                 .TransitionTo(PaymentPending),
             When(Expiry.Received)
-                // Ödemenin cevabı gelmedi (sağlayıcı cevap vermedi, Payment kapalı). Para çekildiyse ya da sonradan
-                // çekilirse Payment iade eder.
+                // Para sonradan çekilse bile Payment iade eder.
                 .Send(RefundPaymentQueue, c => new RefundPayment { OrderId = c.Saga.CorrelationId })
                 .Send(ReleaseSeatsQueue, c => ReleaseSeatsFor(c.Saga))
                 .ThenAsync(c => SetOrderStatusAsync(c, OrderStatus.Expired, "Ödeme süresi doldu; çekilen bir tutar varsa iade edilecek."))
                 .Finalize(),
-            // Ödeme sürerken vazgeçilemez ve ikinci ödeme başlatılamaz (bkz. CancelOrderCommandHandler, PayOrderCommandHandler).
+            // Ödeme sürerken vazgeçilemez, ikinci ödeme başlatılamaz.
             Ignore(CancellationRequested),
             Ignore(PaymentRequested),
             Ignore(SeatsReserved));
@@ -160,12 +157,11 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
                 .SendAsync(IssueTicketsQueue, IssueTicketsForAsync)
                 .TransitionTo(TicketsIssuing),
             When(SeatConfirmationFailed)
-                // Koltuklar satılamadı (tutma bırakılmış, koltuk başka siparişe satılmış): para iade edilir.
                 .Send(RefundPaymentQueue, c => new RefundPayment { OrderId = c.Saga.CorrelationId })
                 .Send(ReleaseSeatsQueue, c => ReleaseSeatsFor(c.Saga))
                 .ThenAsync(c => SetOrderStatusAsync(c, OrderStatus.Cancelled, $"{c.Message.Reason} Ödemeniz iade edilecek."))
                 .Finalize(),
-            // Zaman aşımı iptal edildi ama iptalden hemen önce tetiklenmiş olabilir.
+            // Zaman aşımı iptalden hemen önce tetiklenmiş olabilir.
             Ignore(Expiry.Received),
             Ignore(CancellationRequested),
             Ignore(PaymentRequested),
@@ -176,7 +172,6 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
                 .ThenAsync(c => SetOrderStatusAsync(c, OrderStatus.Completed, null))
                 .Finalize(),
             When(TicketIssueFailed)
-                // Bilet çıkarılamadı (etkinlik bu arada iptal edildi…): para iade edilir, satılan koltuklar geri açılır.
                 .Send(RefundPaymentQueue, c => new RefundPayment { OrderId = c.Saga.CorrelationId })
                 .Send(ReleaseSeatsQueue, c => ReleaseSeatsFor(c.Saga))
                 .ThenAsync(c => SetOrderStatusAsync(c, OrderStatus.Cancelled, $"{c.Message.Reason} Ödemeniz iade edilecek."))
@@ -187,7 +182,7 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
             Ignore(PaymentSucceeded),
             Ignore(SeatsConfirmed));
 
-        // Kapanan saga silinir; sipariş (orders) geçmiş olarak kalır.
+        // Biten saga silinir; sipariş orders tablosunda kalır.
         SetCompletedWhenFinalized();
     }
 
@@ -219,7 +214,7 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
         }
     }
 
-    // Bilet ve PDF Catalog'a sormadan çıksın diye etkinlik bilgisi ve koltuklar siparişten kopyalanır.
+    // Bilet Catalog'a sormadan çıksın diye bilgiler siparişten kopyalanır.
     private static async Task<IssueTickets> IssueTicketsForAsync(BehaviorContext<OrderState, SeatsConfirmed> context)
     {
         var order = await GetOrderAsync(context, context.Saga.CorrelationId);
@@ -261,7 +256,7 @@ public sealed class OrderStateMachine : MassTransitStateMachine<OrderState>
         order.FailureReason = reason;
     }
 
-    // Sipariş, saga ile aynı DbContext'te güncellenir; ikisi birlikte kaydedilir.
+    // Saga ile aynı DbContext: ikisi birlikte kaydedilir.
     private static async Task<Domain.Entities.Order> GetOrderAsync(ConsumeContext context, Guid orderId)
         => await context.GetServiceOrCreateInstance<IOrderRepository>().GetForUpdateAsync(orderId, context.CancellationToken)
             ?? throw new InvalidOperationException($"'{orderId}' ID'li sipariş bulunamadı.");

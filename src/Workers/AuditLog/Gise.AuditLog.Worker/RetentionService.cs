@@ -2,8 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gise.AuditLog.Worker;
 
-// Saklama süresi dolan denetim kayıtlarını siler (kişisel veri: kullanıcı kimliği ve IP; KVKK süresiz saklamaya izin vermez).
-// Tablodaki tek silme budur. Ayarlar appsettings'teki Retention bölümünden.
+// KVKK süresiz saklamaya izin vermez (kimlik, IP); tablodaki tek silme budur.
 public sealed class RetentionService : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;

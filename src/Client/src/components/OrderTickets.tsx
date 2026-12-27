@@ -7,7 +7,7 @@ import type { TicketItem } from '../types'
 import { ErrorAlert } from './ErrorAlert'
 import { TicketList } from './TicketList'
 
-// Tamamlanan siparişin biletleri. Sipariş biletler çıktıktan sonra tamamlandığı için burada hazırdırlar.
+// Sipariş biletler çıktıktan sonra tamamlanır: burada hazırdırlar.
 export function OrderTickets({ orderId }: { orderId: string }) {
   const auth = useAuth()
   const token = auth.user?.access_token ?? ''

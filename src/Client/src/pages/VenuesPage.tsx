@@ -5,7 +5,6 @@ import { venuesApi } from '../api/venues'
 import { venueTypeInfo } from '../lib/venueTypes'
 import type { VenueSummary } from '../types'
 
-// Guard'ın arkasında: yalnızca admin.
 export function VenuesPage() {
   const [venues, setVenues] = useState<VenueSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)

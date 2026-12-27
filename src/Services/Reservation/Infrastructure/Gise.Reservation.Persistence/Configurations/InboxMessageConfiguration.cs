@@ -19,7 +19,6 @@ public sealed class InboxMessageConfiguration : IEntityTypeConfiguration<InboxMe
         builder.Property(m => m.TraceParent).HasMaxLength(64);
         builder.Property(m => m.Error).HasMaxLength(2000);
 
-        // Tekrar eden mesajın veritabanı güvencesi.
         builder.HasIndex(m => m.MessageId).IsUnique();
         builder.HasIndex(m => m.CreatedAt).HasFilter("processed_at IS NULL AND NOT is_dead_lettered");
     }

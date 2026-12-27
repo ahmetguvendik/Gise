@@ -5,7 +5,6 @@ using MediatR;
 
 namespace Gise.Payment.CommandWorker.Messaging;
 
-// Saga'nın telafi adımı: sipariş kapandı, çekilen para iade edilir.
 public sealed class RefundPaymentConsumer : IConsumer<RefundPayment>
 {
     private readonly IMediator _mediator;

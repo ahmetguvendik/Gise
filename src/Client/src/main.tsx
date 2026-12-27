@@ -24,7 +24,7 @@ import { VenueEditorPage } from './pages/VenueEditorPage'
 import { VenuesPage } from './pages/VenuesPage'
 import './index.css'
 
-// Keycloak'taki hesap işleminden dönülüyorsa sonucu, giriş dönüşü adresi temizlemeden önce al.
+// Giriş dönüşü adres çubuğunu temizlemeden önce alınmalı.
 captureAccountActionResult()
 
 createRoot(document.getElementById('root')!).render(
@@ -34,11 +34,9 @@ createRoot(document.getElementById('root')!).render(
         <SilentSignin>
           <Routes>
             <Route element={<Layout />}>
-              {/* Herkese açık; taslak detayını backend yalnızca sahibine ve admin'e verir. */}
               <Route index element={<EventsPage />} />
               <Route path="etkinlik/:id" element={<EventDetailPage />} />
 
-              {/* giriş yapmış her kullanıcı */}
               <Route
                 path="siparislerim"
                 element={
@@ -72,7 +70,6 @@ createRoot(document.getElementById('root')!).render(
                 }
               />
 
-              {/* kapı görevlisi + admin */}
               <Route
                 path="kapi"
                 element={
@@ -82,7 +79,6 @@ createRoot(document.getElementById('root')!).render(
                 }
               />
 
-              {/* organizatör + admin */}
               <Route
                 path="etkinliklerim"
                 element={
@@ -92,7 +88,6 @@ createRoot(document.getElementById('root')!).render(
                 }
               />
 
-              {/* yalnızca admin */}
               <Route
                 path="onay-bekleyenler"
                 element={
@@ -150,7 +145,7 @@ createRoot(document.getElementById('root')!).render(
                 }
               />
 
-              {/* Eşleşmeyen her adres. Layout'un içinde: üst bar kalsın ki kullanıcı tek tıkla çıkabilsin. */}
+              {/* Layout'un içinde: üst bar kalsın, kullanıcı tek tıkla çıkabilsin. */}
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>

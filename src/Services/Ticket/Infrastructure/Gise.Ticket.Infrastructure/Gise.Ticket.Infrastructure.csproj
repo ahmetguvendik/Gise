@@ -7,7 +7,7 @@
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
     <PackageReference Include="QRCoder" />
     <PackageReference Include="SkiaSharp" />
-    <!-- Docker (Linux) için Skia'nın yerel kütüphanesi; sistem paketlerine ihtiyaç duymaz. Yazı tipi dosyadan yüklenir. -->
+    <!-- Linux için; sistem paketi istemez. -->
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
   </ItemGroup>
 </Project>

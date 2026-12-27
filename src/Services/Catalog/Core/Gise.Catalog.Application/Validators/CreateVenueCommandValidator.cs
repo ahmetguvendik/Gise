@@ -7,7 +7,7 @@ public sealed class CreateVenueCommandValidator : AbstractValidator<CreateVenueC
 {
     public CreateVenueCommandValidator()
     {
-        // Bir alanın ilk hatasında o alanın diğer kuralları çalışmaz; null listede Must patlamaz.
+        // İlk hatada dur: null listede Must patlamasın.
         RuleLevelCascadeMode = CascadeMode.Stop;
 
         RuleFor(x => x.Name)
@@ -22,7 +22,7 @@ public sealed class CreateVenueCommandValidator : AbstractValidator<CreateVenueC
 
         RuleFor(x => x.Sections).ValidVenueLayout();
 
-        // Koleksiyonda Stop "ilk hatalı elemanda dur" demek; her bölümün hatası görünsün.
+        // Her bölümün hatası görünsün.
         RuleForEach(x => x.Sections).Cascade(CascadeMode.Continue).SetValidator(new VenueSectionInputValidator());
     }
 }

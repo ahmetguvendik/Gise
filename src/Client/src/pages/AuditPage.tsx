@@ -8,7 +8,6 @@ import { ErrorAlert } from '../components/ErrorAlert'
 import { Pagination } from '../components/Pagination'
 import type { AuditRecord, PagedResult } from '../types'
 
-// Bilinen olay türleri ve Türkçe adları; listede olmayan tür ham adıyla gösterilir.
 const ACTIONS: Record<string, string> = {
   Login: 'Giriş',
   Logout: 'Çıkış',
@@ -38,8 +37,6 @@ const actionLabel = (action: string) => ACTIONS[action] ?? action
 const dayStart = (value: string) => (value ? new Date(`${value}T00:00:00`).toISOString() : undefined)
 const dayEnd = (value: string) => (value ? new Date(`${value}T23:59:59.999`).toISOString() : undefined)
 
-// Guard'ın arkasında: yalnızca admin. Kayıtlar audit-api'den (Elasticsearch, 365 gün); yeniden eskiye, sayfada 20.
-// Süzgeçler birlikte uygulanır; bir kullanıcının kimliğine tıklamak o kullanıcının kayıtlarına daraltır.
 export function AuditPage() {
   const auth = useAuth()
   const token = auth.user?.access_token ?? ''
@@ -48,7 +45,7 @@ export function AuditPage() {
   const [actorId, setActorId] = useState('')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
-  // Listenin şu an gösterdiği süzgeç (formdaki değerler değişse de sayfa değişimi buna göre).
+  // Sayfa değişimi formdaki değil, listenin gösterdiği süzgece göre.
   const [shown, setShown] = useState<AuditFilter>({})
   const [result, setResult] = useState<PagedResult<AuditRecord> | null>(null)
   const [loading, setLoading] = useState(false)

@@ -9,8 +9,7 @@ public static class ServiceRegistration
 {
     public const string HttpClientName = "elasticsearch";
 
-    // Ayarlar appsettings'teki Elasticsearch bölümünden (BaseUrl, IndexPattern, Username, RequestTimeoutSeconds); parola
-    // ortamdan gelir. Hesap (audit_reader) yalnızca logs-gise.audit-* akışını okuyabilir (bkz. deploy/elasticsearch/setup.sh).
+    // audit_reader hesabı yalnızca logs-gise.audit-* akışını okuyabilir (deploy/elasticsearch/setup.sh).
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
         var elasticsearch = configuration.GetRequiredSection("Elasticsearch");

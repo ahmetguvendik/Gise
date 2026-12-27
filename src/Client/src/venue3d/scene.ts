@@ -11,7 +11,6 @@ const HELD = new THREE.Color('#f59e0b')
 const SOLD = new THREE.Color('#4b3f38')
 const SELECTED = new THREE.Color('#ffffff')
 const PIN = 0xff5a1f
-// Kamera zeminin altına inemez.
 /** Kamera en fazla mekânın yarıçapının bu kadar katı uzaklaşabilir. */
 const MAX_ZOOM_OUT = 7
 const ORBIT_MAX_POLAR = Math.PI * 0.495
@@ -19,17 +18,13 @@ const ORBIT_MAX_POLAR = Math.PI * 0.495
 export type ViewName = 'overview' | 'stage' | 'top'
 
 export interface SceneCallbacks {
-  /** Fare bir koltuğun üstünde: ekran konumuyla; koltuktan çıkınca null. */
   onHover(hover: { index: number; x: number; y: number } | null): void
   onSelect(index: number): void
-  /** Koltuktan bakış açıldı ya da kapandı. */
   onSeatView(active: boolean): void
 }
 
 export interface SceneOptions {
-  /** Koltuklar vurgulanır ve tıklanır; kapalıysa yalnızca gezilir (düzenleyicideki önizleme). */
   interactive: boolean
-  /** Kullanıcı dokunana kadar salon yavaşça döner. */
   autoRotate: boolean
 }
 
@@ -45,7 +40,7 @@ interface Tween {
   duration: number
 }
 
-/** Oturak, arkalık ve ayaktan oluşan tek bir koltuk; renk tonu köşe renklerinde, bölüm rengi örnek başına verilir. */
+/** Renk tonu köşe renklerinde, bölüm rengi örnek (instance) başına. */
 function seatGeometry() {
   const parts: THREE.BufferGeometry[] = []
   const add = (w: number, h: number, d: number, x: number, y: number, z: number, shade: number) => {
@@ -144,7 +139,7 @@ export class VenueScene {
     this.renderer.setAnimationLoop(this.frame)
   }
 
-  /** Salonu kurar; `tints` bölüm renkleri. Kamera ilk kurulumda ve mekân tipi değişince genel bakışa döner, düzenleme sırasında yerinde kalır. */
+  /** Kamera yalnızca ilk kurulumda ve tip değişince sıfırlanır; düzenlerken yerinde kalır. */
   setLayout(layout: VenueLayout, tints: THREE.Color[]) {
     const resetCamera = !this.layout || this.layout.type !== layout.type
     this.disposeWorld()
@@ -186,7 +181,6 @@ export class VenueScene {
       world.add(mesh)
     }
 
-    // Sahne önü ışığı: sahne platformu ve ilk sıralar sıcak bir tonla aydınlanır.
     const glow = new THREE.PointLight(0xff7a3d, 700, 90, 2)
     glow.position.set(0, layout.stage.height + 5, 6)
     world.add(glow)
@@ -208,7 +202,6 @@ export class VenueScene {
     this.updatePins()
   }
 
-  /** Bölüm etiketlerinin DOM düğümleri: her kare, bölümün üstündeki noktaya taşınır. */
   setLabels(elements: (HTMLElement | null)[]) {
     this.labels = elements
   }
@@ -234,12 +227,11 @@ export class VenueScene {
     if (!spot) return
     this.leaveSeatView()
     const center = new THREE.Vector3(...spot.center)
-    // Bölüme sahne tarafından, yukarıdan bakılır; koltukların yüzü ve sıra numaraları görünür.
+    // Sahne tarafından bakılır: koltukların yüzü ve sıra numaraları görünür.
     const towardStage = new THREE.Vector3(-center.x, 0, -center.z).normalize()
     this.flyTo({ position: center.clone().addScaledVector(towardStage, spot.radius * 1.5).add(new THREE.Vector3(0, spot.radius * 1.15, 0)), target: center })
   }
 
-  /** Kamerayı koltuğa oturtur: oradan sahne nasıl görünüyor. */
   focusSeat(id: string) {
     const index = this.seatIndex.get(id)
     const layout = this.layout
@@ -269,13 +261,11 @@ export class VenueScene {
     element.remove()
   }
 
-  // --- Kamera ------------------------------------------------------------------------------------------------------------
-
   private overviewPose(): Pose {
     const layout = this.layout!
     const { center, radius } = layout.bounds
     const arena = layout.type === 'Arena'
-    // Çerçeve darsa (düzenleyici önizlemesi, telefon) yatay görüş alanı daralır; yanlar kesilmesin diye aynı oranda uzaklaşılır.
+    // Dar çerçevede yanlar kesilmesin diye aynı oranda uzaklaşılır.
     const narrow = Math.max(1, 1.33 / this.camera.aspect)
     const distance = radius * (arena ? 1.7 : 2) * narrow
     const target = new THREE.Vector3(...center)
@@ -306,8 +296,7 @@ export class VenueScene {
     this.callbacks.onSeatView(true)
   }
 
-  // Koltukta kamera yerinde döner: hedef gözün hemen önündedir. Sınırlar uçuş bitince konur; uçuş sürerken kamerayı
-  // hedefe yapıştırıp yolunu bozarlardı.
+  // Sınırlar uçuş bitince konur: uçuşta kamerayı hedefe yapıştırıp yolu bozuyorlardı.
   private lockSeatView() {
     this.controls.enableZoom = false
     this.controls.enablePan = false
@@ -333,8 +322,6 @@ export class VenueScene {
     this.callbacks.onSeatView(false)
   }
 
-  // --- Koltuklar ---------------------------------------------------------------------------------------------------------
-
   private applyColors() {
     const mesh = this.seatMesh
     if (!mesh || !this.layout) return
@@ -351,7 +338,6 @@ export class VenueScene {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
   }
 
-  /** Seçili koltuğun üstünde süzülen turuncu ok: kalabalık salonda koltuğunuzu uzaktan bulursunuz. */
   private updatePins() {
     for (const child of [...this.pins.children]) {
       this.pins.remove(child)
@@ -385,7 +371,7 @@ export class VenueScene {
     this.press = { x: event.clientX, y: event.clientY, time: performance.now() }
   }
 
-  // Sürükleme kamerayı döndürür; yalnızca kısa ve kıpırdamayan basış tıklamadır.
+  // Yalnızca kısa ve kıpırdamayan basış tıklamadır; sürükleme döndürür.
   private readonly onPointerUp = (event: PointerEvent) => {
     if (!this.interactive || event.button !== 0) return
     const moved = Math.hypot(event.clientX - this.press.x, event.clientY - this.press.y)
@@ -414,8 +400,6 @@ export class VenueScene {
     this.callbacks.onHover(index >= 0 ? { index, x, y } : null)
   }
 
-  // --- Döngü -------------------------------------------------------------------------------------------------------------
-
   private resize() {
     const { clientWidth: width, clientHeight: height } = this.container
     if (width === 0 || height === 0) return
@@ -427,7 +411,7 @@ export class VenueScene {
   private readonly frame = (now: number) => {
     if (!this.visible) return
     if (this.tween) {
-      // Uçuşta kamera doğrudan yerleştirilir; OrbitControls'ün mesafe sınırları yolu bozmasın diye update çağrılmaz.
+      // Uçuşta update çağrılmaz: OrbitControls'ün mesafe sınırları yolu bozar.
       const progress = Math.min(1, (now - this.tween.start) / this.tween.duration)
       const eased = easeInOut(progress)
       this.camera.position.lerpVectors(this.tween.from.position, this.tween.to.position, eased)
@@ -459,7 +443,7 @@ export class VenueScene {
     const layout = this.layout
     if (!layout) return
     const { clientWidth: width, clientHeight: height } = this.container
-    // Önce ekrana yansıtılır; sonra kameraya yakın etiketten başlayarak yer verilir, öncekinin üstüne binenler gizlenir.
+    // Kameraya yakın etiket önceliklidir; üstüne binenler gizlenir.
     const candidates: { index: number; x: number; y: number; depth: number }[] = []
     this.labels.forEach((element, index) => {
       const spot = layout.spots[index]
@@ -473,7 +457,7 @@ export class VenueScene {
     const taken: { left: number; right: number; top: number; bottom: number }[] = []
     for (const { index, x, y } of candidates) {
       const element = this.labels[index]!
-      // Etiket x ortada, y altta hizalı; ölçü bir kez okunur (her kare yerleşim zorlamasın diye önbellekten).
+      // Ölçü önbellekten: her karede layout zorlanmasın.
       const halfWidth = (this.labelWidths.get(element) ?? (element.offsetWidth || 90)) / 2
       this.labelWidths.set(element, halfWidth * 2)
       const box = { left: x - halfWidth - 4, right: x + halfWidth + 4, top: y - 30, bottom: y + 2 }

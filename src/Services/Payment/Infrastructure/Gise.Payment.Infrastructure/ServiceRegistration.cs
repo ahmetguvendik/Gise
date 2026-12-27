@@ -8,7 +8,7 @@ public static class ServiceRegistration
 {
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services)
     {
-        // 0009 kartının "ilk deneme" bilgisini tuttuğu için uygulama boyunca tek.
+        // 0009 kartının ilk denemesini hatırladığı için tek örnek.
         services.AddSingleton<IPaymentProvider, TestPaymentProvider>();
 
         return services;

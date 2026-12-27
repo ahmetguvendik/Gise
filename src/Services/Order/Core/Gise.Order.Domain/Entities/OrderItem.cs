@@ -2,7 +2,7 @@ using Gise.Order.Domain.Common;
 
 namespace Gise.Order.Domain.Entities;
 
-// Koltuk ve fiyat, tutma anındaki hâliyle kopyalanır; Catalog'da fiyat sonradan değişse de sipariş etkilenmez.
+// Tutma anındaki fiyat: sonradan değişse de sipariş etkilenmez.
 public class OrderItem : BaseEntity
 {
     public Guid OrderId { get; set; }

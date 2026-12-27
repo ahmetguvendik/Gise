@@ -6,7 +6,6 @@ using MediatR;
 
 namespace Gise.Reservation.CommandWorker.Messaging;
 
-// Satın alma saga'sının ilk adımı: siparişin koltuklarını tutar, sonucu Order'a bildirir.
 public sealed class ReserveSeatsConsumer : IConsumer<ReserveSeats>
 {
     private readonly IMediator _mediator;
@@ -46,8 +45,7 @@ public sealed class ReserveSeatsConsumer : IConsumer<ReserveSeats>
         }
         catch (AppException ex)
         {
-            // İş kuralı (koltuk dolu, etkinlik satışta değil…): yeniden denemenin anlamı yok, sipariş iptal olur.
-            // Diğer hatalar (Redis, veritabanı) yeniden denenir.
+            // İş kuralı hatası yeniden denenmez: sipariş iptal olur.
             await context.Publish(new SeatReservationFailed
             {
                 OrderId = message.OrderId,

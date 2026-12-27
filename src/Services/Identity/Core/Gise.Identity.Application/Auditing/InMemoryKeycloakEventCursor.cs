@@ -2,9 +2,7 @@ using Gise.Identity.Application.Interfaces;
 
 namespace Gise.Identity.Application.Auditing;
 
-// Telgraf'taki gibi bellekte: tek worker varsayar ve yeniden başlatmada sıfırlanır (ilk tur imleci o ana kurar). Worker
-// kapalıyken olan olaylar denetim loguna girmez, Keycloak'ta durur. Worker çoğaltılırsa ya da boşluk kabul edilemezse
-// Redis'e taşınmalı.
+// Bellekte: tek worker varsayar; yeniden başlayınca aradaki olaylar denetime girmez.
 public sealed class InMemoryKeycloakEventCursor : IKeycloakEventCursor
 {
     private KeycloakEventPosition? _position;

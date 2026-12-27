@@ -10,7 +10,6 @@ using Serilog.Extensions.Logging;
 
 namespace Gise.Identity.UnitTests.Users;
 
-// Rol verme/alma denetim satırı: kim (istekten gelir), ne, kime, hangi rol, sonuç.
 public sealed class RoleAuditTests
 {
     private sealed class CollectingSink : ILogEventSink

@@ -16,22 +16,19 @@ export interface VenueScene3DHandle {
 interface Props {
   type: VenueType
   sections: SceneSectionInput[]
-  /** Bölüm renkleri (CSS rengi), `sections` ile aynı sırada. */
+  /** `sections` ile aynı sırada. */
   colors: string[]
-  /** Koltuk durumları (id'ye göre); verilmezse hepsi boş. */
   states?: ReadonlyMap<string, SeatState> | null
   selected?: readonly string[]
-  /** Yalnızca açılışta okunur: koltuklar vurgulanır ve tıklanır. */
+  /** Yalnızca açılışta okunur. */
   interactive?: boolean
-  /** Yalnızca açılışta okunur: kullanıcı dokunana kadar salon döner. */
+  /** Yalnızca açılışta okunur. */
   autoRotate?: boolean
-  /** Her bölümün üstünde yüzen etiket, `sections` ile aynı sırada. */
+  /** `sections` ile aynı sırada. */
   labels?: ReactNode[]
-  /** Fare bir koltuğun üstündeyken gösterilen bilgi. */
   hoverInfo?: (seat: PlacedSeat) => ReactNode
   onSeatClick?: (seatId: string) => void
   onSeatView?: (active: boolean) => void
-  /** WebGL açılamadı: üst bileşen yedek bir görünüm gösterebilir. */
   onUnsupported?: () => void
   ref?: Ref<VenueScene3DHandle>
   className?: string
@@ -40,8 +37,7 @@ interface Props {
 
 const NO_SEATS: readonly string[] = []
 
-// Salonu three.js ile çizer. Sahne bir kez kurulur; yerleşim, koltuk durumları ve seçim değişince yalnızca ilgili kısım
-// güncellenir. WebGL açılamazsa kısa bir uyarı gösterir ve onUnsupported ile üst bileşene haber verir.
+// Sahne bir kez kurulur; sonraki değişiklikler yalnızca ilgili kısmı günceller.
 export function VenueScene3D({
   type,
   sections,
@@ -63,13 +59,12 @@ export function VenueScene3D({
   const sceneRef = useRef<VenueScene | null>(null)
   const labelElements = useRef<(HTMLElement | null)[]>([])
   const [failed, setFailed] = useState(false)
-  // Konum sahnenin kendi köşesine göre; fare kenara yaklaşınca ipucu imlecin öbür tarafına geçer.
   const [hover, setHover] = useState<{ index: number; x: number; y: number; flipX: boolean; flipY: boolean } | null>(null)
 
   const tints = useMemo(() => colors.map((color) => new THREE.Color(color)), [colors])
   const layout = useMemo(() => layoutVenue(type, sections, tints.map((color) => [color.r, color.g, color.b])), [type, sections, tints])
 
-  // Sahne bir kez kurulur; geri çağrılar her seferinde en güncel hâllerini görsün.
+  // Sahne bir kez kurulur: geri çağrıların güncel hâli ref'te tutulur.
   const layoutRef = useRef(layout)
   const handlers = useRef({ onSeatClick, onSeatView, onUnsupported })
   useEffect(() => {

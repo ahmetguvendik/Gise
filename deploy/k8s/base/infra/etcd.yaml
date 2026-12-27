@@ -1,4 +1,3 @@
-# APISIX'in route ve ayar deposu. Dışarıya açık değil.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:

@@ -14,7 +14,6 @@ public sealed class CreateUploadUrlCommandHandler : IRequestHandler<CreateUpload
         _storageService = storageService;
     }
 
-    // Tür ve boyut CreateUploadUrlCommandValidator'da doğrulandı.
     public Task<CreateUploadUrlResponse> Handle(CreateUploadUrlCommand request, CancellationToken cancellationToken)
     {
         var upload = _storageService.CreateUploadUrl(request.ContentType);

@@ -5,7 +5,6 @@ import { systemApi } from '../api/system'
 import { ErrorAlert } from '../components/ErrorAlert'
 import type { HealthStatus, SystemHealth, SystemHealthItem } from '../types'
 
-// Panel servisleri 30 sn'de bir yoklar; sayfa ondan sık sormaz ama kullanıcı bekletilmesin diye 15 sn'de bir yenilenir.
 const REFRESH_MS = 15_000
 
 const STATUS_LABELS: Record<HealthStatus, string> = {
@@ -38,7 +37,6 @@ function StatusBadge({ status }: { status: HealthStatus }) {
 function Item({ item }: { item: SystemHealthItem }) {
   const failing = item.checks.filter((check) => check.status !== 'Healthy')
   return (
-    // Sorunlu kalem açık gelir: nedeni göstermek için tıklamak gerekmesin.
     <details className="health-item" open={failing.length > 0}>
       <summary className="health-item__head">
         <span className={`health-dot health-dot--${item.status.toLowerCase()}`} aria-hidden="true" />
@@ -61,13 +59,12 @@ function Item({ item }: { item: SystemHealthItem }) {
   )
 }
 
-// Guard'ın arkasında: yalnızca admin. healthcheck-api'nin son yoklama sonuçları; sorunlu kalemler açık gelir.
 export function SystemHealthPage() {
   const auth = useAuth()
   const token = auth.user?.access_token ?? ''
   const [health, setHealth] = useState<SystemHealth | null>(null)
   const [error, setError] = useState<ApiError | null>(null)
-  // Her yenileme isteği (düğme ya da zamanlayıcı) sürümü artırır; son yüklenen sürüm geride kalıyorsa yenileniyor demektir.
+  // Son yüklenen sürüm geride kalıyorsa sayfa yenileniyor demektir.
   const [version, setVersion] = useState(0)
   const [loadedVersion, setLoadedVersion] = useState(-1)
 
@@ -91,7 +88,7 @@ export function SystemHealthPage() {
     }
   }, [token, version])
 
-  // Zamanlayıcı yenilemeyi de, "x sn önce" metinlerinin tazelenmesini de sağlar (sürüm değişince sayfa yeniden çizilir).
+  // Zamanlayıcı "x sn önce" metinlerini de tazeler.
   useEffect(() => {
     const timer = setInterval(() => setVersion((current) => current + 1), REFRESH_MS)
     return () => clearInterval(timer)

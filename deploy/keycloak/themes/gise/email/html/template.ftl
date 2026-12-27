@@ -1,5 +1,4 @@
-<#-- Bütün HTML maillerin çerçevesi. E-posta istemcileri harici CSS ve SVG'yi çoğunlukla göstermez: stiller satır içinde,
-     logo metin. Bağlantılar içerik metninden gelir (messages_tr.properties); düğme görünümü <style>'daki .content a ile. -->
+<#-- E-posta istemcileri harici CSS ve SVG göstermez: stiller satır içinde, logo metin. -->
 <#macro emailLayout>
 <html lang="${locale.language}" dir="${(ltr)?then('ltr','rtl')}">
 <head>

@@ -3,7 +3,6 @@ using Gise.Identity.Application.Users;
 
 namespace Gise.Identity.UnitTests.Users;
 
-// Keycloak'taki kullanıcılar ve doğrudan verilmiş realm rolleri.
 public sealed class FakeUserAdmin : IKeycloakUserAdmin
 {
     public List<KeycloakUser> Users { get; } = [];

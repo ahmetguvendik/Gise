@@ -1,6 +1,4 @@
-// Bölüm renkleri: 3D salonda koltuklar ve etiketler bu renkle boyanır. Yeşilden pembeye uzanan bir yay üzerinde eşit aralıkla
-// dağıtılır; turuncu-kehribar bölge sepette (kehribar), koyu kahve dolu, beyaz seçili koltuğa ayrılmıştır. Komşu renklerin
-// parlaklığı değişir, böylece çok kademede de ayırt edilirler.
+// Turuncu-kehribar, koyu kahve ve beyaz sepette, dolu ve seçili koltuğun: bölümlere verilmez.
 function arc(count: number) {
   return Array.from({ length: count }, (_, i) => {
     const hue = count === 1 ? 200 : 110 + (230 * i) / (count - 1)
@@ -9,10 +7,9 @@ function arc(count: number) {
   })
 }
 
-/** Düzenleyicide bölümler sırayla boyanır. */
 export const sectionColors = (count: number) => arc(count)
 
-/** Etkinlikte renk fiyat kademesini gösterir: en ucuz kademe yeşil uçta, en pahalı pembe uçta; aynı fiyatlı bölümler aynı renkte. */
+/** Renk fiyat kademesidir: aynı fiyatlı bölümler aynı renkte. */
 export function priceColors(prices: number[]) {
   const tiers = [...new Set(prices)].sort((a, b) => a - b)
   const colors = arc(tiers.length)

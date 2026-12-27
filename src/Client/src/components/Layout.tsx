@@ -6,10 +6,8 @@ import { canCheckIn, canManageEvents, isAdmin } from '../auth/roles'
 import { Logo, TicketMark } from './Logo'
 import { Menu } from './Menu'
 
-// Giriş ve kayıttan sonra kullanıcı bulunduğu sayfaya döner.
 const here = () => window.location.origin + window.location.pathname
 
-// "Yönetim" menüsündeki sayfalar; bunlardan birindeyken menü düğmesi seçili görünür.
 const MANAGEMENT_PATHS = ['/kapi', '/etkinliklerim', '/onay-bekleyenler', '/mekan', '/kullanicilar', '/denetim-kayitlari', '/sistem-durumu']
 
 export function Layout() {
@@ -18,7 +16,7 @@ export function Layout() {
   const { pathname } = useLocation()
   const headerRef = useRef<HTMLElement>(null)
 
-  // Üst çubuğun yüksekliği (dar ekranda satırlara bölünebilir) CSS'e bildirilir: etkinlik sayfasındaki sahne kalan yüksekliği doldurur.
+  // Yüksekliği CSS'e bildirilir: etkinlik sayfasındaki sahne kalan yeri doldurur.
   useEffect(() => {
     const header = headerRef.current
     if (!header) return
@@ -29,14 +27,13 @@ export function Layout() {
     return () => observer.disconnect()
   }, [])
 
-  // Sayfa değişince en üstten başla; BrowserRouter kaydırma konumunu kendisi sıfırlamıyor.
+  // BrowserRouter kaydırma konumunu kendisi sıfırlamıyor.
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
   const navClass = ({ isActive }: { isActive: boolean }) => (isActive ? 'nav__link is-active' : 'nav__link')
   const itemClass = ({ isActive }: { isActive: boolean }) => (isActive ? 'menu__item is-active' : 'menu__item')
 
-  // Rolüne göre yönetim sayfaları; hiçbiri yoksa menü görünmez.
   const gate = canCheckIn(auth.user)
   const organizer = canManageEvents(auth.user)
   const admin = isAdmin(auth.user)

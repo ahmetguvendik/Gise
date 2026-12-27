@@ -16,13 +16,12 @@ public sealed class DisableUserCommandHandler : IRequestHandler<DisableUserComma
 
     public async Task Handle(DisableUserCommand request, CancellationToken cancellationToken)
     {
-        // İşlemi yapan hep admin: kendini devre dışı bırakırsa dışarıda kalır, sistem adminsiz kalabilir.
+        // Kendini kapatan admin sistemi adminsiz bırakabilir.
         if (request.UserId == request.RequestedBy)
             throw BusinessException.CannotDisableSelf();
 
         await _keycloak.SetEnabledAsync(request.UserId, enabled: false, cancellationToken);
 
-        // Açık oturumlar da kapanır: kullanıcı elindeki oturumla devam etmesin.
         await _keycloak.LogOutAsync(request.UserId, cancellationToken);
     }
 }

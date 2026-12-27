@@ -3,10 +3,7 @@ using Confluent.Kafka;
 
 namespace Gise.AuditLog.Worker;
 
-// Kafka'daki ECS satırını (Elastic.CommonSchema.Serilog) AuditRecord'a çevirir. Biçimlendirici alanları iki yere koyuyor:
-// bilinen ECS alanları iç içe (event.action → "event": {"action"}), diğerleri düz anahtarla "labels" (metinler) ya da
-// "metadata" (sayılar, diziler) altında ("actor.id", "target.user.id", "actor.roles"). Mapper ikisine de bakar.
-// Hiçbir mesaj atılmaz: bozuk JSON bile Payload'a ham metin olarak yazılır (denetim satırı kaybolmasın, tüketiciyi de tıkamasın).
+// Hiçbir mesaj atılmaz: bozuk JSON da Payload'a ham yazılır, tüketici tıkanmaz.
 public static class AuditRecordMapper
 {
     public static AuditRecord Map(string topic, int partition, long offset, DateTime kafkaTimestampUtc, string? value)
@@ -62,7 +59,6 @@ public static class AuditRecordMapper
         return record;
     }
 
-    // target.* alanları, ör. {"target.event.id": "...", "target.seat.ids": ["..."]}.
     private static string Targets(JsonElement root)
     {
         var targets = new SortedDictionary<string, JsonElement>(StringComparer.Ordinal);
@@ -81,9 +77,7 @@ public static class AuditRecordMapper
         return JsonSerializer.Serialize(targets);
     }
 
-    // "http.response.status_code": biçimlendirici iç içe nesne ile noktalı anahtarı karıştırıyor: "event": {"action"} ama
-    // "http": {"response.status_code": 422} ve kökte "trace.id". Her seviyede anahtar, kalan parçaların noktayla
-    // birleşimi olabilir. Bulunamazsa labels ve metadata altındaki düz anahtara bakılır ("actor.id", "actor.roles").
+    // Biçimlendirici iç içe nesne ile noktalı anahtarı karıştırıyor; labels ve metadata'ya da bakılır.
     private static JsonElement? Find(JsonElement root, string name)
     {
         if (Walk(root, name.Split('.'), 0) is { } found)

@@ -34,16 +34,13 @@ public sealed class PayOrderCommandHandler : IRequestHandler<PayOrderCommand, Pa
         var order = await _orderRepository.GetByIdAsync(request.OrderId, cancellationToken)
             ?? throw NotFoundException.Order(request.OrderId);
 
-        // Siparişi yalnızca sahibi öder.
         if (order.CustomerId != request.CustomerId)
             throw ForbiddenException.NotOrderOwner(order.Id);
 
-        // Koltuklar tutulmuş, başka bir ödeme sürmüyor ve süre dolmamış olmalı. Kart reddedildiyse sipariş yeniden
-        // "ödeme bekleniyor"a döner; müşteri süre dolana kadar yeniden dener.
         if (order.Status != OrderStatus.AwaitingPayment || order.ExpiresAt <= _timeProvider.GetUtcNow().UtcDateTime)
             throw BusinessException.OrderNotPayable(order.Id);
 
-        // Durumu saga değiştirir (ödemeyi başlatır). Bus outbox: mesaj SaveChanges'te yazılır, order-saga-worker gönderir.
+        // Durumu saga değiştirir; mesajı outbox'tan order-saga-worker gönderir.
         var paymentId = Guid.CreateVersion7();
         await _publishEndpoint.Publish(new OrderPaymentRequested
         {

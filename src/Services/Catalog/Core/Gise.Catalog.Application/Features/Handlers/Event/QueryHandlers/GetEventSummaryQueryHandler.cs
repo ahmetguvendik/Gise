@@ -23,14 +23,13 @@ public sealed class GetEventSummaryQueryHandler : IRequestHandler<GetEventSummar
         var entity = await _eventRepository.GetByIdAsync(request.EventId, cancellationToken)
             ?? throw NotFoundException.Event(request.EventId);
 
-        // Yalnızca satıştaki etkinliğe sipariş açılır.
         if (entity.Status == EventStatus.Cancelled)
             throw BusinessException.EventCancelled(entity.Id);
 
         if (entity.Status != EventStatus.Published)
             throw BusinessException.EventNotPublished(entity.Id);
 
-        // "Başladı mı" burada değil: yanıt önbellekten gelse de saate her çağrıda bakılsın diye CatalogGrpcService denetler.
+        // "Başladı mı" gRPC ucunda bakılır: bu yanıt önbelleğe girer.
         var venue = await _venueRepository.GetByIdAsync(entity.VenueId, cancellationToken)
             ?? throw NotFoundException.Venue(entity.VenueId);
 

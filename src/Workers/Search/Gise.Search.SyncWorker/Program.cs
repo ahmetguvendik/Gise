@@ -9,29 +9,24 @@ using Gise.Search.SyncWorker;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Loglar Kafka üzerinden Elasticsearch'e, izler Elastic APM'e (bkz. tasarım 8).
 builder.UseAppLogging("search-sync-worker");
 builder.UseAppApm("search-sync-worker");
 
-// Catalog'un gRPC ucu: yalnızca Docker ağının içinden, 8081 (HTTP/2, TLS'siz).
 var catalogGrpcUrl = builder.Configuration.GetRequiredSection("Catalog")["GrpcUrl"]
     ?? throw new InvalidOperationException("Catalog:GrpcUrl ayarı eksik.");
-// Her çağrıya worker'ın kendi Keycloak servis token'ı eklenir (gise-svc-search, bkz. tasarım 6).
 builder.Services.AddGrpcClient<CatalogGrpc.CatalogGrpcClient>(options => options.Address = new Uri(catalogGrpcUrl))
     .AddServiceToken(builder.Configuration);
 
-// Reservation'ın gRPC ucu: koltuk durumu, aynı biçimde.
 var reservationGrpcUrl = builder.Configuration.GetRequiredSection("Reservation")["GrpcUrl"]
     ?? throw new InvalidOperationException("Reservation:GrpcUrl ayarı eksik.");
 builder.Services.AddGrpcClient<ReservationGrpc.ReservationGrpcClient>(options => options.Address = new Uri(reservationGrpcUrl))
     .AddServiceToken(builder.Configuration);
 
-// Arama dizini (Elasticsearch).
 builder.Services.AddInfrastructureServices(builder.Configuration);
 
 builder.Services.AddHostedService<Worker>();
 
-// Eşik yenileme aralığının 2 katı: tek bir yavaş tur yanlış alarm üretmesin.
+// Yenileme aralığının 2 katı: tek yavaş tur yanlış alarm üretmesin.
 var intervalSeconds = builder.Configuration.GetRequiredSection("Sync").GetValue<int>("IntervalSeconds");
 
 builder.Services.AddHealthChecks()

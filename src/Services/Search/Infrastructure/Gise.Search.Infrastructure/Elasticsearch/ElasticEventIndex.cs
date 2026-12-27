@@ -11,16 +11,13 @@ using Gise.Search.Domain.Documents;
 
 namespace Gise.Search.Infrastructure.Elasticsearch;
 
-// Her yenilemede yeni bir dizin kurulur ("events-<zaman>"); okuyanlar "events" takma adını kullanır, takma ad yenileme
-// bitince yeni dizine geçer. Eşleme değişikliği de böylece bir sonraki yenilemede kendiliğinden gelir. Eşleme ve Türkçe
-// çözümleyiciler events-index.json'da.
+// Her yenilemede yeni dizin, sonra takma ad geçer: eşleme değişikliği de kendiliğinden gelir.
 public sealed class ElasticEventIndex : IEventIndex
 {
     private const string Alias = "events";
     private const string IndexPrefix = "events-";
     private const int BulkSize = 500;
 
-    // Başlık en güçlü eşleşme, sonra mekân, sonra şehir.
     private static readonly string[] TextFields = ["title^3", "venueName^2", "city"];
     private static readonly string[] PrefixFields = ["title.suggest^3", "venueName.suggest^2", "city.suggest"];
 
@@ -57,14 +54,14 @@ public sealed class ElasticEventIndex : IEventIndex
             await BulkIndexAsync(indexName, batch, cancellationToken);
             count += batch.Count;
 
-            // Takma ad taşınınca kayıtlar hemen aranabilsin; Elasticsearch kendiliğinden saniyede bir yeniler.
+            // Takma ad taşınmadan refresh: kayıtlar hemen aranabilsin.
             EnsureValid(await _client.Indices.RefreshAsync(indexName, cancellationToken), "yenilenemedi");
             await SwitchAliasAsync(indexName, cancellationToken);
             return count;
         }
         catch
         {
-            // Yarım dizin kalmasın; silinemezse bir sonraki başarılı yenileme siler.
+            // Silinemezse bir sonraki başarılı yenileme siler.
             await _client.Indices.DeleteAsync(indexName, CancellationToken.None);
             throw;
         }
@@ -98,8 +95,7 @@ public sealed class ElasticEventIndex : IEventIndex
             throw new InvalidOperationException($"Arama dizinine toplu yazmada hata: {response.ItemsWithErrors.First().Error?.Reason}");
     }
 
-    // Takma ad tek istekte yeni dizine geçer: arama hiçbir an boş ya da iki dizinden birden okumaz. Sonra eski dizinler
-    // (yarıda kalmış yenilemelerinki dahil) silinir.
+    // Tek istekte geçiş: arama boş ya da iki dizinden birden okumaz.
     private async Task SwitchAliasAsync(string indexName, CancellationToken cancellationToken)
     {
         // Her dizin ve üzerindeki takma adlar: {"events-...": {"aliases": {"events": {}}}, ...}
@@ -131,7 +127,7 @@ public sealed class ElasticEventIndex : IEventIndex
         if (criteria.Text is not null)
             must.Add(TextQuery(criteria.Text));
 
-        // Şehir filtresi sonuçlara uygulanır, şehir sayımına uygulanmaz: kullanıcı diğer şehirleri de görür.
+        // Şehir filtresi sayıma uygulanmaz: kullanıcı diğer şehirleri de görür.
         Query? cityFilter = null;
         if (criteria.City is not null)
             cityFilter = new TermQuery { Field = "city.keyword", Value = criteria.City };
@@ -148,7 +144,6 @@ public sealed class ElasticEventIndex : IEventIndex
             {
                 ["cities"] = new TermsAggregation { Field = "city.keyword", Size = 50 }
             },
-            // Arama varsa en ilgili önce, yoksa en yakın tarih önce.
             Sort = criteria.Text is null
                 ? [ByDate]
                 : [new SortOptions { Score = new ScoreSort { Order = SortOrder.Desc } }, ByDate],
@@ -171,7 +166,6 @@ public sealed class ElasticEventIndex : IEventIndex
     {
         var dateFilter = DateFilter(from, null);
 
-        // Üç küçük sorgu aynı anda: başlığı eşleşen etkinlikler, adı eşleşen mekânlar, adı eşleşen şehirler.
         var events = _client.SearchAsync<EventDocument>(new SearchRequest<EventDocument>(Alias)
         {
             Query = PrefixQuery("title.suggest", text, dateFilter),
@@ -201,7 +195,7 @@ public sealed class ElasticEventIndex : IEventIndex
             Names(cities.Result));
     }
 
-    // İki yol birlikte: kelimenin tamamı (Türkçe kök, küçük yazım hatası toleransı) ya da yazılmakta olan kelimenin başı.
+    // Tam kelime (kök ve yazım hatası toleransı) ya da yazılmakta olan kelimenin başı.
     private static Query TextQuery(string text) => new BoolQuery
     {
         Should =

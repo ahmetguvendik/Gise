@@ -6,11 +6,7 @@ using StackExchange.Redis;
 
 namespace Gise.Catalog.Infrastructure.Caching;
 
-// Telgraf'taki RedisCacheService'in bu serviste kullanılan kısmı (oku, yaz, sil). Redis'e ulaşılamazsa devre kesici açılır ve
-// Redis:CircuitOpenSeconds (varsayılan 10) boyunca önbellek atlanır: istekler Redis'i beklemeden veritabanından döner.
-// Telgraf'tan iki fark: (1) RedisTimeoutException, RedisException'dan değil TimeoutException'dan türer; takılan bir Redis
-// isteği 500'e düşürmesin diye zaman aşımı da devreyi açar. (2) Devre durumu statik değil örneğe ait (servis tek örnek);
-// testlerdeki ulaşılamayan Redis başka testleri etkilemesin.
+// Redis yoksa devre açılır, istekler veritabanından döner (RedisTimeoutException, TimeoutException'dan türer).
 public sealed class RedisCacheService : ICacheService
 {
     private static readonly JsonSerializerOptions SerializerOptions = new(JsonSerializerDefaults.Web);
@@ -46,12 +42,11 @@ public sealed class RedisCacheService : ICacheService
             if (value.IsNullOrEmpty)
                 return null;
 
-            // RedisValue hem string'e hem ReadOnlySpan<byte>'a örtük dönüştüğü için aşırı yükleme belirsiz kalıyor; tür açık.
+            // RedisValue iki türe de dönüşüyor; tür açık yazılır.
             return JsonSerializer.Deserialize<T>((string)value!, SerializerOptions);
         }
         catch (Exception ex) when (ex is RedisException or TimeoutException or JsonException)
         {
-            // Bozuk kayıt ya da erişilemeyen Redis → veritabanına düşülür.
             if (ex is JsonException) _logger.LogWarning(ex, "Önbellekteki kayıt çözümlenemedi: {Key}", key);
             else OpenCircuit(ex, "okuma", key);
             return null;
@@ -74,8 +69,7 @@ public sealed class RedisCacheService : ICacheService
         }
     }
 
-    // Silme devre kesiciye bakmaz: silinemeyen anahtar bayat veri demek, o yüzden Redis dönmüşse hemen denenir. Bağlantı yokken
-    // komut kuyruğa alınmadan düşer (FailFast), yani denemek pahalı değil. Başarısızlık günlüğe yazılır; eski kayıt en geç TTL'de biter.
+    // Silme devre kesiciye bakmaz: silinemeyen anahtar bayat veri demek.
     public Task RemoveAsync(string key, CancellationToken cancellationToken = default) => RemoveAsync([key], cancellationToken);
 
     public async Task RemoveAsync(IReadOnlyCollection<string> keys, CancellationToken cancellationToken = default)

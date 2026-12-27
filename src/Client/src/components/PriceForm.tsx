@@ -9,16 +9,14 @@ import { ErrorAlert } from './ErrorAlert'
 
 interface Props {
   eventId: string
-  /** Yönetici yetkisiyle yapılan değişiklik: 2FA kodu sorulur. */
   needsTwoFactor: boolean
   sections: VenueSection[]
   prices: EventPrice[]
-  /** Yayındaki etkinlikte ana sayfanın gecikmeyle güncelleneceği yazılır. */
   published?: boolean
   onSaved: () => void
 }
 
-// API alan hatalarını "prices[1].price" diye döner; kullanıcıya hangi bölüm olduğu söylenir.
+// API "prices[1].price" diye döner; kullanıcıya bölüm adı söylenir.
 function withSectionNames(error: ApiError, submitted: VenueSection[]) {
   const fieldErrors = Object.fromEntries(
     Object.entries(error.fieldErrors).map(([key, messages]) => {
@@ -29,7 +27,7 @@ function withSectionNames(error: ApiError, submitted: VenueSection[]) {
   return new ApiError(error.status, error.message, fieldErrors, error.detail, error.code)
 }
 
-// Her bölüm için bir fiyat. Boş bırakılan bölüm listeye girmez; kayıtlı fiyatı varsa kalkar.
+// Boş bırakılan bölümün kayıtlı fiyatı kalkar.
 export function PriceForm({ eventId, needsTwoFactor, sections, prices, published = false, onSaved }: Props) {
   const { withTwoFactor } = useTwoFactor()
   const [values, setValues] = useState<Record<string, string>>(() =>

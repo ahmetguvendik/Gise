@@ -5,16 +5,11 @@ using HealthChecks.UI.Core.Notifications;
 
 namespace Gise.HealthCheck.Api.Notifications;
 
-// Düştü ve düzeldi bildirimi (Slack Incoming Webhook). HealthChecks.UI'nin kendi webhook bildirimcisinin yerine geçer: onun
-// [[DESCRIPTIONS]] yer tutucusu kontrolün nedenini değil sabit İngilizce bir kalıbı yazıyor ("redis healthcheck is failing");
-// nöbetçinin ihtiyacı olan neden ("rabbitmq:5672 bağlantı kurulamadı", "Son 5 dakikada 21 hata") mesajda olsun. Ne zaman
-// bildirileceğine (Unhealthy'ye geçiş ve düzelme) kütüphane karar vermeye devam eder. Ayarlar appsettings'teki Alerting
-// bölümünden; webhook adresi gizli bilgi, compose'da deploy/.env'den (HEALTH_WEBHOOK_URL) gelir, boşsa bildirim gitmez.
+// HealthChecks.UI'nin webhook bildirimi nedeni yazmıyor; bu sınıf onun yerine geçer.
 internal sealed class SlackHealthNotifier : IHealthCheckFailureNotifier
 {
     public const string HttpClientName = "slack";
 
-    // Mesaj okunabilir kalsın: çok sayıda kalem ya da uzun hata metni Slack'te duvar olur.
     private const int MaxFailingEntries = 10;
     private const int MaxDescriptionLength = 300;
 
@@ -45,7 +40,7 @@ internal sealed class SlackHealthNotifier : IHealthCheckFailureNotifier
     public Task NotifyWakeUp(string name)
         => SendAsync(WakeUpMessage(name, _environment));
 
-    // Slack mrkdwn: *kalın*. Kontrol açıklamaları dışarıdan gelen metin içerebilir; & < > Slack'te özel anlamlı.
+    // Kontrol açıklamaları dış metin içerebilir: & < > kaçırılır.
     internal static string DownMessage(string name, UIHealthReport report, string environment, string panelUrl, string logsUrl)
     {
         var failing = report.Entries
@@ -59,8 +54,7 @@ internal sealed class SlackHealthNotifier : IHealthCheckFailureNotifier
             string.IsNullOrEmpty(logsUrl) ? null : $"Loglar: {logsUrl}"
         }.Where(link => link is not null));
 
-        // Kütüphane Degraded'de de bildirim gönderir (ör. işlenemeyen olay, RabbitMQ'ya bağlanamayan worker, kapalı Kibana):
-        // sistem çalışıyor ama bakılması gerekiyor. "Sağlıksız" demek yanıltıcı olur; başlık seviyeyi ayırır.
+        // Degraded de bildirilir; başlık seviyeyi ayırır.
         var headline = report.Status == UIHealthStatus.Degraded
             ? $":warning: *{Escape(name)}* uyarı veriyor — {Escape(environment)}"
             : $":rotating_light: *{Escape(name)}* sağlıksız — {Escape(environment)}";
@@ -81,7 +75,7 @@ internal sealed class SlackHealthNotifier : IHealthCheckFailureNotifier
 
     private static string Escape(string text) => text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 
-    // Bildirim hatası yoklamayı bozmamalı: gönderilemezse uyarı loglanır, atılmaz.
+    // Bildirim hatası yoklamayı bozmasın.
     private async Task SendAsync(string text)
     {
         if (!IsConfigured)
@@ -89,8 +83,7 @@ internal sealed class SlackHealthNotifier : IHealthCheckFailureNotifier
 
         try
         {
-            // Gövde uzunluğu belli gider (StringContent): PostAsJsonAsync gövdeyi parça parça (chunked) gönderir ve bazı webhook
-            // alıcıları bunu kabul etmez.
+            // PostAsJsonAsync chunked gönderir; bazı webhook alıcıları bunu kabul etmez.
             using var content = new StringContent(JsonSerializer.Serialize(new { text }), Encoding.UTF8, "application/json");
             using var response = await _httpClientFactory.CreateClient(HttpClientName).PostAsync(_webhookUrl, content);
             if (!response.IsSuccessStatusCode)

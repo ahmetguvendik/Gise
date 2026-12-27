@@ -47,7 +47,6 @@ public sealed class VenuesController : ControllerBase
         return Ok(await _mediator.Send(command, cancellationToken));
     }
 
-    // Bölüm düzeni yalnızca mekânda etkinlik yokken değişir (aksi 422).
     [Authorize(Policy = Policies.VenueManager)]
     [HttpPut("{id:guid}/layout")]
     [RequireRecentTwoFactor]

@@ -3,30 +3,24 @@ import { useAuth } from 'react-oidc-context'
 import type { User } from 'oidc-client-ts'
 import { ApiError } from '../api/http'
 
-// Yöneticinin değiştiren işlemleri son 5 dakikada girilmiş 2FA kodu ister; API'ler yoksa 403 AUTH_TWO_FACTOR_REQUIRED döner
-// (src/Shared/Gise.Authentication/TwoFactor.cs). Kod gerekiyorsa Keycloak küçük bir pencerede açılır; sayfa ve yazılanlar
-// kaybolmaz.
-//
-// Tarayıcı açılır pencereye yalnızca tıklamadan kısa süre sonra izin verir: verify(), onay penceresinden ve dosya
-// seçiminden ÖNCE çağrılır.
+// Tarayıcı popup'a yalnızca tıklamanın hemen ardından izin verir: verify() onay ve dosya pencerelerinden ÖNCE.
 
-// Keycloak kodu 300 sn sonra yeniden sorar; sınıra denk gelmemek için biraz önce dolmuş sayılır.
+// Keycloak kodu 300 sn sonra yeniden sorar; sınıra denk gelmesin diye biraz erken dolmuş sayılır.
 const FRESH_SECONDS = 270
 const REQUIRED = 'AUTH_TWO_FACTOR_REQUIRED'
-/** Kişi kod penceresinde "Vazgeç" dedi: hata değildir, ErrorAlert göstermez. */
+/** "Vazgeç" hata değildir: ErrorAlert göstermez. */
 export const CANCELLED = 'AUTH_TWO_FACTOR_CANCELLED'
-// Gişe teması bu pencerede yalnızca kodu, "Doğrula" ve "Vazgeç"i gösterir; vazgeçilince bu iletiyi yollar
-// (deploy/keycloak/themes/gise/login/resources/js/two-factor-window.js).
+// Tema "Vazgeç"te bu iletiyi yollar (themes/gise/login/resources/js/two-factor-window.js).
 const CANCEL_MESSAGE = 'gise-2fa-vazgecildi'
 
 export function useTwoFactor() {
   const auth = useAuth()
-  // Formlar işlemi eski bir çizimden çağırabilir; güncel kullanıcı ref'ten okunur.
+  // Formlar işlemi eski bir çizimden çağırabilir: güncel kullanıcı ref'ten okunur.
   const userRef = useRef(auth.user)
   useEffect(() => {
     userRef.current = auth.user
   }, [auth.user])
-  // Sunucunun kabul etmediği token: süresi dolmamış görünse de kod yeniden sorulur.
+  // Sunucunun reddettiği token: süresi dolmamış görünse de kod yeniden sorulur.
   const rejected = useRef<string | undefined>(undefined)
 
   const isFresh = (user: User) =>
@@ -36,14 +30,12 @@ export function useTwoFactor() {
 
   const isVerified = () => !!userRef.current && isFresh(userRef.current)
 
-  /** Gerekiyorsa kodu sorar; güncel token'ı döner. */
   async function verify(): Promise<string> {
     const user = userRef.current
     if (!user) throw new ApiError(401, 'Oturumunuz kapanmış; yeniden giriş yapın.')
     if (isFresh(user)) return user.access_token
 
-    // popupAbortOnClose: verilmezse kütüphane kapatılan pencereyi fark etmez, işlem sonsuza dek bekler.
-    // Kütüphane hatayı fırlatmaz (pencere engellendi ya da kapatıldı); boş döner.
+    // popupAbortOnClose olmadan kapatılan pencere fark edilmez; kütüphane hata fırlatmaz, boş döner.
     let cancelled = false
     const onMessage = (event: MessageEvent) => {
       if (event.origin === window.location.origin && event.data === CANCEL_MESSAGE) cancelled = true
@@ -72,7 +64,6 @@ export function useTwoFactor() {
     return next.access_token
   }
 
-  /** İşlemi güncel token'la çalıştırır. needed: işlem yönetici yetkisine dayanıyorsa kod önceden sorulur. */
   async function withTwoFactor<T>(action: (token: string) => Promise<T>, needed = true): Promise<T> {
     const token = needed ? await verify() : (userRef.current?.access_token ?? '')
     try {

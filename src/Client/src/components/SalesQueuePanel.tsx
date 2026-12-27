@@ -4,14 +4,12 @@ import type { SalesQueue } from '../lib/useSalesQueue'
 import { ErrorAlert } from './ErrorAlert'
 
 interface Props {
-  /** Etkinliğin satış başlangıcı (Catalog). */
   salesStartsAt: string
   queue: SalesQueue
   authenticated: boolean
   onLogin: () => void
 }
 
-/** "2 gün 3 saat" ya da "02:13:45". */
 function formatCountdown(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000))
   const days = Math.floor(total / 86400)
@@ -22,7 +20,6 @@ function formatCountdown(ms: number): string {
 
 const formatWait = (seconds: number) => (seconds < 60 ? '1 dakikadan az' : `yaklaşık ${Math.ceil(seconds / 60)} dakika`)
 
-// Satış saati olan etkinlikte panelin üstünde yazan durum: açılışa kalan süre, sıradaki yer ya da sıranın geldiği.
 export function SalesQueuePanel({ salesStartsAt, queue, authenticated, onLogin }: Props) {
   const { status, error, clockOffset, waited } = queue
   const startsAt = status?.salesStartsAt ?? salesStartsAt

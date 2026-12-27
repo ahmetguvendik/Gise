@@ -13,11 +13,9 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Loglar Kafka üzerinden Elasticsearch'e, izler Elastic APM'e (bkz. tasarım 8).
 builder.UseAppLogging("catalog-api");
 builder.UseAppApm("catalog-api");
 
-// Model bağlama aşamasındaki 400'ler de Türkçe ve aynı biçimde (ErrorHandling/ModelValidationResponses).
 builder.Services.AddControllers().AddTurkishModelValidation();
 builder.Services.AddGrpc();
 builder.Services.AddOpenApi();
@@ -25,7 +23,6 @@ builder.Services.AddOpenApi();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
 {
-    // Gövdesiz 401/403/404 yanıtları da Türkçe başlıklı ProblemDetails olarak döner.
     context.ProblemDetails.Title = context.ProblemDetails.Status switch
     {
         StatusCodes.Status401Unauthorized => "Bu işlem için giriş yapmalısınız.",
@@ -36,7 +33,7 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
     context.ProblemDetails.Extensions["traceId"] = Activity.Current?.TraceId.ToString() ?? context.HttpContext.TraceIdentifier;
 });
 
-// gRPC (8081) servisler arası token ister: ayrı şema ve ayrı kitle (bkz. tasarım 6); REST uçları kullanıcı token'ıyla çalışır.
+// gRPC ayrı şema ve kitleyle yalnızca servislere açık (bkz. tasarım 6).
 builder.Services.AddInternalAuthentication(builder.Configuration);
 builder.Services.AddKeycloakAuthentication(builder.Configuration).AddCatalogPolicies().AddCatalogGrpcPolicies();
 builder.Services.AddApplicationServices();
@@ -48,17 +45,16 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
-// Redis bağlantısı ilk istekte değil açılışta kurulur: Redis yoksa bekleme (en çok ConnectTimeout) isteklere binmesin.
+// Açılışta bağlanılır: Redis yoksa bekleme isteklere binmesin.
 _ = app.Services.GetRequiredService<StackExchange.Redis.IConnectionMultiplexer>();
 
-// Şema açılışta migration'larla güncellenir. Aynı anda açılan kopyalar için EF Core
-// veritabanında kilit alır; migration'lar sırayla ve bir kez uygulanır.
+// Aynı anda açılan kopyalarda migration'ı EF kilitle tek kez uygular.
 await using (var scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider.GetRequiredService<CatalogDbContext>().Database.MigrateAsync();
 }
 
-// Her istek için tek satır (bkz. tasarım 8); en başta: hata yanıtları da yazılır.
+// En başta: hata yanıtları da loglansın.
 app.UseAppRequestLogging();
 
 app.UseExceptionHandler();

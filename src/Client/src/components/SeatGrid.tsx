@@ -5,7 +5,7 @@ import type { SeatMap, SeatMapSeat } from '../types'
 const SEAT_CLASS = { Available: 'seat', Held: 'seat seat--held', Sold: 'seat seat--taken' } as const
 const SEAT_LABEL = { Available: '', Held: ', sepette', Sold: ', dolu' } as const
 
-// API koltukları sıra adına göre metin olarak sıralar ("10" "2"den önce gelir); burada sıralara ayrılır ve doğal sıraya konur.
+// API sıra adını metin olarak sıralar ("10", "2"den önce): burada doğal sıraya konur.
 function groupByRow(seats: SeatMapSeat[]) {
   const rows = new Map<string, SeatMapSeat[]>()
   for (const seat of seats) rows.set(seat.row, [...(rows.get(seat.row) ?? []), seat])
@@ -19,8 +19,7 @@ interface Props {
   onToggle: (seatId: string) => void
 }
 
-// Yedek görünüm: 3D salon açılamayan (WebGL'siz) tarayıcılarda koltuklar sıra sıra düğmelerle seçilir.
-// 3D salon açılabiliyorsa hiç gösterilmez.
+// Yedek görünüm: yalnızca 3D salon açılamayan (WebGL'siz) tarayıcılarda.
 export function SeatGrid({ map, selected, maxSeats, onToggle }: Props) {
   return (
     <div className="seat-grid">

@@ -26,7 +26,6 @@ spec:
               valueFrom: { secretKeyRef: { name: gise-secrets, key: MINIO_ROOT_PASSWORD } }
             - name: PUBLIC_URL
               valueFrom: { configMapKeyRef: { name: gise-public, key: PUBLIC_URL } }
-            # Tarayıcı imzalı adrese PUT atarken yalnızca uygulamanın sunulduğu adrese izin verilir.
             - { name: MINIO_API_CORS_ALLOW_ORIGIN, value: "$(PUBLIC_URL)" }
           volumeMounts:
             - { name: data, mountPath: /data }
@@ -46,7 +45,6 @@ spec:
         accessModes: [ReadWriteOnce]
         resources: { requests: { storage: 20Gi } }
 ---
-# Küme içi adres: minio:9000 (API), minio:9001 (konsol).
 apiVersion: v1
 kind: Service
 metadata:

@@ -12,7 +12,7 @@ spec:
     metadata:
       labels: { app.kubernetes.io/name: kafka, app.kubernetes.io/part-of: gise, tier: infra }
     spec:
-      # Servis adı "kafka": bağlantı bilgisi KAFKA_PORT gibi değişkenler imaj ayarlarını bozar.
+      # Servis adı "kafka": KAFKA_PORT gibi otomatik değişkenler imaj ayarlarını bozar.
       enableServiceLinks: false
       securityContext: { fsGroup: 1000 }
       containers:
@@ -71,7 +71,7 @@ metadata:
   name: kafka
 spec:
   selector: { app.kubernetes.io/name: kafka }
-  # Broker kendi adresini (kafka:9092) ve denetleyici oyunu (kafka:9093) hazır olmadan da çözebilmeli.
+  # Broker kendi adresini hazır olmadan da çözebilmeli.
   publishNotReadyAddresses: true
   ports:
     - { name: broker, port: 9092 }

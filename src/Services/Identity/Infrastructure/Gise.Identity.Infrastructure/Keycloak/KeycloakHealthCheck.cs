@@ -3,8 +3,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Gise.Identity.Infrastructure.Keycloak;
 
-// Olay okuyan servis hesabıyla (gise-identity) token alınabiliyor mu: Keycloak açık ve gizli anahtar doğru. Token
-// önbellekte olduğundan çoğu kontrol Keycloak'a gitmez.
+// Token önbellekte: çoğu kontrol Keycloak'a gitmez.
 public sealed class KeycloakHealthCheck : IHealthCheck
 {
     private readonly KeycloakServiceToken _token;

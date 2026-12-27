@@ -6,8 +6,7 @@ namespace Gise.HealthChecks;
 
 public static class HealthChecksBuilderExtensions
 {
-    // Worker, WorkerHeartbeat'i alıp her turun sonunda Beat() çağırır. Son tur staleAfter'dan eskiyse
-    // "ready" kontrolü Unhealthy döner.
+    // Her turun sonunda Beat() çağrılmalı.
     public static IHealthChecksBuilder AddWorkerHeartbeat(this IHealthChecksBuilder builder, TimeSpan staleAfter)
     {
         builder.Services.TryAddSingleton<WorkerHeartbeat>();

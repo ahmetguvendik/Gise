@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# Ubuntu Server 24.04 makinesinde (sunucunun kendisinde, sudo ile) bir kez çalışır: Elasticsearch ve Kubernetes için
-# çekirdek ayarları, güvenlik duvarı ve k3s kurulumu.
-#
-# Kullanım (sunucuda):  sudo bash node-setup.sh <ev ağı alt ağı, örn. 192.168.1.0/24>
+# Sunucuda bir kez: sudo bash node-setup.sh <ev ağı alt ağı, örn. 192.168.1.0/24>
 set -euo pipefail
 
 [ "$(id -u)" = 0 ] || { echo "sudo ile çalıştırın." >&2; exit 1; }
@@ -16,7 +13,7 @@ sed -i '/\sswap\s/ s/^/#/' /etc/fstab
 echo 'vm.max_map_count=262144' > /etc/sysctl.d/99-gise.conf
 sysctl --system >/dev/null
 
-# Güvenlik duvarı: SSH ve uygulama portları yalnızca ev ağından; k3s'in kendi trafiği (pod/servis ağları) serbest.
+# SSH ve uygulama portları yalnızca ev ağından; k3s'in pod ve servis ağları serbest.
 apt-get install -y ufw >/dev/null
 ufw default deny incoming
 ufw default allow outgoing
@@ -28,7 +25,7 @@ ufw allow from 10.42.0.0/16
 ufw allow from 10.43.0.0/16
 ufw --force enable
 
-# k3s: Traefik kapalı (giriş noktası APISIX), kubeconfig herkesçe okunabilir olmasın.
+# Traefik kapalı (giriş APISIX); kubeconfig herkesçe okunmasın.
 curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="server --disable traefik --write-kubeconfig-mode 600" sh -
 
 kubectl get nodes

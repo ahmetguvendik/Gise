@@ -27,8 +27,6 @@ function resultNotice({ action, status }: AccountActionResult) {
   return { ok: true, text: SUCCESS_MESSAGES[action.split(':')[0]] ?? 'İşlem tamamlandı.' }
 }
 
-// Guard'ın arkasında. Ad ve soyad burada değişir (Keycloak hesap API'si); parola, e-posta, iki aşamalı doğrulama ve
-// hesap silme Keycloak'ın kendi ekranında yapılıp buraya dönülür (bkz. accountActions).
 export function ProfilePage() {
   const auth = useAuth()
   const token = auth.user?.access_token ?? ''
@@ -41,12 +39,10 @@ export function ProfilePage() {
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
   const [redirecting, setRedirecting] = useState(false)
-  // Keycloak'tan dönülüyorsa işlemin sonucu; sayfa açılışında bir kez alınır.
   const [actionResult] = useState(accountActionResult)
-  // Bilgiler yalnızca açılışta çekilir: token sessiz yenilemeyle değişince yeniden çekilirse formdaki değişiklik kaybolur.
+  // Yalnızca açılışta: sessiz yenilemede yeniden çekilirse formdaki değişiklik kaybolur.
   const [initialToken] = useState(token)
 
-  // Sonuç bir kez gösterilir; sayfaya sonradan yeniden gelince görünmez.
   useEffect(clearAccountActionResult, [])
 
   useEffect(() => {
@@ -85,7 +81,7 @@ export function ProfilePage() {
       await accountApi.updateName(profile, firstName, lastName, token)
       setProfile({ ...profile, firstName: firstName.trim(), lastName: lastName.trim() })
       setSaved(true)
-      // Üst menüdeki ad token'dan okunur; yeni token yeni adı taşır. Yenilenemezse bir sonraki girişte güncellenir.
+      // Menüdeki ad token'dan okunur: yeni token yeni adı taşır.
       await auth.signinSilent().catch(() => undefined)
     } catch (err) {
       setSaveError(toApiError(err))

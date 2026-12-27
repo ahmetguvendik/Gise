@@ -11,8 +11,7 @@ public static class Policies
 
     public static AuthorizationBuilder AddCatalogPolicies(this AuthorizationBuilder builder) => builder
         .AddPolicy(Organizer, policy => policy.RequireRole(Roles.Organizer, Roles.Admin))
-        // Mekânlar platformun ortak verisi; organizatör yalnızca var olan mekânlarda etkinlik açar.
+        // Mekânlar ortak veri; organizatör yalnızca var olanları kullanır.
         .AddPolicy(VenueManager, policy => policy.RequireRole(Roles.Admin))
-        // Organizatör taslak hazırlar ve onaya gönderir; yayınlama, geri gönderme ve iptal admin'in işi.
         .AddPolicy(EventModerator, policy => policy.RequireRole(Roles.Admin));
 }

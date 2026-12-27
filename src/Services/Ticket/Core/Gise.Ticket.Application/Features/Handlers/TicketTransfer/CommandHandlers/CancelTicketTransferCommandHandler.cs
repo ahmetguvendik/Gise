@@ -40,7 +40,7 @@ public sealed class CancelTicketTransferCommandHandler : IRequestHandler<CancelT
         transfer.Status = TicketTransferStatus.Cancelled;
         transfer.RespondedAt = _timeProvider.GetUtcNow().UtcDateTime;
 
-        // Alıcı aynı anda kabul ettiyse aktarımın sürümü (xmin) değişmiştir: 409, bilet artık alıcının.
+        // Alıcı aynı anda kabul ettiyse xmin değişmiştir: 409.
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

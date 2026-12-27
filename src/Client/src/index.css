@@ -1,15 +1,14 @@
-/* Gişe tasarım temeli: renk, yazı ve köşe değişkenleri; açık ve karanlık mod. */
 :root {
   color-scheme: light dark;
 
   --font-display: 'Bricolage Grotesque', 'DM Sans', system-ui, sans-serif;
   --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* Marka: canlı turuncu. Üstündeki metin koyu; beyaz metin 4.5:1 kontrastı tutmuyor. */
+  /* Üstündeki metin koyu: beyaz metin 4.5:1 kontrastı tutmuyor. */
   --accent: #ff5a1f;
   --accent-hover: #ff7642;
   --on-accent: #1c110a;
-  /* Beyaz zeminde turuncu metin ve bağlantı. */
+  /* Beyaz zeminde metin için daha koyu turuncu (kontrast). */
   --link: #c2410c;
   --link-hover: #9a3412;
 
@@ -21,7 +20,6 @@
   --text: #1c110a;
   --muted: #5e5149;
 
-  /* Koyu düğme, seçili menü: modda zemine göre ters döner. */
   --contrast-bg: #1c110a;
   --contrast-text: #ffffff;
 
@@ -71,7 +69,6 @@
   }
 }
 
-/* ---- Temel ---- */
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -100,7 +97,6 @@ a:hover { color: var(--link-hover); }
 .section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
 .stack { display: grid; gap: 20px; }
 
-/* ---- Üst bar ve alt bilgi ---- */
 .header {
   position: sticky;
   top: 0;
@@ -123,9 +119,8 @@ a:hover { color: var(--link-hover); }
 .header__user { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .header__name { font-weight: 600; font-size: 15px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Üst bardaki açılır menüler (Yönetim, hesap). */
 .menu { position: relative; }
-/* font kısaltması nav__link'in yazı boyutunu ve kalınlığını ezerdi; yalnızca yazı ailesi alınır. */
+/* font kısaltması nav__link'in boyutunu ve kalınlığını ezerdi: yalnızca yazı ailesi alınır. */
 .menu__button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; font-family: inherit; cursor: pointer; }
 .menu__button[aria-expanded='true'] { background: var(--surface-2); color: var(--text); }
 .menu__chevron { flex: none; transition: transform 0.15s; }
@@ -138,7 +133,6 @@ a:hover { color: var(--link-hover); }
 .menu__item { display: block; width: 100%; padding: 10px 14px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: 15px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
 .menu__item:hover { background: var(--surface-2); color: var(--text); }
 .menu__item.is-active { background: var(--surface-2); color: var(--link); }
-/* Dar ekranda: logo ve hesap menüsü üstte, ana menü altında tek satır. */
 @media (max-width: 640px) {
   .header__inner { gap: 10px 12px; }
   .header__user { order: 2; margin-left: auto; }
@@ -151,7 +145,6 @@ a:hover { color: var(--link-hover); }
 .footer__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 32px; padding-bottom: 32px; }
 .footer .ticket-mark__cut { stroke: var(--surface-2); }
 
-/* ---- Düğmeler ---- */
 .button {
   display: inline-flex;
   align-items: center;
@@ -187,7 +180,6 @@ a:hover { color: var(--link-hover); }
 .button--danger-outline:hover:not(:disabled) { background: var(--danger-bg); color: var(--danger-text); }
 .button--lg { min-height: 54px; padding: 15px 30px; font-size: 17px; }
 
-/* ---- Kart, form, uyarı ---- */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; }
 .card--quiet { background: var(--surface-2); border-color: transparent; }
 .card--dashed { background: var(--surface-2); border: 2px dashed var(--border-strong); }
@@ -246,10 +238,8 @@ a:hover { color: var(--link-hover); }
 .empty { display: grid; gap: 16px; justify-items: start; padding: 40px; }
 .empty h1 { font-size: clamp(30px, 4vw, 40px); }
 
-/* Bilet koçanındaki kesik çizgi. */
 .perforation { height: 0; border-top: 3px dashed var(--border-strong); }
 
-/* ---- Afiş (gerçek görsel gelene kadar başlıktan üretilen blok) ---- */
 .poster { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 18px; overflow: hidden; }
 .poster--accent { background: var(--accent); color: #1c110a; }
 .poster--cobalt { background: #2f45e8; color: #ffffff; }
@@ -261,7 +251,7 @@ a:hover { color: var(--link-hover); }
 .poster--image { position: relative; background: var(--surface-2); }
 .poster__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .poster--image .date-chip { position: relative; }
-/* Detayda afiş bütün görünsün: yüklenen görselle aynı oran. Kartlar yaklaşık 3:2, kenarlar az kırpılır. */
+/* Detayda afiş kırpılmasın diye yüklenen görselle aynı oran. */
 .poster--lg.poster--image { min-height: 0; aspect-ratio: 3 / 2; }
 .poster--lg { min-height: 420px; padding: 28px; border-radius: var(--radius-lg); }
 .poster--lg .poster__title { font-size: calc(clamp(64px, 9vw, 124px) * var(--title-scale, 1)); }
@@ -271,7 +261,6 @@ a:hover { color: var(--link-hover); }
 .poster--lg .date-chip strong { font-size: 34px; }
 .poster--lg .date-chip span { font-size: 13px; }
 
-/* ---- Etkinlik kartları ---- */
 .event-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; }
 .event-card {
   position: relative;
@@ -285,7 +274,6 @@ a:hover { color: var(--link-hover); }
 }
 .event-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
 .event-card .poster { height: 210px; }
-/* Tükenen etkinlik listede kalır ama geri planda durur. */
 .event-card--soldout .poster { filter: grayscale(0.85); opacity: 0.7; }
 .event-card--soldout .event-card__title a { color: var(--muted); }
 .badge--soldout { background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong); }
@@ -304,7 +292,6 @@ a:hover { color: var(--link-hover); }
 .skeleton { background: var(--surface-2); border-radius: var(--radius); min-height: 340px; animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.55; } }
 
-/* ---- Ana sayfa ---- */
 .hero { background: var(--hero-bg); color: var(--hero-text); }
 .hero__inner { padding-top: 72px; padding-bottom: 80px; display: flex; flex-wrap: wrap; align-items: center; gap: 48px; }
 .hero__copy { flex: 1 1 420px; min-width: 0; display: grid; gap: 22px; justify-items: start; }
@@ -323,15 +310,14 @@ a:hover { color: var(--link-hover); }
 .price-lead { font-size: 15px; color: var(--muted); }
 .price-lead strong { font-family: var(--font-display); font-size: 30px; letter-spacing: -0.02em; color: var(--text); }
 
-/* ---- Arama ve filtreler ---- */
 .search { position: relative; width: 100%; max-width: 620px; }
 .search__form { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 18px; background: var(--surface); color: var(--text); border: 2px solid transparent; border-radius: 999px; box-shadow: var(--shadow); }
 .search__form:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent); }
 .search__icon { flex: none; color: var(--muted); }
-/* Yüzde genişlik: input'un varsayılan genişliği (size=20) dar ekranda hero sütununu taşırıyordu. */
+/* input'un varsayılan genişliği dar ekranda hero sütununu taşırıyordu. */
 .search__input { flex: 1; width: 100%; min-width: 0; min-height: 46px; padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 17px; }
 .search__input::placeholder { color: var(--muted); }
-/* Kutunun çerçevesi odağı gösteriyor. */
+/* Odağı kutunun çerçevesi gösteriyor. */
 .search__input:focus, .search__input:focus-visible { outline: none; }
 .search__input::-webkit-search-cancel-button { display: none; }
 .search__clear { flex: none; width: 36px; height: 36px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; }
@@ -362,7 +348,6 @@ a:hover { color: var(--link-hover); }
 .is-loading { opacity: 0.55; transition: opacity 0.15s; }
 .results__more { justify-self: center; }
 
-/* ---- Etkinlik detayı ---- */
 .back-link { justify-self: start; font-weight: 700; font-size: 15px; text-decoration: none; }
 .detail-hero { display: flex; flex-wrap: wrap; gap: 40px; align-items: stretch; }
 .detail-hero .poster { flex: 1 1 440px; min-width: 0; }
@@ -386,7 +371,6 @@ a:hover { color: var(--link-hover); }
 .manage__block { display: grid; gap: 14px; justify-items: start; }
 .manage__block h3 { font-size: 22px; letter-spacing: -0.02em; }
 .manage h3 { font-size: 22px; letter-spacing: -0.02em; }
-/* Geri alınamaz işlemler ayrı durur. */
 .manage__danger { display: grid; gap: 14px; padding-top: 28px; border-top: 2px dashed var(--border-strong); }
 .manage__danger h3 { color: var(--danger-text); }
 .manage__danger .button { justify-self: start; }
@@ -403,7 +387,6 @@ a:hover { color: var(--link-hover); }
 .cancel-banner__title { font-family: var(--font-display); font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
 .cancel-banner__reason { margin: 6px 0 0; color: var(--text); font-size: 17px; }
 
-/* ---- Mekânlar ---- */
 .venue-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
 .venue-card { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px 24px; display: grid; gap: 12px; transition: transform 0.15s, box-shadow 0.15s; }
 .venue-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
@@ -429,7 +412,6 @@ a:hover { color: var(--link-hover); }
 .section-editor__place { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
 .form__head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 
-/* Mekân tipi seçimi: kuş bakışı küçük çizimli kartlar. */
 .type-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .type-card { position: relative; display: grid; align-content: start; gap: 6px; padding: 14px; border: 2px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); cursor: pointer; transition: border-color 0.15s, background 0.15s; }
 .type-card:hover { border-color: var(--border-strong); }
@@ -441,7 +423,6 @@ a:hover { color: var(--link-hover); }
 .type-card__label { font-family: var(--font-display); font-weight: 800; font-size: 17px; letter-spacing: -0.01em; }
 .type-card__text { font-size: 13px; line-height: 1.35; color: var(--muted); }
 
-/* Düzenleyicideki 3D önizleme. */
 .venue-preview { margin: 0; display: grid; gap: 10px; }
 .venue-preview__stage { height: min(62vh, 520px); min-height: 320px; border-radius: var(--radius); overflow: hidden; }
 .venue-preview__loading { height: 100%; }
@@ -462,7 +443,6 @@ a:hover { color: var(--link-hover); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 
-/* ---- Koltuk seçimi ---- */
 /* Yedek liste: yalnızca 3D salon açılamayan tarayıcılarda görünür. */
 .seat-grid { display: grid; gap: 20px; }
 .seat-grid__note { margin: 0; padding: 12px 16px; border-radius: var(--radius-sm); background: var(--warning-bg); color: var(--warning-text); font-weight: 600; }
@@ -481,11 +461,9 @@ a:hover { color: var(--link-hover); }
 .seat:disabled { cursor: not-allowed; }
 .seat--taken, .seat--taken:disabled { background: var(--surface-2); border-color: transparent; color: transparent; }
 .seat:disabled:not(.seat--taken):not([aria-pressed="true"]) { opacity: 0.5; }
-/* Sepette: 10 dakika içinde satılmazsa geri açılır; dolu koltuktan çizgileriyle ayrılır. */
 .seat--held, .seat--held:disabled { background: repeating-linear-gradient(135deg, var(--surface-2) 0 4px, var(--border-strong) 4px 6px); border-color: var(--border-strong); color: transparent; }
 .notice--warning { background: var(--warning-bg); color: var(--warning-text); }
 
-/* ---- Sipariş ---- */
 .order-status { display: grid; gap: 6px; justify-items: start; border-radius: var(--radius); padding: 22px 26px; }
 .order-status__title { font-family: var(--font-display); font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
 .order-status--pending { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
@@ -515,7 +493,6 @@ a:hover { color: var(--link-hover); }
 .order-row__total { font-family: var(--font-display); font-size: 24px; font-weight: 800; }
 .order-row__date { font-size: 13px; }
 
-/* ---- Bilet ---- */
 .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
 .ticket-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .ticket-row { background: var(--surface); border: 1px solid var(--border); border-left: 6px solid var(--success-text); border-radius: var(--radius); padding: 20px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; }
@@ -535,14 +512,12 @@ a:hover { color: var(--link-hover); }
 .ticket-row__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .ticket-row--incoming { border-left-color: var(--accent); }
 .badge--ticket-incoming { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--link); }
-/* Bilet satırının sağında açılan aktarım formu. */
 .transfer-form { display: grid; gap: 8px; justify-items: stretch; text-align: left; width: min(100%, 340px); }
 .transfer-form label { display: grid; gap: 6px; font-size: 15px; font-weight: 600; }
 .transfer-form input { min-height: 44px; padding: 8px 14px; font: inherit; font-size: 16px; font-weight: 400; border: 2px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
 .transfer-form input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
 .transfer-form .ticket-row__actions { justify-content: flex-start; }
 
-/* ---- Kapı ---- */
 .gate { max-width: 720px; }
 .gate__event { display: grid; gap: 8px; font-size: 15px; font-weight: 600; }
 .gate__event select { min-height: 54px; padding: 12px 14px; font: inherit; font-size: 18px; font-weight: 700; border: 2px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
@@ -557,7 +532,6 @@ a:hover { color: var(--link-hover); }
 .gate-result--used { background: var(--warning-bg); color: var(--warning-text); }
 .gate-result--invalid { background: var(--danger-bg); color: var(--danger-text); }
 
-/* Profil */
 .profile { display: grid; gap: 24px; max-width: 820px; }
 .profile__card { display: grid; gap: 20px; }
 .profile__card h2 { font-size: 26px; letter-spacing: -0.02em; }
@@ -583,7 +557,7 @@ a:hover { color: var(--link-hover); }
 .activity__meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 15px; }
 .activity__item--failed .activity__label { color: var(--warning-text); }
 
-/* Kullanıcılar (admin): satırlar ortak sütunlara oturur (kullanıcı | roller | işlem); roller ve düğmeler her satırda aynı hizada durur. */
+/* Satırlar ortak sütunlara oturur: roller ve düğmeler her satırda hizalı kalır. */
 .users-search { max-width: 640px; }
 .users-search .form__row { grid-template-columns: minmax(0, 1fr) auto; }
 .user-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; gap: 12px 0; }
@@ -593,7 +567,6 @@ a:hover { color: var(--link-hover); }
 .user-row__reason { grid-column: 1 / -1; padding-top: 16px; border-top: 1px solid var(--border-strong); }
 .user-row__badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .user-row__badges:empty { display: none; }
-/* Üç rol düğmesi aynı genişlikte; işlem düğmesi de sütunu doldurur: "Devre dışı bırak" ile "Yeniden etkinleştir" aynı boyda durur. */
 .user-row__roles { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .user-row > .button { justify-self: stretch; }
 .role-toggle {
@@ -614,7 +587,6 @@ a:hover { color: var(--link-hover); }
 .role-toggle.is-on:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
 .role-toggle:disabled { opacity: 0.55; cursor: not-allowed; }
 .user-row__hint { font-size: 14px; color: var(--warning-text); }
-/* Üç sütun sığmayınca roller ikinci satıra iner (kullanıcı | işlem, altında roller); telefonda her şey alt alta. */
 @media (max-width: 1100px) {
   .user-list { grid-template-columns: minmax(0, 1fr) max-content; }
   .user-row__roles { grid-column: 1 / -1; grid-row: 2; }
@@ -627,13 +599,11 @@ a:hover { color: var(--link-hover); }
   .user-row__roles { grid-auto-flow: row; grid-auto-columns: auto; }
 }
 
-/* Sayfalama (components/Pagination) */
 .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
 .pagination__info { color: var(--muted); font-variant-numeric: tabular-nums; }
 .pagination__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .pagination__page { font-weight: 700; font-variant-numeric: tabular-nums; }
 
-/* Sistem durumu (admin) */
 .health-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; }
 .health-summary > div { display: grid; gap: 8px; justify-items: start; }
 .health-summary__text { font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
@@ -660,7 +630,6 @@ a:hover { color: var(--link-hover); }
 .health-summary--degraded { border-color: var(--warning-text); }
 @media (max-width: 560px) { .health-item__when { margin-left: 0; flex-basis: 100%; } .health-list { padding: 4px 16px; } }
 
-/* Denetim kayıtları (admin) */
 .audit-filter .form__row { align-items: end; }
 .audit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .audit-row { display: grid; gap: 8px; padding: 16px 20px; }
@@ -676,7 +645,7 @@ a:hover { color: var(--link-hover); }
 .audit-row__target dt { color: var(--muted); }
 .audit-row__target dd { margin: 0; overflow-wrap: anywhere; }
 
-/* 3D salon (three.js): koyu bir "maket" sahne; sayfanın açık ya da koyu modundan bağımsız. */
+/* 3D sahne sayfanın açık ya da koyu modundan bağımsız olarak koyudur. */
 .venue3d {
   position: relative;
   width: 100%;
@@ -760,7 +729,6 @@ a:hover { color: var(--link-hover); }
   text-align: center;
 }
 
-/* Etkinlik sayfası: solda 3D salon, sağda etkinlik bilgisi, bölümler, seçim ve satın alma. */
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) 400px; height: calc(100vh - var(--header-h, 73px)); height: calc(100dvh - var(--header-h, 73px)); min-height: 560px; background: var(--bg); color: var(--text); }
 .stage__main { position: relative; min-width: 0; min-height: 0; background: #0c0806; }
 .stage__main--empty { display: grid; place-items: center; padding: 24px; background: radial-gradient(120% 90% at 50% 15%, #2d1b12 0%, #0c0806 72%); color: #cdbfb4; font-weight: 600; text-align: center; }
@@ -780,7 +748,6 @@ a:hover { color: var(--link-hover); }
 .stage-info .price-lead { margin: 0; }
 .stage-info .price-lead strong { font-size: 24px; }
 
-/* Bekleme sırası paneli (satış saati olan etkinlik). */
 .queue { display: grid; gap: 8px; justify-items: start; }
 .queue p { margin: 0; font-weight: 500; }
 .queue__countdown { font-family: var(--font-display); font-size: 30px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
@@ -820,7 +787,6 @@ a:hover { color: var(--link-hover); }
 .stage__hint { top: 12px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 10px 18px; border-radius: 999px; background: rgb(12 8 6 / 92%); border: 1px solid rgb(255 255 255 / 18%); color: #f7efe9; font-size: 14px; font-weight: 600; text-align: center; }
 .stage__help { top: 12px; right: 12px; margin: 0; max-width: 40%; padding: 6px 12px; border-radius: 999px; background: rgb(12 8 6 / 60%); color: #cdbfb4; font-size: 12px; text-align: right; pointer-events: none; }
 
-/* Telefon: salon üstte, bilgi ve bölümler altında sayfa gibi akar; satın alma çubuğu ekranın altında kalır. */
 @media (max-width: 860px) {
   .stage { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
   .stage__main { height: 62vh; height: min(62dvh, 560px); }

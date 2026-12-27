@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Demo için Keycloak'ta test kullanıcıları oluşturur (organizer@, customer@, admin@gise.local). Parola
-# deploy/k8s/.secrets.env'deki DEV_USERS_PASSWORD; ekrana yazılmaz. Tekrar çalıştırılabilir.
+# Test kullanıcıları (organizer@, customer@, admin@gise.local); parola .secrets.env'de.
 set -euo pipefail
 
 cd "$(dirname "$0")"

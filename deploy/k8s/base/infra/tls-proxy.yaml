@@ -36,8 +36,7 @@ spec:
         - name: tls
           secret: { secretName: gise-tls }
 ---
-# Ev ağından giriş noktaları (k3s ServiceLB makinenin 8443 ve 9000 portlarına açar):
-#   https://<IP>:8443 uygulama, https://<IP>:9000 MinIO (tarayıcı afişi buradan yükler/okur).
+# k3s ServiceLB bu portları makinede açar: 8443 uygulama, 9000 MinIO.
 apiVersion: v1
 kind: Service
 metadata:

@@ -16,12 +16,12 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Domain.Entit
         builder.Property(p => p.CardLast4).HasMaxLength(4).IsFixedLength().IsRequired();
         builder.Property(p => p.FailureReason).HasMaxLength(200);
 
-        // Bir siparişin parası en fazla bir kez çekilir; iade edilen de çekilmiş sayılır.
+        // Parası en fazla bir kez çekilir; iade edilen de çekilmiş sayılır.
         builder.HasIndex(p => p.OrderId, "ix_payments_order_id_paid")
             .IsUnique()
             .HasFilter($"status IN ('{PaymentStatus.Succeeded}', '{PaymentStatus.Refunded}')")
             .HasDatabaseName("ix_payments_order_id_paid");
-        // İade, siparişin bütün denemelerini okur.
+        // Filtreli tekil indeks yetmez: iade bütün denemeleri okur.
         builder.HasIndex(p => p.OrderId);
     }
 }

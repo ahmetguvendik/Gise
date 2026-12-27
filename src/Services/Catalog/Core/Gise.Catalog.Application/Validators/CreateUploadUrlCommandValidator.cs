@@ -5,12 +5,10 @@ using Gise.Catalog.Application.Media;
 
 namespace Gise.Catalog.Application.Validators;
 
-// Beyan edilen tür ve boyut; yükleme bitince depodaki gerçek dosya ayrıca kontrol edilir (CommitUploadCommand).
 public sealed class CreateUploadUrlCommandValidator : AbstractValidator<CreateUploadUrlCommand>
 {
     public CreateUploadUrlCommandValidator(IStorageService storageService)
     {
-        // Sınır appsettings'teki Storage bölümünden okunur.
         var maxSizeBytes = storageService.MaxUploadSizeBytes;
 
         RuleFor(x => x.ContentType)

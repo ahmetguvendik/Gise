@@ -11,7 +11,6 @@ public sealed class CreateEventCommand : IRequest<CreateEventResponse>
     public DateTimeOffset StartsAt { get; set; }
     public DateTimeOffset? SalesStartsAt { get; set; }
 
-    // Body'den gelmez — controller JWT'deki sub'dan set eder.
     [JsonIgnore]
     public string OrganizerId { get; set; } = string.Empty;
 }

@@ -6,10 +6,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Gise.HealthCheck.Api.Checks;
 
-// Loglardaki hata sayısı (Telgraf'taki ErrorRateHealthCheck): son N dakikada Error seviyesinde kaç log var, eşik aşılırsa
-// sağlıksız. Bir servis çalışıyor ama sürekli hata veriyorsa /health yeşil kalır; bu kontrol onu yakalar. Yalnızca API ve
-// worker logları sayılır (denetim akışı insanların işlemleri). Sorgu yapılamıyorsa "hata yok" denmez: uyarının kör kaldığı
-// da bilinmeli.
+// Sorgu yapılamazsa da sağlıksız: uyarının kör kaldığı bilinmeli.
 internal sealed class ErrorRateHealthCheck : IHealthCheck
 {
     private readonly IHttpClientFactory _httpClientFactory;
@@ -43,8 +40,7 @@ internal sealed class ErrorRateHealthCheck : IHealthCheck
                             new { term = new Dictionary<string, string> { ["log.level"] = "Error" } },
                             new { range = new Dictionary<string, object> { ["@timestamp"] = new { gte = $"now-{_windowMinutes}m" } } }
                         },
-                        // Bu servis başarısız bir kontrolü kendisi Error olarak loglar; sayılırsa bir kesinti hata oranını şişirir,
-                        // hata oranı uyarısı da kendi logunu üretir ve kök neden kalksa bile sönmez.
+                        // Bu servisin logları sayılmaz: uyarı kendi kendini besler ve sönmezdi.
                         must_not = new object[]
                         {
                             new { term = new Dictionary<string, string> { ["service.name"] = "healthcheck-api" } }

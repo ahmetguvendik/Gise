@@ -35,7 +35,6 @@ public sealed class JoinSalesQueueCommandHandler : IRequestHandler<JoinSalesQueu
 
         long? rank = null;
         if (stock.SalesStartsAt is { } salesStartsAt)
-            // Sıra etkinlik başlayana kadar anlamlı; sonrasında Redis kendiliğinden siler.
             rank = await _salesQueue.JoinAsync(stock.Id, request.CustomerId, salesStartsAt, now, stock.StartsAt.AddDays(1));
 
         return SalesQueueAdmission.Status(stock.SalesStartsAt, rank, _admitPerMinute, now);

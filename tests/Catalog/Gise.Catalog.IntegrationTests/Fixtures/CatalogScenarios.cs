@@ -8,8 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Gise.Catalog.IntegrationTests.Fixtures;
 
-// Önbellek testlerinin ortak senaryosu; gerçek uçlardan ilerler. Bölüm kimliği doğrudan veritabanından okunur: mekân
-// detayını okumak mekân önbelleğini daha testin başında doldururdu.
+// Bölüm kimliği veritabanından okunur: uçtan okumak mekân önbelleğini erken doldururdu.
 public static class CatalogScenarios
 {
     public static async Task<(Guid VenueId, Guid SectionId)> CreateVenueAsync(CatalogApiFactory factory, string name = "Önbellek Sahnesi")
@@ -30,7 +29,6 @@ public static class CatalogScenarios
         return (venueId, sectionId);
     }
 
-    // Taslak oluşturur (organizatör); fiyatları ve yayını gerekirse çağıran ekler.
     public static async Task<Guid> CreateDraftEventAsync(CatalogApiFactory factory, Guid venueId, string title = "Önbellek Konseri")
     {
         var ct = TestContext.Current.CancellationToken;

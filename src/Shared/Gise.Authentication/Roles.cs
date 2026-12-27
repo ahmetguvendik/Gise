@@ -1,7 +1,6 @@
 namespace Gise.Authentication;
 
-// Keycloak realm rolleriyle birebir aynı adlar (deploy/keycloak/gise-realm.json); ön yüzdeki karşılığı
-// src/Client/src/auth/roles.ts. Rol adı değişirse üçü birlikte değişir.
+// gise-realm.json ve src/Client/src/auth/roles.ts ile birlikte değişir.
 public static class Roles
 {
     public const string Customer = "customer";

@@ -3,7 +3,6 @@ using Gise.Identity.Application.Interfaces;
 
 namespace Gise.Identity.UnitTests;
 
-// Keycloak'ın olay listesi gibi: yeniden eskiye, first/max ile sayfalı, user ile süzülür.
 public sealed class FakeKeycloak : IKeycloakAdminClient
 {
     public List<KeycloakSecurityEvent> Events { get; } = [];

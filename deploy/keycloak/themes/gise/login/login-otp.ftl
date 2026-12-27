@@ -1,21 +1,15 @@
-<#-- Girişteki doğrulama kodu ekranı. Keycloak'ın keycloak.v2/login/login-otp.ftl'inden (26.8) türetildi; farkı: başlık ve
-     açıklama, 2 dakikalık geri sayım (js/otp-timer.js) ve "Girişe dön" düğmesi. Üstteki e-posta satırını sayfa düzeni
-     (template.ftl) çizer; bu sayfada gise.css gizler. Hesap kilitlenince (kaba kuvvet koruması) kod kutusu, geri sayım ve
-     "Giriş yap" kalkar: yalnızca uyarı, kalan süre ve "Girişe dön" kalır; yenilenen sayfada ve yeni pencerede de (js/otp-lock.js).
-     Keycloak yükseltilince üst temadaki dosyayla karşılaştırılmalı. -->
+<#-- keycloak.v2 login-otp.ftl'den (26.8) türetildi: Keycloak yükseltilince onunla karşılaştırın. -->
 <#import "template.ftl" as layout>
 <#import "field.ftl" as field>
 <#import "buttons.ftl" as buttons>
-<#-- Kilit mesajı alan hatası olarak gelir; alanın altında değil, üstteki uyarıda gösterilir ve kod formu çizilmez. -->
+<#-- Kilit mesajı alan hatası olarak gelir: üstte gösterilir, kod formu çizilmez. -->
 <#assign locked = messagesPerField.existsError('totp') && messagesPerField.get('totp') == msg("accountTemporarilyDisabledMessageTotp")>
 <@layout.registrationLayout displayMessage=(!messagesPerField.existsError('totp') || locked); section>
-<!-- template: login-otp.ftl (gise) -->
 
     <#if section="header">
         ${msg("giseOtpTitle")}
     <#elseif section="form">
-        <#-- Hesap kilidi (js/otp-lock.js): kalan süreyi, yenilenen sayfada ayrıca uyarıyı gösterir ve formu kaldırır.
-             Deneme sayısı ve süreler realm'deki failureFactor, waitIncrementSeconds ve maxDeltaTimeSeconds ile aynıdır. -->
+        <#-- Değerler realm'deki failureFactor, waitIncrementSeconds, maxDeltaTimeSeconds ile aynı olmalı. -->
         <div data-otp-lock data-account="${(auth.attemptedUsername)!''}" data-attempts="5" data-seconds="300" data-forget="43200"
              <#if locked>data-locked<#elseif messagesPerField.existsError('totp')>data-wrong</#if> hidden>
             <div class="${properties.kcAlertClass!} pf-m-danger" data-lock-alert>
@@ -48,7 +42,7 @@
 
             <@field.input name="otp" label=msg("loginOtpOneTime") autocomplete="one-time-code" fieldName="totp" autofocus=true />
 
-            <#-- Süre yalnızca ekranda: bitince giriş baştan başlar. Kodun kendisini Keycloak doğrular (30 sn'lik pencere). -->
+            <#-- Sayaç yalnızca ekranda; kodu Keycloak doğrular (30 sn'lik pencere). -->
             <p class="gise-otp-timer" role="timer" data-otp-timer data-seconds="120"
                data-restart-url="${url.loginRestartFlowUrl}" data-expired-message="${msg('giseOtpExpired')}">
                 ${msg("giseOtpRemaining")} <strong data-remaining>2:00</strong>

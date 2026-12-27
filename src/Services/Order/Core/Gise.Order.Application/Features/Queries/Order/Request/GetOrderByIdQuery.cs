@@ -3,7 +3,6 @@ using MediatR;
 
 namespace Gise.Order.Application.Features.Queries.Order.Request;
 
-// Yalnızca siparişin sahibi ve admin görür.
 public sealed class GetOrderByIdQuery : IRequest<GetOrderByIdResponse>
 {
     public Guid OrderId { get; set; }

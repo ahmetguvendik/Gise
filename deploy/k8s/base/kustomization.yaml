@@ -1,6 +1,4 @@
-# Gişe'nin tüm Kubernetes tanımı. Doğrudan değil, overlays/homelab üzerinden uygulanır (deploy.sh).
-# Yapılandırma dosyaları docker-compose'taki dosyalarla aynıdır (deploy/apisix, keycloak...): iki ortam tek kaynaktan beslenir;
-# bu yüzden derleme --load-restrictor LoadRestrictionsNone ile yapılır.
+# overlays/homelab üzerinden uygulanır; compose dosyaları için --load-restrictor LoadRestrictionsNone gerekir.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -23,7 +21,6 @@ resources:
   - infra/apisix.yaml
   - infra/client.yaml
   - infra/tls-proxy.yaml
-  # Kurulum işleri: deploy.sh çalıştırır; hazır olmalarını bekler.
   - infra/minio-init.yaml
   - infra/elastic-init.yaml
   - infra/apisix-init.yaml

@@ -8,7 +8,6 @@ import { ErrorAlert } from './ErrorAlert'
 interface Props {
   token: string
   venues: VenueSummary[]
-  /** Etkinlik taslak olarak açılır; çağıran, fiyat ve onaya gönderme için detay sayfasına götürür. */
   onCreated: (id: string) => void
 }
 
@@ -25,7 +24,7 @@ export function CreateEventForm({ token, venues, onCreated }: Props) {
     setBusy(true)
     setError(null)
     try {
-      // datetime-local saat dilimi taşımaz; tarayıcının yerel saati UTC'ye çevrilerek gönderilir.
+      // datetime-local saat dilimi taşımaz: yerel saat UTC'ye çevrilir.
       const result = await eventsApi.create(
         {
           title,

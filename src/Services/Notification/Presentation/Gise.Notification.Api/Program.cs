@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Loglar Kafka üzerinden Elasticsearch'e, izler Elastic APM'e (bkz. tasarım 8).
 builder.UseAppLogging("notification-api");
 builder.UseAppApm("notification-api");
 
@@ -17,14 +16,13 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
-// Şema açılışta migration'larla güncellenir. Aynı anda açılan kopyalar için EF Core
-// veritabanında kilit alır; migration'lar sırayla ve bir kez uygulanır.
+// Aynı anda açılan kopyalarda migration'ı EF kilitle tek kez uygular.
 await using (var scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider.GetRequiredService<NotificationDbContext>().Database.MigrateAsync();
 }
 
-// Her istek için tek satır (bkz. tasarım 8); en başta: hata yanıtları da yazılır.
+// En başta: hata yanıtları da loglansın.
 app.UseAppRequestLogging();
 
 app.MapAppHealthChecks();

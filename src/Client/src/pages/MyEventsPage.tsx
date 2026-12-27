@@ -10,7 +10,6 @@ import { ErrorAlert } from '../components/ErrorAlert'
 import { EventCard } from '../components/EventCard'
 import type { EventStatus, MyEvent, VenueSummary } from '../types'
 
-// Guard'ın arkasında: kullanıcı giriş yapmış ve organizatör ya da admin.
 export function MyEventsPage() {
   const auth = useAuth()
   const navigate = useNavigate()
@@ -18,7 +17,6 @@ export function MyEventsPage() {
   const [events, setEvents] = useState<MyEvent[] | null>(null)
   const [venues, setVenues] = useState<VenueSummary[]>([])
   const [error, setError] = useState<ApiError | null>(null)
-  // Organizatör yalnızca taslağı değiştirir; yayındakini admin yönetir.
   const actionLabel = (status: EventStatus) =>
     status === 'Draft' ? 'Düzenle →' : status === 'Published' && isAdmin(auth.user) ? 'Yönet →' : 'Görüntüle →'
 

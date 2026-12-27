@@ -8,8 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Gise.Catalog.IntegrationTests.Caching;
 
-// "Başladı mı" kontrolü önbelleğe girmez: özet önbellekten gelmiş olabilir, servis saate her çağrıda bakar. Sorgu burada
-// sahte bir handler'dır: başlamış bir etkinliğin özeti "önbellekten" gelmiş gibi verilir.
+// Servis saate her çağrıda bakar: özet önbellekten eski gelmiş olabilir.
 public sealed class CatalogGrpcServiceTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 15, 12, 0, 0, TimeSpan.Zero);
@@ -33,7 +32,6 @@ public sealed class CatalogGrpcServiceTests
             });
     }
 
-    // Servis yalnızca CancellationToken'ı kullanır; geri kalanı gRPC'nin soyut üyeleri.
     private sealed class FakeContext : ServerCallContext
     {
         protected override string MethodCore => "GetEventSummary";

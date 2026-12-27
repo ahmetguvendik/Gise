@@ -6,8 +6,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Gise.Catalog.UnitTests.Behaviors;
 
-// Önbellek davranışı (Telgraf'taki CachingBehavior + CanBeCached): isabet, ıska, yazılmayan yanıt, handler hatası ve
-// sürenin appsettings'ten (Cache:TtlMinutes:<grup>) okunması.
 public sealed class CachingBehaviorTests
 {
     private sealed class FakeCache : ICacheService
@@ -58,7 +56,6 @@ public sealed class CachingBehaviorTests
         public int Call { get; init; }
     }
 
-    // İzleyiciye göre değişebilen yanıt: yalnızca CanBeCached true ise saklanır.
     private sealed class ViewerReply : ICacheableResponse
     {
         public bool CanBeCached { get; init; }
@@ -69,7 +66,6 @@ public sealed class CachingBehaviorTests
     private static IConfiguration Config(params (string Key, string Value)[] ttls) => new ConfigurationBuilder()
         .AddInMemoryCollection(ttls.ToDictionary(t => $"Cache:TtlMinutes:{t.Key}", t => (string?)t.Value)).Build();
 
-    // Varsayılan yapılandırma: "Test" grubu 7 dakika.
     private CachingBehavior<TRequest, TResponse> Behavior<TRequest, TResponse>(IConfiguration? configuration = null)
         where TRequest : notnull where TResponse : class
         => new(_cache, configuration ?? Config(("Test", "7")), NullLogger<CachingBehavior<TRequest, TResponse>>.Instance);
@@ -173,7 +169,6 @@ public sealed class CachingBehaviorTests
     public async Task Hicbir_sure_tanimli_degilse_bes_dakika_kullanilir()
         => Assert.Equal(TimeSpan.FromMinutes(5), await WrittenDurationAsync(Config(), group: "Yok"));
 
-    // Sayı olmayan değer okumayı bozmaz: bir sonraki kaynağa (Default) düşülür.
     [Fact]
     public async Task Gecersiz_sure_Defaulta_duser()
         => Assert.Equal(TimeSpan.FromMinutes(4), await WrittenDurationAsync(Config(("Test", "abc"), ("Default", "4"))));
@@ -182,7 +177,6 @@ public sealed class CachingBehaviorTests
     public async Task Kesirli_sure_okunur()
         => Assert.Equal(TimeSpan.FromSeconds(30), await WrittenDurationAsync(Config(("Test", "0.5"))));
 
-    // 0 o grubun önbelleğini kapatır: ne okunur ne yazılır, handler her seferinde çalışır.
     [Fact]
     public async Task Sure_sifirsa_o_grubun_onbellegi_kapanir()
     {

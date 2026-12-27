@@ -9,6 +9,5 @@ public sealed class SearchUsersResponse
     public bool Enabled { get; set; }
     public bool EmailVerified { get; set; }
 
-    // Uygulamadan yönetilen rollerden kullanıcıda olanlar: organizer, gate-staff, admin.
     public List<string> Roles { get; set; } = [];
 }

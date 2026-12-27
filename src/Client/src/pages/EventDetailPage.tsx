@@ -25,13 +25,13 @@ export function EventDetailPage() {
   const [version, setVersion] = useState(0)
   const [notice, setNotice] = useState<string | null>(null)
 
-  // Yayındaki etkinliğin asıl görünümü 3D salon: parçası etkinlik ve mekân istekleriyle birlikte inmeye başlasın.
+  // 3D salon parçası etkinlik ve mekân istekleriyle birlikte inmeye başlasın.
   useEffect(() => {
     void import('../components/SeatMap3D')
   }, [])
 
   useEffect(() => {
-    // Taslağı yalnızca sahibi görür: sessiz giriş bitmeden istenirse token gitmez ve 404 döner.
+    // Sessiz giriş bitmeden istenirse token gitmez ve taslak 404 döner.
     if (!sessionReady) return
     let ignore = false
     eventsApi
@@ -85,7 +85,6 @@ export function EventDetailPage() {
   const owner = !!token && auth.user?.profile.sub === event.organizerId
   const canManage = !!token && (admin || owner)
   const cancelled = event.status === 'Cancelled'
-  // Geri bağlantısı, kullanıcının buraya büyük olasılıkla geldiği listeye döner.
   const back =
     event.status === 'PendingReview' && admin && !owner
       ? { to: '/onay-bekleyenler', label: 'Onay bekleyenler' }
@@ -122,14 +121,12 @@ export function EventDetailPage() {
         </svg>
         {venue.name}, {venue.city}
       </li>
-      {/* Yayındaki etkinlikte satış saati panelde sıra durumuyla yazar; yayından önce burada görünür. */}
       {event.salesStartsAt && event.status !== 'Published' && (
         <li>Satış başlangıcı: {formatDate(event.salesStartsAt)}</li>
       )}
     </ul>
   )
 
-  // Yayındaki etkinlikte asıl görünüm 3D salondur; etkinlik bilgisi yandaki panelin başında yazar.
   if (event.status === 'Published') {
     const stageInfo = (
       <div className="stage-info">
@@ -216,7 +213,6 @@ export function EventDetailPage() {
         </div>
       </section>
 
-      {/* Yayına çıkmamış etkinlikte (taslak, onay bekliyor) yöneten kişi bölümleri ve fiyatları görür. */}
       {!cancelled && (
         <section className="stack" aria-labelledby="bolumler">
           <h2 id="bolumler" className="section-title">

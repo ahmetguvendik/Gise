@@ -7,7 +7,7 @@ public static class Policies
 {
     public const string Admin = nameof(Admin);
 
-    // Sistem durumu yalnızca admin'in: servis adları, hata metinleri ve altyapı adresleri saldırgana keşif verir.
+    // Yalnızca admin: adlar, hata metinleri ve adresler saldırgana keşif verir.
     public static AuthorizationBuilder AddHealthCheckPolicies(this AuthorizationBuilder builder) => builder
         .AddPolicy(Admin, policy => policy.RequireRole(Roles.Admin));
 }

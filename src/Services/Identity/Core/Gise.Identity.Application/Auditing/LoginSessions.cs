@@ -1,11 +1,9 @@
 namespace Gise.Identity.Application.Auditing;
 
-// Token yalnızca bellekte durduğu için sayfa her yenilendiğinde uygulama Keycloak'a sessizce yeniden girer (prompt=none);
-// Keycloak bunu da LOGIN olarak yazar ve parolayla girişten ayırt edilemez (ayrıntılar aynı). Ayıran oturum kimliği:
-// oturumun ilk LOGIN'i asıl giriştir, aynı oturumdaki sonrakiler sayılmaz.
+// Sayfa yenilemedeki sessiz giriş de LOGIN yazılır: oturumun yalnızca ilk LOGIN'i asıl giriştir.
 public static class LoginSessions
 {
-    // Keycloak olayları yeniden eskiye verir; sonuç da yeniden eskiye.
+    // Keycloak yeniden eskiye verir; sonuç da öyle.
     public static IReadOnlyList<KeycloakSecurityEvent> WithoutRepeatedLogins(IReadOnlyList<KeycloakSecurityEvent> newestFirst)
     {
         var seenSessions = new HashSet<string>();
@@ -24,7 +22,7 @@ public static class LoginSessions
         return kept;
     }
 
-    // remember: oturum ilk kez görülüyorsa true döner ve oturumu hatırlar.
+    // remember: oturum ilk kez görülüyorsa true döner.
     public static bool IsRepeatedLogin(KeycloakSecurityEvent securityEvent, Func<string, bool> remember)
         => securityEvent.Type == SecurityEventTypes.Login
            && securityEvent.SessionId is { Length: > 0 } sessionId

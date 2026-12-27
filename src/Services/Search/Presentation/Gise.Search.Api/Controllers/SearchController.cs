@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Gise.Search.Api.Controllers;
 
-// Herkese açık: ana sayfadaki etkinlik listesi, arama ve öneriler.
 [ApiController]
 [Route("api/search")]
 public sealed class SearchController : ControllerBase
@@ -17,7 +16,6 @@ public sealed class SearchController : ControllerBase
         _mediator = mediator;
     }
 
-    // q, city, from, to, page, pageSize; hepsi isteğe bağlı. Boş arama yaklaşan etkinlikleri tarihe göre döndürür.
     [HttpGet("events")]
     public async Task<ActionResult<SearchEventsResponse>> SearchEvents([FromQuery] SearchEventsQuery query, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(query, cancellationToken));

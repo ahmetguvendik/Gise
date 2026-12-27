@@ -35,7 +35,6 @@ public sealed class SetEventPosterCommandHandler : IRequestHandler<SetEventPoste
         var entity = await _eventRepository.GetForUpdateAsync(request.EventId, cancellationToken)
             ?? throw NotFoundException.Event(request.EventId);
 
-        // Bilgi ve fiyatla aynı kurallar: taslağı sahibi ve admin, yayındakini yalnızca admin değiştirir.
         if (!request.IsAdmin && entity.OrganizerId != request.UserId)
             throw ForbiddenException.NotEventOwner(entity.Id);
 
@@ -48,7 +47,6 @@ public sealed class SetEventPosterCommandHandler : IRequestHandler<SetEventPoste
         if (entity.Status == EventStatus.Published && !request.IsAdmin)
             throw ForbiddenException.PublishedEventAdminOnly(entity.Id);
 
-        // Yönetici yetkisiyle değişiklik (başkasının etkinliği ya da yayındaki etkinlik) son 5 dakikada 2FA ister.
         if ((entity.OrganizerId != request.UserId || entity.Status == EventStatus.Published) && !request.HasRecentTwoFactor)
             throw ForbiddenException.TwoFactorRequired();
 
@@ -58,7 +56,6 @@ public sealed class SetEventPosterCommandHandler : IRequestHandler<SetEventPoste
         entity.PosterKey = string.IsNullOrEmpty(request.PosterKey) ? null : request.PosterKey;
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Değişen veri önbellekte eski kalmasın (Telgraf gibi: kaydettikten sonra anahtar silinir).
         await _cache.RemoveAsync(CacheKeys.ForEvent(request.EventId), cancellationToken);
 
         return new SetEventPosterResponse

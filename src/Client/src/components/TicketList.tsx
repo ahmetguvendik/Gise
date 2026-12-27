@@ -11,20 +11,17 @@ import { TicketStatusBadge } from './TicketStatusBadge'
 
 interface Props {
   tickets: TicketItem[]
-  /** Sipariş sayfasında etkinlik zaten başlıkta yazıyor. */
   showEvent?: boolean
-  /** Biletlerim'de: aktarma ve geri alma. İşlem sonrası onChanged listeyi yeniler. */
   allowTransfer?: boolean
   onChanged?: () => void
 }
 
-// Biletlerim ve sipariş sayfası. PDF'te QR var; kod kapıda elle girilebilsin diye burada da yazılır.
+// Kod kapıda elle girilebilsin diye PDF dışında burada da yazılır.
 export function TicketList({ tickets, showEvent = true, allowTransfer = false, onChanged }: Props) {
   const auth = useAuth()
   const token = auth.user?.access_token ?? ''
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<ApiError | null>(null)
-  // Aktarım formu açık olan bilet.
   const [transferring, setTransferring] = useState<string | null>(null)
   const [email, setEmail] = useState('')
 

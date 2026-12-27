@@ -10,21 +10,18 @@ interface Props {
 
 type Rows = VenueSectionInput['rows']
 
-// Sunucudaki sınırlarla aynı (VenueSectionInputValidator: sırada 1-100 koltuk); asıl kontrol backend'de.
+// VenueSectionInputValidator ile aynı; asıl kontrol backend'de.
 const MAX_SEATS_PER_ROW = 100
 const MAX_ROWS = 60
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, Math.trunc(Number.isFinite(value) ? value : min)))
 
-// Sıra adları: 26 sıraya kadar A, B, C…; daha fazlasında 1, 2, 3…
 const rowName = (index: number, total: number) => (total <= 26 ? String.fromCharCode(65 + index) : String(index + 1))
 
-// Düzenli bir ızgaradan sıralar üretir: ilk sıra `first` koltuk, her sıra bir öncekinden `step` fazla.
 function buildRows(count: number, first: number, step: number): Rows {
   return Array.from({ length: count }, (_, i) => ({ row: rowName(i, count), seatCount: clamp(first + step * i, 1, MAX_SEATS_PER_ROW) }))
 }
 
-// Sıralar tam olarak buildRows'un ürettiği biçimdeyse sayıları döner; elle adlandırılmış ya da düzensizse null.
 function gridOf(rows: Rows) {
   if (rows.length === 0) return null
   const first = rows[0].seatCount

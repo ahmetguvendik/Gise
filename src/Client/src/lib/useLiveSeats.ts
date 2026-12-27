@@ -2,13 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { HttpTransportType, HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import type { SeatsChanged } from '../types'
 
-// Koltuk haritasının anlık güncellenmesi (SeatMap, bkz. tasarım 3.11). Bağlantı gateway üzerinden yalnızca WebSocket'le
-// kurulur; kopunca kendisi yeniden bağlanır. İzleme başlayınca ve yeniden bağlanınca onResync çağrılır: arada kaçan
-// değişiklikler için harita baştan yüklenir. Bağlantı hiç kurulamazsa harita yalnızca anlık olmaz, sayfa çalışmaya devam
-// eder. Dönen değer: güncellemeler şu an geliyor mu.
+// Yeniden bağlanınca onResync: arada kaçan değişiklikler için harita baştan yüklenir.
 export function useLiveSeats(eventId: string, onChange: (change: SeatsChanged) => void, onResync: () => void) {
   const [live, setLive] = useState(false)
-  // Bağlantı her render'da yeniden kurulmasın; geri çağrıların en güncel hâli burada tutulur.
+  // Bağlantı her render'da yeniden kurulmasın diye geri çağrılar ref'te tutulur.
   const handlers = useRef({ onChange, onResync })
   useEffect(() => {
     handlers.current = { onChange, onResync }

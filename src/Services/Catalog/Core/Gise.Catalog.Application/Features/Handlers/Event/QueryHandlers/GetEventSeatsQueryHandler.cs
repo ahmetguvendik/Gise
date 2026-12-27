@@ -23,14 +23,12 @@ public sealed class GetEventSeatsQueryHandler : IRequestHandler<GetEventSeatsQue
         var entity = await _eventRepository.GetByIdAsync(request.EventId, cancellationToken)
             ?? throw NotFoundException.Event(request.EventId);
 
-        // Koltuk stoğu yalnızca satışa açılmış etkinlik için kurulur.
         if (entity.Status != EventStatus.Published)
             throw BusinessException.EventNotPublished(entity.Id);
 
         var venue = await _venueRepository.GetWithLayoutAsync(entity.VenueId, cancellationToken)
             ?? throw NotFoundException.Venue(entity.VenueId);
 
-        // Yayındaki etkinlikte her bölümün fiyatı vardır (yayınlama ve fiyat uçları bunu garanti eder).
         var prices = entity.PriceCategories.ToDictionary(p => p.SectionId, p => p.Price);
 
         return new GetEventSeatsResponse

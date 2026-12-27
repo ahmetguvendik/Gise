@@ -37,7 +37,6 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
 
     public async Task<CreateOrderResponse> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
     {
-        // Etkinlik satışta değilse sipariş hiç açılmaz; müşteri hatayı hemen görür.
         var summary = await _catalogClient.GetEventSummaryAsync(request.EventId, cancellationToken);
 
         var order = new Domain.Entities.Order
@@ -57,7 +56,7 @@ public sealed class CreateOrderCommandHandler : IRequestHandler<CreateOrderComma
 
         await _orderRepository.AddAsync(order, cancellationToken);
 
-        // Saga'yı başlatır. Bus outbox: mesaj siparişle aynı SaveChanges'te yazılır; sipariş kaydedilmezse mesaj da gitmez.
+        // Bus outbox: mesaj siparişle aynı SaveChanges'te yazılır.
         await _publishEndpoint.Publish(new OrderSubmitted
         {
             OrderId = order.Id,

@@ -3,9 +3,7 @@ import type { ProblemDetails } from '../types'
 export class ApiError extends Error {
   readonly status: number
   readonly fieldErrors: Record<string, string[]>
-  /** Ayrıntı, ör. "Fiyatı olmayan bölümler: Balkon." */
   readonly detail?: string
-  /** Merkezi hata kodu, ör. "TICKET_WRONG_EVENT"; aynı HTTP durumundaki hataları ayırmak için. */
   readonly code?: string
 
   constructor(status: number, message: string, fieldErrors: Record<string, string[]> = {}, detail?: string, code?: string) {
@@ -25,7 +23,7 @@ interface RequestOptions {
   method?: string
   body?: unknown
   token?: string
-  /** "Cache-Control: no-cache": sunucudaki kısa süreli önbelleğin eski sonucu yetmez (ör. koltuk haritası). */
+  /** Sunucunun kısa süreli önbelleği atlanır. */
   noCache?: boolean
 }
 
@@ -56,8 +54,7 @@ export async function request<T>(path: string, { method = 'GET', body, token, no
     )
   }
 
-  // Gövdesiz başarılı yanıtlar (204 ya da sipariş iptalindeki gibi boş 202) JSON değildir: önce metin okunur,
-  // yalnızca doluysa ayrıştırılır; boşsa undefined döner.
+  // 204 ve boş 202 JSON değildir: önce metin okunur.
   const text = await response.text()
   return (text ? JSON.parse(text) : undefined) as T
 }

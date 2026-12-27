@@ -50,7 +50,6 @@ public sealed class CancelEventCommandHandler : IRequestHandler<CancelEventComma
         entity.CancelledAt = now;
         entity.CancellationReason = request.Reason.Trim();
 
-        // Durumla aynı SaveChanges'te: Reservation satışı durduracak, Order ve Payment iade edecek.
         await _outboxMessageRepository.AddCatalogEventAsync(entity.Id, new EventCancelled
         {
             EventId = entity.Id,
@@ -60,7 +59,6 @@ public sealed class CancelEventCommandHandler : IRequestHandler<CancelEventComma
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Değişen veri önbellekte eski kalmasın (Telgraf gibi: kaydettikten sonra anahtar silinir).
         await _cache.RemoveAsync(CacheKeys.ForEvent(request.EventId), cancellationToken);
 
         return new CancelEventResponse

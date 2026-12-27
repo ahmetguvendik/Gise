@@ -9,9 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Gise.Identity.Infrastructure.Keycloak;
 
-// Kullanıcı arama, realm rolü verme/alma ve hesabı açıp kapatma, gise-identity-roles servis hesabıyla (query-users,
-// view-users, manage-users). Keycloak bu hesaba kendi yönetici rollerini (realm-admin) verdirmez; denendi, 403. Rolün kimliği
-// rol uçlarından değil (view-realm ister) kullanıcının atanabilir/atanmış rol listesinden alınır.
+// Rol kimliği kullanıcının rol listesinden alınır: rol uçları view-realm ister.
 public sealed class KeycloakUserAdmin : IKeycloakUserAdmin
 {
     private readonly IHttpClientFactory _httpClientFactory;
@@ -30,9 +28,7 @@ public sealed class KeycloakUserAdmin : IKeycloakUserAdmin
             : throw new InvalidOperationException("Keycloak:AdminUrl ayarı eksik.");
     }
 
-    // Servis hesapları listede yer almaz (Keycloak varsayılanı). Keycloak'ın araması varsayılan olarak baştan eşleşir
-    // ("gise", "admin@gise.local"u bulmaz); *…* ile içinde geçen aranır. Kullanıcının yazdığı * ve " atılır, aramanın
-    // biçimini değiştirmesin.
+    // Keycloak baştan eşler, *…* içinde arar; kullanıcının * ve " işaretleri atılır.
     public async Task<IReadOnlyList<KeycloakUser>> SearchUsersAsync(string search, int first, int max, CancellationToken cancellationToken = default)
     {
         var users = await GetAsync<List<UserRepresentation>>(
@@ -44,7 +40,6 @@ public sealed class KeycloakUserAdmin : IKeycloakUserAdmin
             .ToList();
     }
 
-    // Listeyle aynı kural: servis hesapları sayılmaz (denendi: liste ve sayım tutarlı).
     public Task<int> CountUsersAsync(string search, CancellationToken cancellationToken = default)
         => GetAsync<int>($"/users/count?{SearchFilter(search)}".TrimEnd('&', '?'), userId: null, cancellationToken);
 
@@ -68,7 +63,7 @@ public sealed class KeycloakUserAdmin : IKeycloakUserAdmin
         var available = await GetAsync<List<RoleRepresentation>>($"/users/{Escape(userId)}/role-mappings/realm/available", userId, cancellationToken);
         var match = available.FirstOrDefault(r => r.Name == role);
 
-        // Atanabilirler arasında yoksa ya zaten var ya da realm'de böyle bir rol yok (adlar AssignableRoles'ta sabit).
+        // Listede yoksa rol zaten verilmiştir (adlar AssignableRoles'ta sabit).
         if (match is null)
         {
             if ((await GetMappedRolesAsync(userId, cancellationToken)).Any(r => r.Name == role))
@@ -89,8 +84,7 @@ public sealed class KeycloakUserAdmin : IKeycloakUserAdmin
         await SendRoleMappingAsync(HttpMethod.Delete, userId, match, cancellationToken);
     }
 
-    // Keycloak güncellemede gönderilmeyen kullanıcı alanlarını (profil öznitelikleri) silebilir; bu yüzden kayıt olduğu gibi
-    // okunur, yalnızca enabled değiştirilip bütünüyle geri yazılır.
+    // Keycloak gönderilmeyen alanları silebilir: kayıt bütünüyle geri yazılır.
     public async Task SetEnabledAsync(string userId, bool enabled, CancellationToken cancellationToken = default)
     {
         var user = await GetAsync<JsonObject>($"/users/{Escape(userId)}", userId, cancellationToken);
@@ -153,6 +147,6 @@ public sealed class KeycloakUserAdmin : IKeycloakUserAdmin
         bool Enabled,
         bool EmailVerified);
 
-    // Rol eşlemesi gönderilirken Keycloak kimlik ve adı birlikte ister.
+    // Keycloak rol eşlemesinde kimlik ve adı birlikte ister.
     private sealed record RoleRepresentation(string Id, string Name);
 }

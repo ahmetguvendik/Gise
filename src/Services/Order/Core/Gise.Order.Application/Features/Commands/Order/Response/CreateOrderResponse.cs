@@ -4,6 +4,6 @@ public sealed class CreateOrderResponse
 {
     public Guid OrderId { get; set; }
 
-    // Hep "Pending": koltuklar arkada tutulur, istemci siparişi sorgulayarak sonucu görür.
+    // Hep "Pending": koltuklar arkada tutulur.
     public string Status { get; set; } = string.Empty;
 }

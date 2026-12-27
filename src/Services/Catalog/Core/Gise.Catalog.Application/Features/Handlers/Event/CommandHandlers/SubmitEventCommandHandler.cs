@@ -37,7 +37,6 @@ public sealed class SubmitEventCommandHandler : IRequestHandler<SubmitEventComma
         if (!request.IsAdmin && entity.OrganizerId != request.UserId)
             throw ForbiddenException.NotEventOwner(entity.Id);
 
-        // Başkasının etkinliğinde işlem yönetici yetkisidir: son 5 dakikada 2FA ister.
         if (entity.OrganizerId != request.UserId && !request.HasRecentTwoFactor)
             throw ForbiddenException.TwoFactorRequired();
 
@@ -50,7 +49,6 @@ public sealed class SubmitEventCommandHandler : IRequestHandler<SubmitEventComma
         if (entity.StartsAt <= _timeProvider.GetUtcNow().UtcDateTime)
             throw BusinessException.EventAlreadyStarted(entity.Id);
 
-        // Admin yarım taslakla uğraşmasın: yayın için gereken her şey gönderirken de aranır.
         var sections = await _venueRepository.GetSectionsAsync(entity.VenueId, cancellationToken);
         var unpriced = sections
             .Where(s => entity.PriceCategories.All(p => p.SectionId != s.Id))
@@ -59,12 +57,10 @@ public sealed class SubmitEventCommandHandler : IRequestHandler<SubmitEventComma
         if (unpriced.Count > 0)
             throw BusinessException.MissingSectionPrices(unpriced);
 
-        // Taslağı başka servis bilmiyor; olay gönderilmez.
         entity.Status = EventStatus.PendingReview;
         entity.ReturnReason = null;
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Değişen veri önbellekte eski kalmasın (Telgraf gibi: kaydettikten sonra anahtar silinir).
         await _cache.RemoveAsync(CacheKeys.ForEvent(request.EventId), cancellationToken);
     }
 }

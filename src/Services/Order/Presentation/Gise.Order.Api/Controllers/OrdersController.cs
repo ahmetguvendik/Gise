@@ -25,16 +25,14 @@ public sealed class OrdersController : ControllerBase
         _mediator = mediator;
     }
 
-    // 202: sipariş açıldı, koltuklar arkada tutuluyor; sonucu GET {id} gösterir.
     [HttpPost]
     public async Task<ActionResult<CreateOrderResponse>> Create([FromBody] CreateOrderCommand command, CancellationToken cancellationToken)
     {
         command.CustomerId = User.FindFirst("sub")?.Value
             ?? throw UnauthorizedException.MissingClaim("sub");
-        // Bilet e-postası için; token'da yoksa bildirim gönderilmez, sipariş yine açılır.
+        // Token'da e-posta yoksa sipariş yine açılır; bildirim gitmez.
         command.CustomerEmail = User.FindFirst("email")?.Value ?? string.Empty;
-        // Keycloak ad ve soyada 255'er karakter izin veriyor; ad yalnızca e-postadaki selamlamada kullanıldığı için
-        // sütuna (200) sığacak kadarı alınır, uzun adlı kullanıcının siparişi veritabanında reddedilmez.
+        // Keycloak adı 200 karakteri aşabilir: sütuna sığacak kadarı alınır.
         var name = User.FindFirst("name")?.Value ?? string.Empty;
         command.CustomerName = name.Length > MaxCustomerNameLength ? name[..MaxCustomerNameLength] : name;
 
@@ -58,7 +56,6 @@ public sealed class OrdersController : ControllerBase
             IsAdmin = User.IsInRole(Roles.Admin)
         }, cancellationToken));
 
-    // 202: ödeme isteği alındı; ödeme arkada yapılır, sonucu GET {id} gösterir.
     [HttpPost("{id:guid}/pay")]
     public async Task<ActionResult<PayOrderResponse>> Pay(Guid id, [FromBody] PayOrderCommand command, CancellationToken cancellationToken)
     {
@@ -70,7 +67,6 @@ public sealed class OrdersController : ControllerBase
         return AcceptedAtAction(nameof(GetById), new { id }, result);
     }
 
-    // 202: vazgeçme isteği alındı; koltuklar arkada bırakılır, sipariş iptal olur.
     [HttpPost("{id:guid}/cancel")]
     public async Task<IActionResult> Cancel(Guid id, CancellationToken cancellationToken)
     {

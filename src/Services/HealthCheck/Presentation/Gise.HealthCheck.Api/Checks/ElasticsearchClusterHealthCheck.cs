@@ -5,8 +5,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Gise.HealthCheck.Api.Checks;
 
-// Elasticsearch kümesinin durumu (_cluster/health). Tek düğümde yeşil değil sarı normaldir (kopya atanacak ikinci düğüm
-// yok); yalnızca kırmızı (birincil parça eksik) sağlıksız sayılır. Salt okunur hesapla (health_reader, "monitor" izni).
+// Tek düğümde sarı normaldir: yalnızca kırmızı sağlıksız sayılır.
 internal sealed class ElasticsearchClusterHealthCheck : IHealthCheck
 {
     private readonly IHttpClientFactory _httpClientFactory;

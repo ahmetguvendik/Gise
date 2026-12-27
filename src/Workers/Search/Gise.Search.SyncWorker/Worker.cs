@@ -8,13 +8,9 @@ using Gise.Search.Domain.Documents;
 
 namespace Gise.Search.SyncWorker;
 
-// Arama dizinini Catalog'dan düzenli olarak baştan kurar (bkz. tasarım 3.10): yayındaki etkinlikler gRPC ile sayfa sayfa
-// alınır, her sayfanın koltuk durumu Reservation'dan eklenir ("Tükendi", "Son N bilet"), yeni dizine yazılır, arama tek
-// adımda yeni dizine geçer. İptal edilen ya da başlamış etkinlik bir sonraki turda düşer. Kafka dinlemez. Ayarlar
-// appsettings'teki Sync, Catalog ve Reservation bölümlerinden.
 public sealed class Worker : BackgroundService
 {
-    // gRPC'de bir sayfadaki etkinlik sayısı; Catalog en fazla 500 kabul ediyor.
+    // Catalog en fazla 500 kabul ediyor.
     private const int PageSize = 200;
 
     private readonly IEventIndex _eventIndex;
@@ -54,28 +50,25 @@ public sealed class Worker : BackgroundService
             var delay = _interval;
             try
             {
-                // Her tur APM'de tek işlem: gRPC ve Elasticsearch çağrıları onun altında görünür, ayrı ayrı işlem açmaz.
                 using var activity = AppTracing.StartLinked("search.sync", traceParent: null);
                 var count = await _eventIndex.ReplaceAllAsync(FetchPublishedEventsAsync(stoppingToken), stoppingToken);
-                // Debug: her turda yazılırdı; tur APM'de görünür (search.sync), hata ayrıca loglanır.
                 _logger.LogDebug("Arama dizini yenilendi: {Count} etkinlik.", count);
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
-                // Catalog ya da Elasticsearch yok: arama eski dizinle devam eder, kısa süre sonra tekrar denenir.
+                // Arama eski dizinle devam eder.
                 _logger.LogError(ex, "Arama dizini yenilenemedi.");
                 delay = _retryDelay;
             }
 
-            // try/catch'in dışında: hata alıp dönmeye devam eden döngü canlıdır; asılı kalan döngü
-            // bu satıra hiç ulaşamaz ve sağlık kontrolü bunu yakalar.
+            // try/catch dışında: hata alan döngü canlıdır; yalnızca asılı kalan nabız atamaz.
             _heartbeat.Beat();
 
             await Task.Delay(delay, stoppingToken);
         }
     }
 
-    // Sayfalar sırayla istenir. Tur sürerken yayınlanan bir etkinlik sayfaları kaydırıp atlanırsa bir sonraki turda gelir.
+    // Tur sırasında yayınlanıp atlanan etkinlik bir sonraki turda gelir.
     private async IAsyncEnumerable<EventDocument> FetchPublishedEventsAsync([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         for (var page = 0; ; page++)
@@ -85,7 +78,7 @@ public sealed class Worker : BackgroundService
                 deadline: DateTime.UtcNow.Add(_grpcTimeout),
                 cancellationToken: cancellationToken);
 
-            // Reservation'a ulaşılamazsa tur başarısız olur, arama eski dizinle (son bilinen koltuk durumuyla) sürer.
+            // Reservation yoksa tur başarısız olur: arama son bilinen koltuk durumuyla sürer.
             var availability = new Dictionary<string, EventAvailability>();
             if (reply.Events.Count > 0)
             {
@@ -104,7 +97,6 @@ public sealed class Worker : BackgroundService
         }
     }
 
-    // Stoğu henüz kurulmamış etkinlikte koltuk bilgisi boş kalır; ana sayfa rozet göstermez.
     private static EventDocument ToDocument(PublishedEventItem item, EventAvailability? availability) => new()
     {
         Id = Guid.Parse(item.EventId),

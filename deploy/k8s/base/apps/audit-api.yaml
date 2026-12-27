@@ -1,5 +1,3 @@
-# deploy/docker-compose.yml'deki audit-api tanımından (ortam değişkenleri aynı; gizliler Secret'tan). Dış adres appsettings.Staging.json'da.
-# Ortak kısımlar (sağlık probları, kaynak limitleri, enableServiceLinks...) ../patch-apps.yaml'da.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

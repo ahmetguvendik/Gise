@@ -9,7 +9,6 @@ function section(name: string, zone: SectionZone, level: number, rows: number, s
 const flat = (count: number) => () => count
 const grow = (from: number, step: number) => (row: number) => from + step * row
 
-/** Her mekân tipi için gerçekçi boyutlarda örnek yerleşim; yönetici üzerinden değiştirir. */
 export function venueTemplate(type: VenueType): VenueSectionInput[] {
   switch (type) {
     case 'Theater':

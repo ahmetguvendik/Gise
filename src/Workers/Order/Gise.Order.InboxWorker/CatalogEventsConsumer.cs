@@ -7,11 +7,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gise.Order.InboxWorker;
 
-// Catalog'un olaylarını Kafka'dan okuyup inbox'a yazar, sonra offset'i onaylar (bkz. tasarım 2.2). Inbox'ı aynı process'teki
-// Worker işler. API'ler mesaj dinlemez; Telgraf'ta bu tüketici API'deydi.
 public sealed class CatalogEventsConsumer : BackgroundService
 {
-    // Kapanma sinyalinin en geç ne kadar sürede fark edileceği; ayar değeri değil.
+    // Kapanma en geç bu sürede fark edilir; ayar değeri değil.
     private static readonly TimeSpan PollTimeout = TimeSpan.FromSeconds(1);
 
     private readonly IServiceScopeFactory _scopeFactory;
@@ -31,7 +29,7 @@ public sealed class CatalogEventsConsumer : BackgroundService
         _consumerGroup = kafka["ConsumerGroup"] ?? throw new InvalidOperationException("Kafka:ConsumerGroup ayarı eksik.");
         _errorBackoff = TimeSpan.FromSeconds(kafka.GetValue<int>("ErrorBackoffSeconds"));
 
-        // 0 ya da eksik ayar tüketiciyi her turda yeniden kurardı; açılışta düşsün.
+        // 0 ya da eksik ayar tüketiciyi her turda yeniden kurardı: açılışta düşsün.
         var rejoinSeconds = kafka.GetValue<int>("RejoinTimeoutSeconds");
         if (rejoinSeconds <= 0)
             throw new InvalidOperationException("Kafka:RejoinTimeoutSeconds ayarı eksik ya da 0.");
@@ -40,17 +38,14 @@ public sealed class CatalogEventsConsumer : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // Consume() bloklayan bir çağrı; uygulamanın açılışını tutmasın.
+        // Consume() bloklar; uygulamanın açılışını tutmasın.
         await Task.Yield();
 
-        // ConsumeAsync gruptan düşen tüketiciyi bırakıp döner; kapanma istenmedikçe yenisi kurulur.
         while (!stoppingToken.IsCancellationRequested)
             await ConsumeAsync(stoppingToken);
     }
 
-    // Bir tüketici kurar; kapanma istenene ya da gruptan düşene kadar okur. Gruptan düşme: Kafka kısa süre yanıt vermeyince
-    // grup oturumu zaman aşımına uğrar, üye gruptan atılır ve kendiliğinden geri dönmeyebilir; tüketici hata vermeden boşta
-    // kalır, sağlık kontrolü de görmez. Bölüm ataması _rejoinTimeout boyunca boş kalırsa tüketici bırakılır.
+    // Gruptan atılan tüketici hata vermeden boşta kalabilir: atama uzun süre boşsa yenisi kurulur.
     private async Task ConsumeAsync(CancellationToken stoppingToken)
     {
         using var consumer = new ConsumerBuilder<string, string>(new ConsumerConfig
@@ -58,14 +53,12 @@ public sealed class CatalogEventsConsumer : BackgroundService
             BootstrapServers = _bootstrapServers,
             GroupId = _consumerGroup,
             AutoOffsetReset = AutoOffsetReset.Earliest,
-            // Offset yalnızca mesaj inbox'a yazıldıktan sonra onaylanır.
             EnableAutoCommit = false
         }).Build();
 
         consumer.Subscribe(Kafka.CatalogEventsTopic);
         _logger.LogInformation("Kafka tüketicisi başladı: {Topic}", Kafka.CatalogEventsTopic);
 
-        // Topic yokluğu her turda yeniden loglanmasın.
         var topicMissingLogged = false;
         DateTime? withoutAssignmentSince = null;
 
@@ -78,7 +71,7 @@ public sealed class CatalogEventsConsumer : BackgroundService
             }
             else if (!topicMissingLogged)
             {
-                // Topic yokken atama olmaması beklenen durum; o zaman süre sayılmaz.
+                // Topic yokken atama olmaması beklenen durum; süre sayılmaz.
                 withoutAssignmentSince ??= DateTime.UtcNow;
                 if (DateTime.UtcNow - withoutAssignmentSince.Value > _rejoinTimeout)
                 {
@@ -97,7 +90,7 @@ public sealed class CatalogEventsConsumer : BackgroundService
 
                 await SaveToInboxAsync(result, stoppingToken);
 
-                // Inbox'a yazıldıktan sonra: arada çökülürse mesaj yeniden gelir, inbox tekrarı yakalar.
+                // Inbox'a yazımdan sonra: çökülürse mesaj yeniden gelir, inbox tekrarı yakalar.
                 consumer.Commit(result);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -118,7 +111,7 @@ public sealed class CatalogEventsConsumer : BackgroundService
             {
                 _logger.LogError(ex, "Kafka mesajı inbox'a yazılamadı.");
 
-                // Okuma konumu bellekte ilerledi; geri sarılmazsa yazılamayan mesaj yeniden başlatılana kadar atlanırdı.
+                // Geri sarılmazsa yazılamayan mesaj yeniden başlatılana kadar atlanırdı.
                 if (result is not null)
                     consumer.Seek(result.TopicPartitionOffset);
 
@@ -132,7 +125,7 @@ public sealed class CatalogEventsConsumer : BackgroundService
         }
         catch (Exception ex)
         {
-            // Kafka yanıt vermiyorsa kapanış da başarısız olabilir; yeni tüketici yine kurulur.
+            // Kapanış da başarısız olabilir; yeni tüketici yine kurulur.
             _logger.LogWarning(ex, "Kafka tüketicisi kapatılamadı.");
         }
     }
@@ -140,7 +133,7 @@ public sealed class CatalogEventsConsumer : BackgroundService
     private async Task SaveToInboxAsync(ConsumeResult<string, string> result, CancellationToken cancellationToken)
     {
         var headers = result.Message.Headers;
-        // message-id başlığı olmayan mesaj için konumu tekil kimlik sayılır.
+        // message-id başlığı yoksa mesajın konumu tekil kimlik sayılır.
         var messageId = ReadHeader(headers, Kafka.MessageIdHeader)
             ?? $"{result.Topic}:{result.Partition.Value}:{result.Offset.Value}";
 

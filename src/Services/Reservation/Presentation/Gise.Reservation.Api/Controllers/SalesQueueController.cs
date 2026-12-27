@@ -8,8 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Gise.Reservation.Api.Controllers;
 
-// Satış saati olan etkinliğin bekleme sırası (bkz. tasarım 5.2). Sıradaki yer hesaba verilir, bu yüzden giriş gerekir.
-// Sıraya bir kez POST ile girilir (denetim kaydına yazılır); sonraki yoklamalar GET ile.
+// Sıraya bir kez POST ile girilir (denetime yazılır); yoklama GET ile.
 [ApiController]
 [Authorize]
 [Route("api/reservation/events/{eventId:guid}/queue")]

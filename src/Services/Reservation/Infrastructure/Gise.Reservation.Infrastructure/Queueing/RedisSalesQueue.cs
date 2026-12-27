@@ -4,11 +4,10 @@ using StackExchange.Redis;
 
 namespace Gise.Reservation.Infrastructure.Queueing;
 
-// Etkinlik başına sıralı küme "queue:{etkinlik}": üye müşteri, puan sıradaki yeri. Satış açılmadan gelenler [0,1)
-// arasında rastgele puan alır (kura), sonradan gelenler 1 + geçen saniye; böylece kurayla dizilenler hep öndedir.
+// Satıştan önce gelenler [0,1) kura puanı, sonrakiler 1 + geçen saniye alır: kuradakiler hep önde.
 public sealed class RedisSalesQueue : ISalesQueue
 {
-    // NX: sırada yeri olan yeniden gelince yeri değişmez.
+    // NX: sıradaki yer değişmez.
     private const string JoinScript = @"
         redis.call('ZADD', KEYS[1], 'NX', ARGV[2], ARGV[1])
         redis.call('EXPIREAT', KEYS[1], ARGV[3])

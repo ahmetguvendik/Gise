@@ -13,23 +13,20 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Loglar Kafka üzerinden Elasticsearch'e, izler Elastic APM'e (bkz. tasarım 8).
 builder.UseAppLogging("reservation-api");
 builder.UseAppApm("reservation-api");
 
-// Model bağlama aşamasındaki 400'ler de Türkçe ve aynı biçimde (ErrorHandling/ModelValidationResponses).
 builder.Services.AddControllers().AddTurkishModelValidation();
 builder.Services.AddGrpc();
 
-// gRPC (8081) servisler arası token ister (bkz. tasarım 6). REST uçları herkese açık okuma: kullanıcı kimliği kurulmaz.
+// gRPC servis token'ı ister; REST herkese açık okuma.
 builder.Services.AddInternalAuthentication(builder.Configuration);
-// Kullanıcı girişi (bekleme sırası); koltuk haritası herkese açık kalır.
+// Yalnızca bekleme sırası giriş ister.
 builder.Services.AddKeycloakAuthentication(builder.Configuration).AddReservationGrpcPolicies();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
 {
-    // Gövdesiz 404 yanıtları da Türkçe başlıklı ProblemDetails olarak döner.
     context.ProblemDetails.Title = context.ProblemDetails.Status switch
     {
         StatusCodes.Status404NotFound when context.Exception is null => "İstenen adres bulunamadı.",
@@ -47,14 +44,13 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
-// Şema açılışta migration'larla güncellenir. Aynı anda açılan kopyalar için EF Core
-// veritabanında kilit alır; migration'lar sırayla ve bir kez uygulanır.
+// Aynı anda açılan kopyalarda migration'ı EF kilitle tek kez uygular.
 await using (var scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider.GetRequiredService<ReservationDbContext>().Database.MigrateAsync();
 }
 
-// Her istek için tek satır (bkz. tasarım 8); en başta: hata yanıtları da yazılır.
+// En başta: hata yanıtları da loglansın.
 app.UseAppRequestLogging();
 
 app.UseExceptionHandler();

@@ -3,8 +3,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace Gise.Search.Infrastructure.Posters;
 
-// Catalog'un afiş adresleriyle aynı biçim: temel anahtar + "-{genişlik}.webp". Ayarlar appsettings'teki Posters
-// bölümünden; Catalog'un Storage ayarlarıyla aynı olmalı.
+// Catalog'un Storage ayarlarıyla aynı olmalı.
 public sealed class PosterUrlResolver : IPosterUrlResolver
 {
     private readonly string _publicBase;

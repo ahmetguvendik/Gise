@@ -6,7 +6,6 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Loglar Kafka üzerinden Elasticsearch'e, izler Elastic APM'e (bkz. tasarım 8).
 builder.UseAppLogging("catalog-outbox-worker");
 builder.UseAppApm("catalog-outbox-worker");
 
@@ -16,13 +15,13 @@ builder.Services.AddDbContext<OutboxWorkerDbContext>(options => options
 
 builder.Services.AddHostedService<Worker>();
 
-// Eşik tarama aralığının 4 katı (en az 30 sn): tek bir yavaş tur yanlış alarm üretmesin.
+// Tarama aralığının 4 katı: tek yavaş tur yanlış alarm üretmesin.
 var pollSeconds = builder.Configuration.GetRequiredSection("Outbox").GetValue<int>("PollIntervalSeconds");
 
 builder.Services.AddHealthChecks()
     .AddWorkerHeartbeat(TimeSpan.FromSeconds(Math.Max(30, pollSeconds * 4)))
     .AddDbContextCheck<OutboxWorkerDbContext>("postgres", tags: ["ready"])
-    // Dead-letter'a düşmüş olay varsa "Degraded": worker bozuk değil, gönderilemeyen bir olay var.
+    // Dead-letter'da olay varsa Degraded: worker bozuk değil.
     .AddDbContextCheck<OutboxWorkerDbContext>("dead-letters", HealthStatus.Degraded, ["ready"],
         async (db, cancellationToken) => !await db.OutboxMessages.AnyAsync(m => m.IsDeadLettered, cancellationToken));
 

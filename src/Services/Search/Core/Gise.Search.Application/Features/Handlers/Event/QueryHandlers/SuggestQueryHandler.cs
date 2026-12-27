@@ -7,7 +7,6 @@ namespace Gise.Search.Application.Features.Handlers.Event.QueryHandlers;
 
 public sealed class SuggestQueryHandler : IRequestHandler<SuggestQuery, SuggestResponse>
 {
-    // Her grupta en fazla bu kadar öneri; açılır liste kısa kalsın.
     private const int SuggestionsPerGroup = 5;
 
     private readonly IEventIndex _eventIndex;

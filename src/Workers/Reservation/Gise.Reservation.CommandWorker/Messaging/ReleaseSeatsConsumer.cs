@@ -5,7 +5,6 @@ using MediatR;
 
 namespace Gise.Reservation.CommandWorker.Messaging;
 
-// Saga'nın telafi adımı: müşteri vazgeçti ya da ödeme süresi doldu, koltuklar bırakılır.
 public sealed class ReleaseSeatsConsumer : IConsumer<ReleaseSeats>
 {
     private readonly IMediator _mediator;

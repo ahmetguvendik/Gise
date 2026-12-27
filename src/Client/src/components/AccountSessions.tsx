@@ -7,8 +7,6 @@ import { ErrorAlert } from './ErrorAlert'
 
 const fromSeconds = (seconds: number) => formatDate(new Date(seconds * 1000).toISOString())
 
-// Profilde açık oturumlar (Keycloak hesap API'si). Tanınmayan bir cihaz buradan kapatılır; kullanıcının kendi oturumu
-// menüdeki "Çıkış"la kapanır.
 export function AccountSessions({ token }: { token: string }) {
   const [sessions, setSessions] = useState<AccountSession[] | null>(null)
   const [error, setError] = useState<ApiError | null>(null)

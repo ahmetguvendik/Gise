@@ -2,17 +2,15 @@ using Gise.Reservation.Domain.Common;
 
 namespace Gise.Reservation.Domain.Entities;
 
-// Kafka'dan gelen mesaj. MessageId tekil olduğu için aynı mesaj ikinci kez kaydedilemez;
-// asıl iş ayrı bir işlemci tarafından yapılır.
+// MessageId tekil: aynı mesaj ikinci kez kaydedilmez.
 public class InboxMessage : BaseEntity
 {
     public string MessageId { get; set; } = string.Empty;
     public string Topic { get; set; } = string.Empty;
 
-    // Olay tipi (Kafka "type" başlığı, ör. "EventPublished"); worker buna göre işler.
     public string Type { get; set; } = string.Empty;
 
-    // Kafka anahtarı (etkinlik ID'si): aynı anahtarın olayları geldiği sırayla işlenir.
+    // Aynı anahtarın olayları sırayla işlenir.
     public string Key { get; set; } = string.Empty;
     public string Payload { get; set; } = string.Empty;
     public string? TraceParent { get; set; }

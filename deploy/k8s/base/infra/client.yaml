@@ -23,7 +23,7 @@ spec:
           env:
             - name: MINIO_PUBLIC_URL
               valueFrom: { configMapKeyRef: { name: gise-public, key: MINIO_PUBLIC_URL } }
-            # Güvenlik başlıklarındaki (CSP) MinIO adresi: tarayıcı afişleri buradan yükler/okur.
+            # CSP'ye yazılır: tarayıcı afişleri bu adresten yükler ve okur.
             - { name: MINIO_ORIGIN, value: "$(MINIO_PUBLIC_URL)" }
           readinessProbe:
             httpGet: { path: /, port: 80 }

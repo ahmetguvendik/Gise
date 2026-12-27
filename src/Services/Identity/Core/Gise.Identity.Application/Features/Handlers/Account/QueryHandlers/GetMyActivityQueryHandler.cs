@@ -8,10 +8,9 @@ namespace Gise.Identity.Application.Features.Handlers.Account.QueryHandlers;
 
 public sealed class GetMyActivityQueryHandler : IRequestHandler<GetMyActivityQuery, IReadOnlyList<GetMyActivityResponse>>
 {
-    // Profilde gösterilen hareket sayısı.
     private const int Shown = 20;
 
-    // Keycloak'tan okunan: sayfa yenilemelerinin sessiz girişleri elendikten sonra yeterince hareket kalsın.
+    // Sessiz girişler elendikten sonra yeterince hareket kalsın.
     private const int Fetched = 200;
 
     private readonly IKeycloakAdminClient _keycloak;

@@ -4,7 +4,6 @@ using Microsoft.Extensions.Configuration;
 
 namespace Gise.Audit.Infrastructure.Elasticsearch;
 
-// Elasticsearch'e giden istek: adres ve temel kimlik doğrulama appsettings'ten. Okuyucu ve sağlık kontrolü ortak kullanır.
 internal sealed class ElasticsearchClient
 {
     private readonly IHttpClientFactory _httpClientFactory;

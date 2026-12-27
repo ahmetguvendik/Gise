@@ -33,7 +33,6 @@ public sealed class CreateVenueCommandHandler : IRequestHandler<CreateVenueComma
         await _venueRepository.AddAsync(venue, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Değişen veri önbellekte eski kalmasın (Telgraf gibi: kaydettikten sonra anahtar silinir).
         await _cache.RemoveAsync(CacheKeys.Venues, cancellationToken);
 
         return new CreateVenueResponse

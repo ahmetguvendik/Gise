@@ -1,6 +1,5 @@
 namespace Gise.Exceptions;
 
-// İstenen kayıt yok. → 404
 public class NotFoundException : AppException
 {
     public NotFoundException(string errorCode, string message, string description)
@@ -33,7 +32,7 @@ public class NotFoundException : AppException
         "Bilet bulunamadı.",
         $"'{id}' ID'li bilet sistemde yok.");
 
-    // Kapıda okutulan kod; açıklamada kodun kendisi yer almaz.
+    // Açıklamada bilet kodunun kendisi yer almaz.
     public static NotFoundException TicketCode() => new(
         ErrorCodes.Ticket.NotFound,
         "Bilet bulunamadı.",

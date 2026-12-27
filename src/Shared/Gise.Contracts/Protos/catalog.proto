@@ -8,15 +8,12 @@ import "google/protobuf/timestamp.proto";
 option csharp_namespace = "Gise.Contracts.Grpc.Catalog";
 
 service CatalogGrpc {
-  // Yayındaki etkinliğin koltukları ve fiyatları. Reservation, EventPublished gelince stoğu bununla kurar.
   rpc GetEventSeats (GetEventSeatsRequest) returns (GetEventSeatsReply);
 
-  // Satıştaki etkinliğin özeti. Order, sipariş açarken adını, tarihini ve mekânını siparişe kopyalar. Etkinlik yoksa
-  // NotFound; yayında değilse, iptal edilmişse ya da başlamışsa FailedPrecondition (error-code başlığında sebebi).
+  // Yoksa NotFound; satışta değilse FailedPrecondition (sebep error-code başlığında).
   rpc GetEventSummary (GetEventSummaryRequest) returns (GetEventSummaryReply);
 
-  // Yayındaki ve henüz başlamamış etkinlikler, sayfa sayfa (tarihe, sonra ID'ye göre sıralı). Search ilk dizinini ve
-  // yeniden dizinlemeyi bununla kurar: Kafka eski olayları sildiği için topic'i baştan okumak yetmez.
+  // Kafka eski olayları siler: Search dizini topic'ten değil buradan kurar.
   rpc ListPublishedEvents (ListPublishedEventsRequest) returns (ListPublishedEventsReply);
 }
 
@@ -35,7 +32,7 @@ message SeatItem {
   string section_name = 3;
   string row = 4;
   int32 number = 5;
-  // Kuruş cinsinden; protobuf'ta decimal yok. 750,50 ₺ → 75050.
+  // Kuruş cinsinden: protobuf'ta decimal yok.
   int64 price_kurus = 6;
 }
 
@@ -57,9 +54,7 @@ message PublishedEventItem {
   google.protobuf.Timestamp starts_at = 4;
   string venue_name = 5;
   string city = 6;
-  // Bölümlerin en düşük fiyatı, kuruş cinsinden.
   int64 min_price_kurus = 7;
-  // Afiş yoksa boş.
   string poster_key = 8;
 }
 

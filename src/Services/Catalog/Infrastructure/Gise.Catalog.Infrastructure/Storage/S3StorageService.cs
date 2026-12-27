@@ -26,7 +26,6 @@ public sealed class S3StorageService : IStorageService, IDisposable
 
     public S3StorageService(IConfiguration configuration)
     {
-        // Ayarlar appsettings'teki Storage bölümünden okunur; anahtarlar compose'dan ortam değişkeniyle gelir.
         var storage = configuration.GetRequiredSection("Storage");
         _publicEndpoint = storage.GetValue<string>("PublicEndpoint")!;
         _bucket = storage.GetValue<string>("Bucket")!;
@@ -38,7 +37,7 @@ public sealed class S3StorageService : IStorageService, IDisposable
 
         var accessKey = storage.GetValue<string>("AccessKey")!;
         var secretKey = storage.GetValue<string>("SecretKey")!;
-        // Endpoint konteyner ağı içindir; imza host'u kapsadığı için tarayıcıya verilen adres PublicEndpoint ile imzalanır.
+        // Tarayıcıya verilen adres PublicEndpoint ile imzalanır: imza host'u kapsar.
         _internalClient = CreateClient(storage.GetValue<string>("Endpoint")!, accessKey, secretKey);
         _publicClient = CreateClient(_publicEndpoint, accessKey, secretKey);
     }
@@ -52,7 +51,7 @@ public sealed class S3StorageService : IStorageService, IDisposable
         {
             ServiceURL = serviceUrl,
             UseHttp = serviceUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase),
-            // MinIO "host/bucket" biçimini kullanır; AWS'in varsayılanı "bucket.host" MinIO'da çözümlenmez.
+            // MinIO "host/bucket" biçimini ister.
             ForcePathStyle = true,
             AuthenticationRegion = "us-east-1",
         });
@@ -61,7 +60,7 @@ public sealed class S3StorageService : IStorageService, IDisposable
     {
         var key = $"{StagingPrefix}{Guid.NewGuid():N}{MediaPolicy.ExtensionFor(contentType)}";
 
-        // ContentType imzaya dahil: tarayıcı PUT'ta aynı başlığı göndermezse MinIO imzayı reddeder.
+        // ContentType imzaya dahil: PUT'ta aynı başlık gerekir.
         var url = _publicClient.GetPreSignedURL(new GetPreSignedUrlRequest
         {
             BucketName = _bucket,
@@ -76,7 +75,7 @@ public sealed class S3StorageService : IStorageService, IDisposable
 
     public async Task<string> CommitAsync(string stagingKey, CancellationToken cancellationToken)
     {
-        // Biçimi validator doğruladı; bu kontrol, doğrulanmamış bir anahtarla staging dışına çıkılmasın diye son güvence.
+        // Son güvence: staging dışındaki nesneye dokunulmaz.
         if (!stagingKey.StartsWith(StagingPrefix, StringComparison.Ordinal) || stagingKey.Contains("..", StringComparison.Ordinal))
             throw new ArgumentException("Anahtar staging altında olmalı.", nameof(stagingKey));
 
@@ -90,7 +89,7 @@ public sealed class S3StorageService : IStorageService, IDisposable
             throw BusinessException.MediaNotFound();
         }
 
-        // Buradan sonra beyana değil, depodaki gerçek dosyaya bakılır.
+        // Beyana değil, depodaki gerçek dosyaya bakılır.
         var actualType = head.Headers.ContentType;
 
         if (head.ContentLength > MaxUploadSizeBytes)
@@ -111,7 +110,6 @@ public sealed class S3StorageService : IStorageService, IDisposable
             throw BusinessException.MediaCorruptContent();
         }
 
-        // Temel anahtar uzantısız; dosyalar "-800.webp" gibi eklerle durur.
         var baseKey = $"{PostersPrefix}{DateTime.UtcNow:yyyy/MM}/{Path.GetFileNameWithoutExtension(stagingKey)}";
 
         try
@@ -126,7 +124,6 @@ public sealed class S3StorageService : IStorageService, IDisposable
         return baseKey;
     }
 
-    // Tek adres istendiğinde orta boy verilir.
     public string? ResolvePublicUrl(string? key) =>
         string.IsNullOrWhiteSpace(key) ? null : $"{PublicBase}/{VariantKey(key, _defaultVariantWidth)}";
 
@@ -139,7 +136,7 @@ public sealed class S3StorageService : IStorageService, IDisposable
 
     private static string VariantKey(string baseKey, int width) => $"{baseKey}-{width}{VariantExtension}";
 
-    // SDK imzalı adresi https ile üretebiliyor; yerelde MinIO http'den yayın yapıyor.
+    // SDK https üretebiliyor; yerel MinIO http.
     private string MatchEndpointScheme(string url)
     {
         var wantsHttp = _publicEndpoint.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
@@ -157,10 +154,9 @@ public sealed class S3StorageService : IStorageService, IDisposable
         await source.ResponseStream.CopyToAsync(buffer, cancellationToken);
 
         buffer.Position = 0;
-        // İmzası doğru ama yarım ya da bozuk dosya burada çözülemez.
         using var codec = SKCodec.Create(buffer) ?? throw BusinessException.MediaCorruptContent();
 
-        // Küçük bir dosya çok büyük bir görüntüye açılabilir; belleği doldurmadan önce boyutlarına bakılır.
+        // Önce boyut: küçük bir dosya dev bir görüntüye açılabilir.
         if ((long)codec.Info.Width * codec.Info.Height > _maxMegapixels * 1_000_000L)
             throw BusinessException.MediaTooManyPixels(_maxMegapixels);
 
@@ -168,7 +164,6 @@ public sealed class S3StorageService : IStorageService, IDisposable
 
         foreach (var width in _variantWidths)
         {
-            // Her boy aynı kaynaktan türer; kaynaktan geniş boy istenirse büyütülmez.
             using var resized = original.Width > width
                 ? original.Resize(
                     new SKImageInfo(width, (int)Math.Round(original.Height * (double)width / original.Width)),

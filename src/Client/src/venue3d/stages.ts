@@ -1,8 +1,7 @@
 import * as THREE from 'three'
 import type { VenueLayout } from './layout'
 
-// Sahnenin kendisi ve salonun kabuğu: her mekân tipinin kendine göre bir görünümü var. Hepsi koddan üretilir (doku ya da
-// model dosyası yok). Işık huzmeleri ve LED duvarlar `tick` ile canlanır.
+// Hepsi koddan üretilir (doku ya da model dosyası yok).
 
 export type Tick = (seconds: number) => void
 
@@ -33,7 +32,6 @@ function cylinder(parent: THREE.Object3D, radius: number, height: number, positi
   return mesh
 }
 
-/** Tepeden aşağı inen ışık huzmesi: tepe noktası `from`, tabanı `to` çevresinde; yavaşça sallanır. */
 function beam(built: Built, from: THREE.Vector3, to: THREE.Vector3, color: number, radius: number, phase: number) {
   const length = from.distanceTo(to)
   const geometry = new THREE.ConeGeometry(radius, length, 24, 1, true)
@@ -59,7 +57,6 @@ function beam(built: Built, from: THREE.Vector3, to: THREE.Vector3, color: numbe
   })
 }
 
-/** Sahnenin üstündeki projektör gövdesi (huzmenin çıktığı yer). */
 function lamp(parent: THREE.Object3D, position: THREE.Vector3, color: number) {
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 0.7, 12), standard(0x15110e, { metalness: 0.6 }))
   body.position.copy(position)
@@ -70,7 +67,6 @@ function lamp(parent: THREE.Object3D, position: THREE.Vector3, color: number) {
   parent.add(lens)
 }
 
-/** Yan yana dikey kıvrımlardan oluşan perde; `y0` alt kenarın yüksekliği. */
 function curtain(parent: THREE.Object3D, x0: number, x1: number, y0: number, height: number, z: number, color: number) {
   const folds = Math.max(3, Math.round(Math.abs(x1 - x0) / 0.45))
   const width = Math.abs(x1 - x0) / folds
@@ -80,7 +76,6 @@ function curtain(parent: THREE.Object3D, x0: number, x1: number, y0: number, hei
   }
 }
 
-/** LED duvar için degrade doku: canlı, yavaş kayan renkler. */
 function ledTexture(stops: string[]) {
   const canvas = document.createElement('canvas')
   canvas.width = 256
@@ -100,12 +95,9 @@ function ledTexture(stops: string[]) {
   return texture
 }
 
-// --- Sahneler ----------------------------------------------------------------------------------------------------------------
-
 function theaterStage(built: Built, width: number, depth: number, height: number) {
   const { group } = built
   const gold = standard(0xc8923a, { metalness: 0.65, roughness: 0.35 })
-  // Sahne çerçevesi: iki sütun, üstte kemer kirişi ve valans.
   for (const side of [-1, 1]) {
     box(group, [1.1, 10.5, 1.1], [side * (width / 2 + 0.9), 5.25, 0.2], standard(0x2d201a))
     box(group, [0.3, 10.5, 1.3], [side * (width / 2 + 0.25), 5.25, 0.2], gold)
@@ -113,11 +105,9 @@ function theaterStage(built: Built, width: number, depth: number, height: number
   box(group, [width + 3.6, 1.7, 1.2], [0, 10.5, 0.2], standard(0x2d201a))
   box(group, [width + 2, 0.28, 1.4], [0, 9.55, 0.25], gold)
   curtain(group, -width / 2 - 0.2, width / 2 + 0.2, 8, 1.7, -0.1, 0x7a1424)
-  // Yanlara toplanmış perdeler ve arka fon.
   curtain(group, -width / 2, -width / 2 + 3.4, 0, 8.6, -0.7, 0x8b1a2c)
   curtain(group, width / 2 - 3.4, width / 2, 0, 8.6, -0.7, 0x8b1a2c)
   box(group, [width, 9, 0.3], [0, height + 4.5, -depth + 0.2], standard(0x151a33, { roughness: 1 }))
-  // Önlük ve orkestra çukuru.
   box(group, [width + 4, 0.3, 4.6], [0, 0.1, 3.6], standard(0x120d0a))
   box(group, [width + 4, 0.7, 0.12], [0, 0.55, 1.2], gold)
 }
@@ -125,7 +115,6 @@ function theaterStage(built: Built, width: number, depth: number, height: number
 function concertStage(built: Built, width: number, depth: number, height: number) {
   const { group } = built
   const wood = standard(0x8a6240, { roughness: 0.55 })
-  // Akustik kabuk: sahneyi saran yay biçimli ahşap çıtalar.
   const slats = 17
   for (let i = 0; i < slats; i++) {
     const a = ((i / (slats - 1)) - 0.5) * 2.1
@@ -134,14 +123,12 @@ function concertStage(built: Built, width: number, depth: number, height: number
     const slat = box(group, [1.5, 10 + (1 - Math.abs(a) / 1.05) * 2, 0.35], [x, height + 5.5, z], wood)
     slat.rotation.y = -a * 0.9
   }
-  // Org borusu: farklı boylarda parlak silindirler.
   const pipes = 23
   for (let i = 0; i < pipes; i++) {
     const h = 4 + Math.abs(Math.sin(i * 0.75)) * 5.5 + (i % 5 === 0 ? 1.5 : 0)
     cylinder(group, 0.27, h, [(i - (pipes - 1) / 2) * 0.62, height + h / 2 + 1, -depth + 2.2], standard(0xd6b36a, { metalness: 0.85, roughness: 0.25 }), 12)
   }
   box(group, [pipes * 0.62 + 1.2, 1, 1.2], [0, height + 0.5, -depth + 2.2], standard(0x2d201a))
-  // Tavandan sarkan yansıtıcı paneller.
   for (let i = 0; i < 5; i++) {
     const panel = box(group, [6.5, 0.22, 5], [(i - 2) * 6.2, 13.2 + (i % 2) * 0.8, -depth / 2 + 1.5], standard(0xe9dcc9, { roughness: 0.4 }))
     panel.rotation.x = 0.28
@@ -151,7 +138,6 @@ function concertStage(built: Built, width: number, depth: number, height: number
 
 function amphitheaterStage(built: Built, width: number, depth: number, height: number) {
   const { group } = built
-  // Yarım küre biçimli kabuk (orkestra kabuğu): sahnenin arkasını ve üstünü sarar, seyirciye açıktır.
   const radius = width / 2 + 1
   const dome = new THREE.Group()
   dome.position.set(0, height, -depth / 2 - 0.5)
@@ -163,17 +149,14 @@ function amphitheaterStage(built: Built, width: number, depth: number, height: n
       standard(0xcdbba3, { roughness: 0.85, side: THREE.DoubleSide }),
     ),
   )
-  // Nervürler: yerden tepeye çıkan çeyrek daireler, kabuğun arka yarısına yayılır.
   for (let i = 0; i <= 6; i++) {
     const rib = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.004, 0.16, 8, 48, Math.PI / 2), standard(0x8b7a66))
     rib.rotation.y = (i / 6) * Math.PI
     dome.add(rib)
   }
-  // İç aydınlatma: kabuğun içi sıcak bir ışıkla parlar.
   const inner = new THREE.PointLight(0xffb36b, 900, 60, 2)
   inner.position.set(0, height + 6, -depth / 2 + 2)
   group.add(inner)
-  // Yanlarda ışık ve hoparlör kuleleri.
   for (const side of [-1, 1]) {
     box(group, [1.2, 14, 1.2], [side * (width / 2 + 4.5), 7, -1], standard(0x211915, { metalness: 0.5 }))
     box(group, [2.6, 1.6, 0.8], [side * (width / 2 + 4.5), 12.5, 0], standard(0x0e0b09))
@@ -192,7 +175,6 @@ function arenaStage(built: Built, width: number, depth: number, height: number) 
   ticks.push((t) => {
     texture.offset.x = (t * 0.03) % 1
   })
-  // Yan ekranlar.
   for (const side of [-1, 1]) {
     const screen = new THREE.Mesh(
       new THREE.PlaneGeometry(6, 9),
@@ -202,12 +184,10 @@ function arenaStage(built: Built, width: number, depth: number, height: number) 
     screen.rotation.y = -side * 0.5
     group.add(screen)
   }
-  // Truss: iki dikme ve üst kiriş; üstünde projektörler.
   const metal = standard(0x25201d, { metalness: 0.75, roughness: 0.4 })
   for (const side of [-1, 1]) box(group, [0.7, 15, 0.7], [side * (width / 2 + 0.2), height + 7.5, -1], metal)
   box(group, [width + 1.6, 0.7, 0.7], [0, height + 15, -1], metal)
   box(group, [width + 1.6, 0.7, 0.7], [0, height + 12.8, -3], metal)
-  // Yürüyüş yolu: sahneden sahaya uzanan çıkıntı.
   box(group, [3.2, height - 0.15, 15], [0, (height - 0.15) / 2, 7.5], standard(0x15110e))
   box(group, [9, height - 0.15, 3.2], [0, (height - 0.15) / 2, 15.2], standard(0x15110e))
   box(group, [3.2, 0.06, 15], [0, height - 0.1, 7.5], basic(ACCENT, 0.9))
@@ -219,7 +199,6 @@ function hallStage(built: Built, width: number, depth: number, height: number) {
   box(group, [width * 0.55, 1.1, 0.28], [0, height + 4.4, -depth + 0.6], basic(ACCENT))
 }
 
-/** Sahnenin üstündeki projektörler ve huzmeler. */
 function rig(built: Built, layout: VenueLayout) {
   const { stage, type } = layout
   const rigHeight = type === 'Arena' ? stage.height + 15 : type === 'Theater' ? 11 : type === 'Hall' ? 8 : stage.height + 13
@@ -235,7 +214,6 @@ function rig(built: Built, layout: VenueLayout) {
   }
 }
 
-/** Sahne platformu, tipine özgü dekor ve ışıklar. */
 export function buildStage(layout: VenueLayout): Built {
   const built: Built = { group: new THREE.Group(), ticks: [] }
   const { width, depth, height } = layout.stage
@@ -261,8 +239,6 @@ export function buildStage(layout: VenueLayout): Built {
   rig(built, layout)
   return built
 }
-
-// --- Kabuk: zemin, duvarlar, çevre ---------------------------------------------------------------------------------------
 
 const GLASS = { transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false } as const
 
@@ -319,7 +295,7 @@ function stars(parent: THREE.Object3D) {
   parent.add(moon)
 }
 
-/** Zemin, duvarlar ve çevre. Cam gibi saydam duvarlar salonu bir maket gibi gösterir; üstten ve dışarıdan görünür. */
+/** Saydam duvarlar salonu maket gibi gösterir: üstten ve dışarıdan görünür. */
 export function buildShell(layout: VenueLayout): Built {
   const built: Built = { group: new THREE.Group(), ticks: [] }
   const { group } = built
@@ -336,7 +312,6 @@ export function buildShell(layout: VenueLayout): Built {
     for (const side of [-1, 1]) box(group, [0.4, maxY, length - 2], [side * (halfWidth + 0.4), maxY / 2, centerZ], glass)
     box(group, [halfWidth * 2 + 1.2, maxY, 0.4], [0, maxY / 2, shell.zBack + 0.5], glass)
     if (type !== 'Hall') {
-      // Parter koridorunun halısı.
       box(group, [2.2, 0.04, shell.zBack - 6], [0, 0.02, (shell.zBack + 6) / 2], basic(0x4a0f1c, 0.55))
     }
   } else {
@@ -353,19 +328,16 @@ export function buildShell(layout: VenueLayout): Built {
       const wall = new THREE.Mesh(new THREE.CylinderGeometry(radius + 2, radius + 2, wallHeight, 96, 1, true), new THREE.MeshStandardMaterial({ color: 0x2c1f18, ...GLASS }))
       wall.position.set(0, wallHeight / 2, centerZ)
       group.add(wall)
-      // Çatı halkası: ince bir kiriş ve üzerinde ışık noktaları.
       const roof = new THREE.Mesh(new THREE.TorusGeometry(radius + 1.5, 0.45, 8, 120), standard(0x25201d, { metalness: 0.7, roughness: 0.4 }))
       roof.rotation.x = Math.PI / 2
       roof.position.set(0, wallHeight, centerZ)
       group.add(roof)
-      // Sahanın zemin çizgileri.
       const grid = new THREE.GridHelper(radius * 2, Math.round(radius / 2), 0x5a4a3d, 0x3a2e26)
       grid.position.set(0, 0.015, centerZ)
       ;(grid.material as THREE.Material).transparent = true
       ;(grid.material as THREE.Material).opacity = 0.35
       group.add(grid)
     } else {
-      // Açık hava: ağaçlar, yıldızlı gök, dolunay.
       trees(group, radius, centerZ)
       stars(group)
     }

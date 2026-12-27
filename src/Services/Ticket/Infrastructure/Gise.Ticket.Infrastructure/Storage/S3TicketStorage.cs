@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Gise.Ticket.Infrastructure.Storage;
 
-// Catalog'un afişleriyle aynı bucket; bilet PDF'leri herkese açık olmayan tickets/ altında (bkz. deploy/minio/setup.sh).
+// Bilet PDF'leri herkese açık olmayan tickets/ altında (deploy/minio/setup.sh).
 public sealed class S3TicketStorage : ITicketStorage, IDisposable
 {
     private readonly string _publicEndpoint;
@@ -20,7 +20,6 @@ public sealed class S3TicketStorage : ITicketStorage, IDisposable
     {
         _logger = logger;
 
-        // Ayarlar appsettings'teki Storage bölümünden okunur; anahtarlar compose'dan ortam değişkeniyle gelir.
         var storage = configuration.GetRequiredSection("Storage");
         _publicEndpoint = storage.GetValue<string>("PublicEndpoint")!;
         _bucket = storage.GetValue<string>("Bucket")!;
@@ -28,7 +27,7 @@ public sealed class S3TicketStorage : ITicketStorage, IDisposable
 
         var accessKey = storage.GetValue<string>("AccessKey")!;
         var secretKey = storage.GetValue<string>("SecretKey")!;
-        // Endpoint konteyner ağı içindir; imza host'u kapsadığı için tarayıcıya verilen adres PublicEndpoint ile imzalanır.
+        // Tarayıcıya verilen adres PublicEndpoint ile imzalanır: imza host'u kapsar.
         _internalClient = CreateClient(storage.GetValue<string>("Endpoint")!, accessKey, secretKey);
         _publicClient = CreateClient(_publicEndpoint, accessKey, secretKey);
     }
@@ -40,7 +39,7 @@ public sealed class S3TicketStorage : ITicketStorage, IDisposable
         {
             ServiceURL = serviceUrl,
             UseHttp = serviceUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase),
-            // MinIO "host/bucket" biçimini kullanır; AWS'in varsayılanı "bucket.host" MinIO'da çözümlenmez.
+            // MinIO "host/bucket" biçimini ister.
             ForcePathStyle = true,
             AuthenticationRegion = "us-east-1",
         });
@@ -78,13 +77,12 @@ public sealed class S3TicketStorage : ITicketStorage, IDisposable
             Verb = HttpVerb.GET,
             Expires = DateTime.UtcNow.AddSeconds(_downloadUrlTtlSeconds),
         };
-        // Tarayıcı açmak yerine indirir.
         request.ResponseHeaderOverrides.ContentDisposition = $"attachment; filename=\"{fileName}\"";
 
         return new TicketDownload(MatchEndpointScheme(_publicClient.GetPreSignedURL(request)), _downloadUrlTtlSeconds);
     }
 
-    // SDK imzalı adresi https ile üretebilir; yerelde MinIO http'dir.
+    // SDK https üretebiliyor; yerel MinIO http.
     private string MatchEndpointScheme(string url)
     {
         var wantsHttp = _publicEndpoint.StartsWith("http://", StringComparison.OrdinalIgnoreCase);

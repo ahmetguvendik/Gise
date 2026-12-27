@@ -1,8 +1,7 @@
-# Grafana'nın veri kaynakları (bkz. tasarım 8). Açılışta okunur; arayüzden değiştirilemez, değişiklik buradan yapılır.
+# Arayüzden değiştirilemez: değişiklik buradan yapılır.
 apiVersion: 1
 
 datasources:
-  # Altyapı ölçümleri: RabbitMQ, Kafka (KMinion), Redis.
   - name: Prometheus
     uid: prometheus
     type: prometheus
@@ -13,8 +12,7 @@ datasources:
     jsonData:
       timeInterval: 15s
 
-  # Loglar: yalnızca API ve worker logları. Hesap salt okunur (setup.sh: grafana_reader) ve denetim akışını (kişisel veri)
-  # göremez. Parola GRAFANA_PASSWORD ortam değişkeninden gelir.
+  # Salt okunur grafana_reader hesabı denetim akışını (kişisel veri) göremez.
   - name: Elasticsearch (loglar)
     uid: elasticsearch
     type: elasticsearch

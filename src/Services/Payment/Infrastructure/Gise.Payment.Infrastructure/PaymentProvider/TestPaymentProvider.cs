@@ -4,11 +4,10 @@ using Gise.Payment.Application.Interfaces;
 
 namespace Gise.Payment.Infrastructure.PaymentProvider;
 
-// Gerçek sağlayıcıya bağlanmaz; sonucu kartın son dört hanesi belirler (bkz. tasarım 3.2). Diğer sonlar başarılı sayılır.
+// Sonucu kartın son dört hanesi belirler (tasarım 3.2); diğer sonlar başarılı.
 public sealed class TestPaymentProvider : IPaymentProvider
 {
-    // 0009: her denemenin ilk çağrısı hata verir. Yeniden deneme aynı process'te yapıldığı için (MassTransit retry)
-    // denemeleri bellekte tutmak yeter.
+    // 0009: ilk çağrı hata verir; yeniden deneme aynı process'te, bellek yeter.
     private readonly ConcurrentDictionary<Guid, byte> _failedOnce = new();
 
     public Task<PaymentProviderResult> ChargeAsync(Guid paymentId, decimal amount, string cardLast4, CancellationToken cancellationToken)

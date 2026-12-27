@@ -1,7 +1,6 @@
 namespace Gise.Catalog.Application;
 
-// Satış başlangıcı dakika hassasiyetindedir: formdaki saat alanı saniye taşımaz, kaydedilen değer aynen geri gelmelidir
-// (yoksa satışı açılmış etkinliğin adını düzelten admin, saati de değiştirmiş sayılır).
+// Dakikaya yuvarlanır: form saniye taşımaz, yoksa saat değişmiş sayılır.
 internal static class SalesStartTime
 {
     public static DateTime? ToMinuteUtc(this DateTimeOffset? value)

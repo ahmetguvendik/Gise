@@ -1,5 +1,3 @@
-# Üretildi: deploy/docker-compose.yml'deki order-api tanımından (ortam değişkenleri aynı; gizliler Secret'tan, genel adresler gise-public'ten).
-# Ortak kısımlar (sağlık probları, kaynak limitleri, enableServiceLinks...) ../patch-apps.yaml'da.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -31,7 +29,6 @@ spec:
           value: "false"
         - name: RabbitMq__Password
           value: "$(RABBITMQ_PASSWORD)"
-        # Catalog'un gRPC ucunu çağırırken kimlik: servis hesabı gise-svc-order (hesap adı ve token adresi appsettings'te).
         - name: Keycloak__ServiceAuth__ClientSecret
           valueFrom: { secretKeyRef: { name: gise-secrets, key: SVC_ORDER_CLIENT_SECRET } }
 ---

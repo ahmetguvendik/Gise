@@ -1,4 +1,3 @@
-# Başlangıç upstream ve route'larını etcd'ye yazar; sonrası dashboard'dan yönetilir (bkz. deploy/apisix/seed.sh).
 apiVersion: batch/v1
 kind: Job
 metadata:

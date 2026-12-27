@@ -1,4 +1,4 @@
-# mc (MinIO istemcisi) kurulum işi için; aynı nedenle kaynaktan derlenir.
+# MinIO'nun eski imajları kaldırıldığı için mc de kaynaktan derlenir.
 FROM golang:1.24-alpine AS build
 ARG MC_VERSION=RELEASE.2025-04-16T18-13-26Z
 RUN CGO_ENABLED=0 GOBIN=/out go install -trimpath github.com/minio/mc@${MC_VERSION}

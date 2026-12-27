@@ -6,10 +6,8 @@ using Gise.Catalog.Application.Features.Queries.Venue.Request;
 
 namespace Gise.Catalog.UnitTests.Caching;
 
-// Taslak etkinliğin başkasına sızmaması ve anahtarların tutarlılığı: önbellek kurallarının en kritik noktaları.
 public sealed class CacheabilityTests
 {
-    // Yayındaki ve iptal edilmiş etkinlik herkese aynı görünür; taslak ve onay bekleyen yalnızca sahibine ve admin'e.
     [Theory]
     [InlineData("Published", true)]
     [InlineData("Cancelled", true)]
@@ -38,7 +36,6 @@ public sealed class CacheabilityTests
         Assert.Equal(CacheKeys.Venues, new GetAllVenuesQuery().CacheKey);
     }
 
-    // Süreler appsettings'te grup adıyla durur (Cache:TtlMinutes:<grup>); sorgular doğru gruba bağlı olmalı.
     [Fact]
     public void Sorgularin_onbellek_gruplari_beklenen_gruplardir()
     {

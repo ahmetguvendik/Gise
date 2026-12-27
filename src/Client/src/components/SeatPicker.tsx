@@ -11,22 +11,19 @@ import type { SeatMap, SeatsChanged, VenueDetail } from '../types'
 import { ErrorAlert } from './ErrorAlert'
 import { SalesQueuePanel } from './SalesQueuePanel'
 
-// 3D salon (three.js) ayrı bir parça olarak iner; ana paket küçük kalır. Etkinlik sayfası açılırken indirme zaten başlamıştır.
+// three.js ayrı parça: ana paket küçük kalır.
 const SeatMap3D = lazy(() => import('./SeatMap3D').then((module) => ({ default: module.SeatMap3D })))
 
-// Order'ın kuralıyla aynı (CreateOrderCommandValidator); asıl kontrol backend'de.
+// CreateOrderCommandValidator ile aynı; asıl kontrol backend'de.
 const MAX_SEATS = 5
 
 interface Props {
   eventId: string
   venue: VenueDetail
-  /** Panelin üstünde yazan etkinlik bilgisi (ad, tarih, mekân, fiyat). */
   info: ReactNode
-  /** Doluysa biletler bu saatte açılır ve alıcılar bekleme sırasıyla içeri alınır. */
   salesStartsAt: string | null
 }
 
-// Anlık değişikliği haritaya uygular; bölümlerin boş koltuk sayısı ve "tükendi" bilgisi yeniden hesaplanır.
 function applyChange(map: SeatMap, change: SeatsChanged): SeatMap {
   const changed = new Set(change.seatIds)
   const sections = map.sections.map((section) => {
@@ -39,7 +36,6 @@ function applyChange(map: SeatMap, change: SeatsChanged): SeatMap {
   return { ...map, sections, soldOut: sections.every((section) => section.seats.every((seat) => seat.state === 'Sold')) }
 }
 
-// Harita ya da 3D parça gelene kadar (ya da hiç gelemezse) aynı yerleşim: solda mesaj, sağda etkinlik bilgisi.
 function StagePlaceholder({ info, children }: { info: ReactNode; children: ReactNode }) {
   return (
     <section className="stage" aria-label="Koltuk seçimi">
@@ -67,11 +63,10 @@ export function SeatPicker({ eventId, venue, info, salesStartsAt }: Props) {
     selectedRef.current = selected
     busyRef.current = busy
   })
-  // Abonelikten sonraki yenileme geldiyse ilk yüklemenin (sunucuda önbellekten gelmiş olabilir) geç kalan yanıtı onu ezmesin.
+  // Abonelik sonrası yenileme geldiyse ilk yüklemenin geç yanıtı onu ezmesin.
   const resyncedRef = useRef(false)
 
-  // Başkası seçtiğimiz bir koltuğu aldıysa seçimden çıkar. Sipariş açılırken kendi koltuklarımız da "sepette"ye döner;
-  // o sırada dokunulmaz, sayfa sipariş ekranına geçer.
+  // Sipariş açılırken kendi koltuklarımız da "sepette" görünür: o sırada seçime dokunulmaz.
   const live = useLiveSeats(
     eventId,
     (change) => {
@@ -83,7 +78,7 @@ export function SeatPicker({ eventId, venue, info, salesStartsAt }: Props) {
       setNotice('Seçtiğiniz koltuklardan biri az önce başkası tarafından alındı; seçiminizden çıkarıldı.')
     },
     () => {
-      // Abonelik başladı: bundan önceki değişiklikler kanaldan gelmeyecek, harita onları içermeli (önbelleği atlatır).
+      // Abonelikten önceki değişiklikler kanaldan gelmez: önbelleği atlayan harita istenir.
       reservationApi.seats(eventId, { fresh: true }).then(
         (data) => {
           resyncedRef.current = true
@@ -112,7 +107,6 @@ export function SeatPicker({ eventId, venue, info, salesStartsAt }: Props) {
     }
   }, [eventId])
 
-  // Girişten sonra bu sayfaya döner; seçim kaybolur, yeniden seçilir.
   const login = () => void auth.signinRedirect({ redirect_uri: window.location.origin + window.location.pathname })
   const panelInfo = salesStartsAt && map?.isOnSale ? (
     <>
@@ -122,7 +116,7 @@ export function SeatPicker({ eventId, venue, info, salesStartsAt }: Props) {
   ) : (
     info
   )
-  // Sırası gelmemiş kişi satın alamaz (asıl kontrol backend'de). Durum alınamadıysa düğme açık kalır, kararı sunucu verir.
+  // Sıra durumu alınamadıysa düğme açık kalır; kararı sunucu verir.
   const waitLabel =
     !salesStartsAt || !auth.isAuthenticated
       ? null
@@ -137,7 +131,6 @@ export function SeatPicker({ eventId, venue, info, salesStartsAt }: Props) {
           : 'Sıra kontrol ediliyor…'
 
   if (loadError?.status === 404) {
-    // Etkinlik yeni yayınlandıysa Reservation koltukları birkaç saniye içinde hazırlar.
     return <StagePlaceholder info={info}>Koltuklar hazırlanıyor; birazdan sayfayı yenileyin.</StagePlaceholder>
   }
   if (loadError) {

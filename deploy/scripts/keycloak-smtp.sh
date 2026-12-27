@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# Keycloak'ın e-posta ayarını (Gmail SMTP) deploy/.env'deki SMTP_USERNAME ve SMTP_PASSWORD ile günceller.
-# Realm JSON'u yalnızca ilk kurulumda içe aktarıldığı için var olan kurulumda bu betik çalıştırılır.
-# SMTP_PASSWORD bir Google uygulama şifresidir; ekrana yazılmaz. Tekrar çalıştırılabilir.
-#
-# Kullanım (repo kökünden):  ./deploy/scripts/keycloak-smtp.sh
+# Var olan kurulumda SMTP ayarını günceller; SMTP_PASSWORD bir Google uygulama şifresidir.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

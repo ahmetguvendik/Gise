@@ -37,8 +37,7 @@ public sealed class ReleaseHoldCommandHandler : IRequestHandler<ReleaseHoldComma
         var hold = await _seatHoldRepository.GetByOrderIdForUpdateAsync(request.OrderId, cancellationToken);
         if (hold is null)
         {
-            // Tutma yok: ya koltuklar hiç tutulamadı ya da ReserveSeats henüz işlenmedi (komutlar ayrı kuyruklarda,
-            // sıraları garanti değil). Sipariş için "bırakıldı" kaydı yazılır; sonradan gelen ReserveSeats koltuk tutmaz.
+            // ReserveSeats henüz işlenmemiş olabilir (sıra garanti değil): "bırakıldı" yazılır, sonradan gelen koltuk tutmaz.
             await _seatHoldRepository.AddAsync(new Domain.Entities.SeatHold
             {
                 OrderId = request.OrderId,
@@ -56,8 +55,7 @@ public sealed class ReleaseHoldCommandHandler : IRequestHandler<ReleaseHoldComma
 
         if (hold.Status == HoldStatus.Confirmed)
         {
-            // Koltuklar satılmıştı ama bilet çıkarılamadı; para iade ediliyor, koltuklar yeniden satışa açılır
-            // (bkz. tasarım 4.5). Redis kilitleri satışta zaten kaldırılmıştı.
+            // Bilet çıkarılamadı: koltuklar yeniden satışa açılır (tasarım 4.5).
             var seats = await _eventStockRepository.GetSeatsForUpdateAsync(hold.EventId, hold.SeatIds, cancellationToken);
             var reopened = seats.Where(s => s.HoldId == hold.Id).ToList();
             foreach (var seat in reopened)
@@ -72,13 +70,11 @@ public sealed class ReleaseHoldCommandHandler : IRequestHandler<ReleaseHoldComma
             return;
         }
 
-        // Süresi dolmuşsa kilit zaten kalkmıştır; yalnızca bu tutmaya ait kilitler silinir.
         await _seatLockService.ReleaseAsync(hold.EventId, hold.CustomerId, hold.SeatIds, hold.OrderId);
 
         hold.Status = HoldStatus.Released;
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Koltuklar haritada yeniden boş görünür.
         await _seatUpdatePublisher.PublishAsync(hold.EventId, hold.SeatIds, SeatState.Available);
     }
 }

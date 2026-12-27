@@ -5,7 +5,7 @@ import { formatDate } from '../lib/format'
 import type { AccountActivity } from '../types'
 import { ErrorAlert } from './ErrorAlert'
 
-// Keycloak olay türlerinin Türkçe karşılığı. Parola ve iki aşamalı doğrulama aynı türle gelir, credentialType ayırır.
+// Parola ve 2FA aynı türle gelir, credentialType ayırır.
 function label({ type, error, credentialType }: AccountActivity) {
   const otp = credentialType === 'otp'
   switch (type) {
@@ -44,7 +44,6 @@ function label({ type, error, credentialType }: AccountActivity) {
   }
 }
 
-// Profilde son girişler ve hesap güvenliği hareketleri (identity-api). Hatalı denemeler vurgulu.
 export function AccountActivityList({ token }: { token: string }) {
   const [items, setItems] = useState<AccountActivity[] | null>(null)
   const [error, setError] = useState<ApiError | null>(null)

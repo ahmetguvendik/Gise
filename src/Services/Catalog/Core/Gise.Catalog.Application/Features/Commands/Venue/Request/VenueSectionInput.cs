@@ -4,12 +4,10 @@ using System.Text.Json.Serialization;
 
 namespace Gise.Catalog.Application.Features.Commands.Venue.Request;
 
-// Mekân oluşturma ve düzen güncellemede aynı girdi: bölümler ve sıraları; koltuklar sıradan üretilir.
 public sealed class VenueSectionInput
 {
     public string Name { get; set; } = string.Empty;
 
-    // Bölümün sahneye göre yönü ve katı (0 = zemin); yalnızca 3D görünümü belirler. Gönderilmezse sahnenin karşısı, zemin kat.
     [JsonConverter(typeof(JsonStringEnumConverter<SectionZone>))]
     public SectionZone Zone { get; set; } = SectionZone.Center;
     public int Level { get; set; }
@@ -25,7 +23,6 @@ public sealed class VenueRowInput
 
 public static class VenueSectionInputExtensions
 {
-    // Her sıradaki koltuklar 1'den başlayarak numaralanır.
     public static List<Section> ToSections(this IEnumerable<VenueSectionInput> sections)
         => sections
             .Select(section => new Section

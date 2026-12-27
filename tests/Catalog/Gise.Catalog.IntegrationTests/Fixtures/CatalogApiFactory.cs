@@ -11,7 +11,6 @@ using Testcontainers.Redis;
 
 namespace Gise.Catalog.IntegrationTests.Fixtures;
 
-// Her test sınıfı kendi PostgreSQL ve Redis konteynerini alır; şema gerçek migration'larla kurulur, önbellek gerçek Redis'tir.
 public sealed class CatalogApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
@@ -43,10 +42,8 @@ public sealed class CatalogApiFactory : WebApplicationFactory<Program>, IAsyncLi
         return client;
     }
 
-    // Testler önbelleğin içine bakar: anahtar yazıldı mı, komut sildi mi.
     public IDatabase Cache => Services.GetRequiredService<IConnectionMultiplexer>().GetDatabase();
 
-    // Önbellek erişilemezken API'nin çalışmaya devam ettiğini denemek için.
     public Task StopRedisAsync() => _redis.StopAsync();
 
     public override async ValueTask DisposeAsync()

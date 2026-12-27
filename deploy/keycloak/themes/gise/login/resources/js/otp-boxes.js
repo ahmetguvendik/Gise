@@ -1,6 +1,4 @@
-// Doğrulama kodu alanı (girişteki kod ekranı ve iki aşamalı doğrulama kurulumu): 6 hane, yalnızca rakam, kare kare.
-// Gerçek alan tek bir <input> olarak kalır; yapıştırma, telefonun kod önerisi (one-time-code) ve ekran okuyucu onunla
-// çalışır. Kareler alanın altına çizilen görüntüdür (aria-hidden). Hane sayısı realm'in otpPolicyDigits ayarıyla aynı.
+// Tek <input> kalır (yapıştırma, kod önerisi, ekran okuyucu); hane sayısı otpPolicyDigits ile aynı.
 (function () {
   var DIGITS = 6;
 
@@ -25,7 +23,6 @@
     control.insertBefore(boxes, input);
 
     function render() {
-      // Rakam dışı karakterler (boşluk, tire: "123 456") atılır, fazlası kesilir.
       var digits = input.value.replace(/\D/g, '').slice(0, DIGITS);
       if (digits !== input.value) input.value = digits;
       var focused = document.activeElement === input;
@@ -36,7 +33,7 @@
       }
     }
 
-    // İmleç hep sonda: kareler soldan sağa dolar, ortadaki bir kareye tıklayınca araya yazılmaz.
+    // İmleç hep sonda: ortadaki bir kareye tıklayınca araya yazılmasın.
     function caretToEnd() {
       var end = input.value.length;
       try { input.setSelectionRange(end, end); } catch (e) { /* bazı tarayıcılar inputmode'lu alanda izin vermez */ }

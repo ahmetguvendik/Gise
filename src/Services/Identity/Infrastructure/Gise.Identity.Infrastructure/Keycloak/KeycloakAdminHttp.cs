@@ -4,8 +4,6 @@ using Gise.Exceptions;
 
 namespace Gise.Identity.Infrastructure.Keycloak;
 
-// Keycloak yönetim API'sine istek: servis hesabının token'ı eklenir; ulaşılamazsa ya da sunucu hatası dönerse 503
-// (ServiceUnavailableException). 401'de token bir sonraki istekte yenilenir. Diğer durum kodlarını çağıran yorumlar.
 internal static class KeycloakAdminHttp
 {
     public static async Task<HttpResponseMessage> SendAsync(

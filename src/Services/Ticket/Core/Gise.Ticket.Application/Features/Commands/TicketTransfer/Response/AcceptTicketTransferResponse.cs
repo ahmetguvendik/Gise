@@ -4,6 +4,5 @@ public sealed class AcceptTicketTransferResponse
 {
     public Guid TicketId { get; set; }
 
-    // Yeni kod, okunaklı biçimde; eski kod artık geçersiz.
     public string Code { get; set; } = string.Empty;
 }

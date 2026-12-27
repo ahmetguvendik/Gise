@@ -6,7 +6,6 @@ public sealed class GetPublishedEventsPageResponse
     public bool HasMore { get; set; }
 }
 
-// Search'ün arama kaydı için gereken alanlar; EventPublished ile aynı.
 public sealed class PublishedEventResponse
 {
     public Guid EventId { get; set; }

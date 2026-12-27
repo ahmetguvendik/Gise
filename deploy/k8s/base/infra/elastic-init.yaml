@@ -1,4 +1,3 @@
-# Elasticsearch hesapları (Kibana, Logstash, APM Server, health_reader), 7 günlük log saklama ve Kibana log görünümü.
 apiVersion: batch/v1
 kind: Job
 metadata:

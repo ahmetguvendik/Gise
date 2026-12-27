@@ -10,32 +10,26 @@ using MassTransit;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Loglar Kafka üzerinden Elasticsearch'e, izler Elastic APM'e (bkz. tasarım 8).
 builder.UseAppLogging("ticket-command-worker");
 builder.UseAppApm("ticket-command-worker");
 
-// Tüketici MediatR komutunu (IssueTicketsCommand) çağırır. Tabloları ticket-api'nin migration'ları kurar; worker migration
-// çalıştırmaz.
+// Tabloları ticket-api'nin migration'ları kurar; worker migration çalıştırmaz.
 builder.Services.AddApplicationServices();
 builder.Services.AddPersistenceServices(builder.Configuration);
 builder.Services.AddInfrastructureServices();
 
-// Ayarlar appsettings'teki RabbitMq bölümünden okunur.
 var rabbit = builder.Configuration.GetRequiredSection("RabbitMq");
 builder.Services.AddMassTransit(x =>
 {
-    // MassTransit kullanım verisini kendi sunucusuna gönderiyor (UsageTracker); kapalı.
+    // MassTransit'in kullanım verisi gönderimi kapalı.
     x.DisableUsageTelemetry();
 
-    // Inbox: aynı komut iki kez gelirse ikincisi işlenmez. Outbox: cevap (TicketsIssued…) biletlerle aynı transaction'da
-    // yazılır, sonra gönderilir.
     x.AddEntityFrameworkOutbox<TicketDbContext>(outbox => outbox.UsePostgres());
 
     x.AddConsumer<IssueTicketsConsumer>().Endpoint(e => e.Name = Queues.IssueTickets);
 
     x.AddConfigureEndpointsCallback((context, _, endpoint) =>
     {
-        // Geçici hatalar (MinIO, veritabanı) birkaç kez denenir; olmazsa mesaj _error kuyruğuna düşer.
         endpoint.UseMessageRetry(retry => retry.Intervals(
             TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15)));
         endpoint.UseEntityFrameworkOutbox<TicketDbContext>(context);
@@ -52,7 +46,7 @@ builder.Services.AddMassTransit(x =>
     });
 });
 
-// MassTransit kendi kontrolünü ("ready" etiketiyle) ekler: RabbitMQ'ya bağlı değilse worker hazır sayılmaz.
+// MassTransit kendi "ready" kontrolünü ekler: RabbitMQ yoksa hazır sayılmaz.
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<TicketDbContext>("postgres", tags: ["ready"]);
 

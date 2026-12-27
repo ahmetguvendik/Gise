@@ -16,8 +16,7 @@ public sealed class ReservationDbContext(DbContextOptions<ReservationDbContext> 
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ReservationDbContext).Assembly);
 
-        // RabbitMQ tarafı (saga komutları) MassTransit'in hazır inbox/outbox'ını kullanır (bkz. tasarım 2.2). MassTransit'in
-        // tabloları "mt_" önekiyle durur; Kafka tarafındaki kendi inbox'ımızla (inbox_messages) karışmasın.
+        // MassTransit tabloları "mt_" önekli: kendi inbox_messages tablomuzla karışmasın.
         modelBuilder.AddInboxStateEntity(e => e.ToTable("mt_inbox_state"));
         modelBuilder.AddOutboxMessageEntity(e => e.ToTable("mt_outbox_message"));
         modelBuilder.AddOutboxStateEntity(e => e.ToTable("mt_outbox_state"));

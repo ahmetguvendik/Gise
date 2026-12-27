@@ -8,7 +8,6 @@ using Testcontainers.Redis;
 
 namespace Gise.Catalog.IntegrationTests.Caching;
 
-// RedisCacheService tek başına: gidiş-dönüş, süre, bozuk kayıt ve ulaşılamayan ya da cevap vermeyen Redis.
 public sealed class RedisCacheServiceTests : IAsyncLifetime
 {
     private readonly RedisContainer _redis = new RedisBuilder("redis:8.10.2-alpine").Build();
@@ -92,7 +91,7 @@ public sealed class RedisCacheServiceTests : IAsyncLifetime
         Assert.Null(await service.GetAsync<Sample>("catalog:test:ttl", ct));
     }
 
-    // Bozuk kayıt Redis'in arızası değil: null döner, devre açılmaz, sonraki okuma ve yazma çalışır.
+    // Bozuk kayıt Redis arızası değil: devre açılmaz.
     [Fact]
     public async Task Bozuk_kayit_null_doner_ve_devreyi_acmaz()
     {
@@ -108,8 +107,7 @@ public sealed class RedisCacheServiceTests : IAsyncLifetime
         Assert.Single(logger.Warnings);
     }
 
-    // Ulaşılamayan Redis isteği düşürmez; devre ilk okumada açılır, okuma ve yazma Redis'e gitmez, silme ise yine denenir (bayat veri
-    // kalmasın) ve başarısızlığı günlüğe yazar: iki uyarı.
+    // Silme devre açıkken de denenir (bayat veri kalmasın): toplam iki uyarı.
     [Fact]
     public async Task Ulasilamayan_redis_istegi_dusurmez_ve_devreyi_acar()
     {
@@ -130,7 +128,7 @@ public sealed class RedisCacheServiceTests : IAsyncLifetime
         Assert.Contains("silme", logger.Warnings[1]);
     }
 
-    // Bağlantıyı kabul edip hiç cevap vermeyen Redis (takılma): istek 500'e düşmemeli, devre açılmalı.
+    // Bağlantıyı kabul edip hiç yanıt vermeyen (takılan) Redis.
     [Fact]
     public async Task Cevap_vermeyen_redis_istegi_dusurmez()
     {

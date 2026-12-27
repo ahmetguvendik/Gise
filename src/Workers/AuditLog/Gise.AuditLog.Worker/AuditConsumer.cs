@@ -4,14 +4,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gise.AuditLog.Worker;
 
-// Kafka'daki denetim satırlarını (logs.audit) denetim veritabanına yazar. Elasticsearch'e giden akış (Logstash) aynı topic'i
-// kendi tüketici grubuyla okur; ikisi birbirini etkilemez. Güvence: offset yalnızca satırlar veritabanına yazılıp transaction
-// onaylandıktan sonra onaylanır. Arada çökülürse mesajlar yeniden gelir; Kafka konumu tekil olduğu için ikinci kez yazılmaz
-// (ON CONFLICT DO NOTHING). Yazılamayan parti geri sarılır ve yeniden denenir: hiçbir satır atlanmaz, hiçbiri atılmaz.
-// Ayarlar appsettings'teki Kafka bölümünden.
+// Offset veritabanına yazımdan sonra onaylanır; tekrar gelen satır yazılmaz, yazılamayan parti geri sarılır.
 public sealed class AuditConsumer : BackgroundService
 {
-    // Kapanma sinyalinin en geç ne kadar sürede fark edileceği; ayar değeri değil.
+    // Kapanma en geç bu sürede fark edilir; ayar değeri değil.
     private static readonly TimeSpan PollTimeout = TimeSpan.FromSeconds(1);
 
     private readonly IServiceScopeFactory _scopeFactory;
@@ -37,7 +33,7 @@ public sealed class AuditConsumer : BackgroundService
         _batchSize = kafka.GetValue<int>("BatchSize");
         _errorBackoff = TimeSpan.FromSeconds(kafka.GetValue<int>("ErrorBackoffSeconds"));
 
-        // 0 ya da eksik ayar tüketiciyi her turda yeniden kurardı; açılışta düşsün.
+        // 0 ya da eksik ayar tüketiciyi her turda yeniden kurardı: açılışta düşsün.
         var rejoinSeconds = kafka.GetValue<int>("RejoinTimeoutSeconds");
         if (rejoinSeconds <= 0)
             throw new InvalidOperationException("Kafka:RejoinTimeoutSeconds ayarı eksik ya da 0.");
@@ -46,34 +42,28 @@ public sealed class AuditConsumer : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // Consume() bloklayan bir çağrı; uygulamanın açılışını tutmasın.
+        // Consume() bloklar; uygulamanın açılışını tutmasın.
         await Task.Yield();
 
-        // ConsumeAsync gruptan düşen tüketiciyi bırakıp döner; kapanma istenmedikçe yenisi kurulur.
         while (!stoppingToken.IsCancellationRequested)
             await ConsumeAsync(stoppingToken);
     }
 
-    // Bir tüketici kurar; kapanma istenene ya da gruptan düşene kadar okur. Gruptan düşme: Kafka kısa süre yanıt vermeyince
-    // grup oturumu zaman aşımına uğrar, üye gruptan atılır ve kendiliğinden geri dönmeyebilir; tüketici hata vermeden boşta
-    // kalır, sağlık kontrolü de görmez (döngü atıyor, tüketici okumuyor). Bölüm ataması _rejoinTimeout boyunca boş kalırsa
-    // tüketici bırakılır.
+    // Gruptan atılan tüketici hata vermeden boşta kalabilir: atama uzun süre boşsa yenisi kurulur.
     private async Task ConsumeAsync(CancellationToken stoppingToken)
     {
         using var consumer = new ConsumerBuilder<Ignore, string>(new ConsumerConfig
         {
             BootstrapServers = _bootstrapServers,
             GroupId = _consumerGroup,
-            // İlk bağlanışta topic'in başından: worker kurulmadan önce birikmiş denetim satırları da yazılır.
+            // Topic'in başından: worker kurulmadan önce birikmiş satırlar da yazılır.
             AutoOffsetReset = AutoOffsetReset.Earliest,
-            // Offset yalnızca satırlar veritabanına yazıldıktan sonra onaylanır.
             EnableAutoCommit = false
         }).Build();
 
         consumer.Subscribe(_topic);
         _logger.LogInformation("Denetim tüketicisi başladı: {Topic}", _topic);
 
-        // Topic yokluğu her turda yeniden loglanmasın.
         var topicMissingLogged = false;
         DateTime? withoutAssignmentSince = null;
 
@@ -86,7 +76,7 @@ public sealed class AuditConsumer : BackgroundService
             }
             else if (!topicMissingLogged)
             {
-                // Topic yokken atama olmaması beklenen durum; o zaman süre sayılmaz.
+                // Topic yokken atama olmaması beklenen durum; süre sayılmaz.
                 withoutAssignmentSince ??= DateTime.UtcNow;
                 if (DateTime.UtcNow - withoutAssignmentSince.Value > _rejoinTimeout)
                 {
@@ -124,14 +114,14 @@ public sealed class AuditConsumer : BackgroundService
             {
                 _logger.LogError(ex, "Denetim satırları veritabanına yazılamadı; {Count} satır yeniden denenecek.", batch.Count);
 
-                // Okuma konumu bellekte ilerledi; geri sarılmazsa yazılamayan satırlar yeniden başlatılana kadar atlanırdı.
+                // Geri sarılmazsa yazılamayan satırlar yeniden başlatılana kadar atlanırdı.
                 Rewind(consumer, batch);
 
                 await Task.Delay(_errorBackoff, stoppingToken);
             }
             finally
             {
-                // Boşta da her turda: asılı kalan döngü bu satıra ulaşamaz ve sağlık kontrolü bunu yakalar.
+                // Boşta da her turda: asılı kalan döngü buraya ulaşamaz, sağlık kontrolü yakalar.
                 _heartbeat.Beat();
             }
         }
@@ -142,12 +132,11 @@ public sealed class AuditConsumer : BackgroundService
         }
         catch (Exception ex)
         {
-            // Kafka yanıt vermiyorsa kapanış da başarısız olabilir; yeni tüketici yine kurulur.
+            // Kapanış da başarısız olabilir; yeni tüketici yine kurulur.
             _logger.LogWarning(ex, "Kafka tüketicisi kapatılamadı.");
         }
     }
 
-    // İlk mesaj için bekler, sonra beklemeden hazır olanları alır; bir parti tek transaction'da yazılır.
     private void Read(IConsumer<Ignore, string> consumer, List<ConsumeResult<Ignore, string>> batch)
     {
         var first = consumer.Consume(PollTimeout);
@@ -176,11 +165,10 @@ public sealed class AuditConsumer : BackgroundService
 
         await transaction.CommitAsync(cancellationToken);
 
-        // Debug: her partide yazılırdı; tekrar gelenler (written < batch) yeniden başlatma sonrası beklenir, hata değil.
+        // written < batch yeniden başlatma sonrası beklenir, hata değil.
         _logger.LogDebug("Denetim: {Written}/{Count} satır yazıldı.", written, batch.Count);
     }
 
-    // Aynı Kafka mesajı ikinci kez gelirse satır eklenmez (0 döner).
     private static Task<int> InsertAsync(AuditDbContext db, AuditRecord r, CancellationToken cancellationToken)
         => db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO audit_records
@@ -193,13 +181,11 @@ public sealed class AuditConsumer : BackgroundService
             ON CONFLICT (kafka_topic, kafka_partition, kafka_offset) DO NOTHING
             """, cancellationToken);
 
-    // Her bölümün son offset'inden sonrası onaylanır.
     private static void Commit(IConsumer<Ignore, string> consumer, List<ConsumeResult<Ignore, string>> batch)
         => consumer.Commit(batch
             .GroupBy(r => r.TopicPartition)
             .Select(g => new TopicPartitionOffset(g.Key, g.Max(r => r.Offset.Value) + 1)));
 
-    // Her bölüm, partideki ilk (en küçük) offset'e geri sarılır.
     private static void Rewind(IConsumer<Ignore, string> consumer, List<ConsumeResult<Ignore, string>> batch)
     {
         foreach (var partition in batch.GroupBy(r => r.TopicPartition))

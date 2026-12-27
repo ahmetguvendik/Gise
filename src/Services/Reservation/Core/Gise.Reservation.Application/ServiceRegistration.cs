@@ -17,7 +17,6 @@ public static class ServiceRegistration
 
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(ServiceRegistration).Assembly));
 
-        // Koltuk haritasını kurar; önbellek (ISeatMapCache) gerektiğinde kendi scope'unda çözer.
         services.AddScoped<EventSeatMapBuilder>();
 
         // Denetim kaydı en dışta: doğrulamaya takılan deneme de yazılır.

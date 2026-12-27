@@ -9,8 +9,7 @@ import type { CheckInResult, GateEvent } from '../types'
 
 type Outcome = { kind: 'valid'; ticket: CheckInResult } | { kind: 'rejected'; error: ApiError }
 
-// Reddedilen okutmanın görevliye gösterilen başlığı ve rengi; ayrıntı API'nin açıklamasında. Aynı HTTP durumunda birden
-// çok sebep olabildiği için hata koduna bakılır.
+// Aynı HTTP durumunda birden çok sebep olabildiği için hata koduna bakılır.
 const REJECTIONS: Record<string, { title: string; tone: 'used' | 'invalid' }> = {
   VALIDATION_FAILED: { title: 'Geçersiz kod', tone: 'invalid' },
   TICKET_NOT_FOUND: { title: 'Bilet bulunamadı', tone: 'invalid' },
@@ -21,7 +20,7 @@ const REJECTIONS: Record<string, { title: string; tone: 'used' | 'invalid' }> = 
   TICKET_CHECKIN_CLOSED: { title: 'Giriş süresi bitti', tone: 'used' },
 }
 
-// Cihaz bir kapıda bir etkinliğe bakar: seçim tarayıcıda hatırlanır. Okunamazsa (gizli pencere) her açılışta yeniden seçilir.
+// Seçim tarayıcıda hatırlanır; okunamazsa (gizli pencere) yeniden seçilir.
 const EVENT_KEY = 'gise.gate.eventId'
 const readSavedEvent = () => {
   try {
@@ -38,9 +37,7 @@ const saveEvent = (eventId: string) => {
   }
 }
 
-// Guard'ın arkasında: kapı görevlisi ya da admin. Önce kapıdaki etkinlik seçilir; yalnızca okutması açık etkinlikler
-// listelenir (etkinlikten 4 saat önce açılır, başladıktan 2 saat sonra kapanır). QR okuyucu klavye gibi yazıp Enter'a
-// basar; kod elle de girilebilir. Her okutmadan sonra alan temizlenir ve odakta kalır, sıradaki bilet hemen okutulur.
+// QR okuyucu klavye gibi yazıp Enter'a basar: alan temizlenir ve odakta kalır.
 export function GatePage() {
   const auth = useAuth()
   const token = auth.user?.access_token ?? ''
@@ -51,7 +48,6 @@ export function GatePage() {
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
-  // Geçerli okutmadan sonra giriş sayısı yenilenir.
   const [version, setVersion] = useState(0)
 
   useEffect(() => {
@@ -71,7 +67,6 @@ export function GatePage() {
     }
   }, [token, version])
 
-  // Hatırlanan etkinliğin kapısı kapandıysa seçim düşer; açık tek etkinlik varsa o seçilir.
   const selected =
     events?.find((e) => e.eventId === eventId) ?? (events?.length === 1 ? events[0] : undefined)
 

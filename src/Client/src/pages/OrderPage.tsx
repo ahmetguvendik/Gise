@@ -11,12 +11,10 @@ import { PaymentForm } from '../components/PaymentForm'
 import { formatDate, formatLongDate, formatPrice, formatTime } from '../lib/format'
 import type { OrderDetail, OrderStatus, PaymentRequest } from '../types'
 
-// Koltuklar genelde 1–2 saniyede tutulur; o sırada sipariş sık yoklanır.
 const PENDING_POLL_MS = 1000
-// Ödeme genelde birkaç saniyede sonuçlanır; sağlayıcı cevap vermezse süre dolana kadar sürer.
 const PAYMENT_POLL_MS = 2000
 
-// Saga denemeyi bu sürede işlemezse (ör. iki sekmeden aynı anda ödendi, ikincisi yok sayıldı) bekleme bırakılır.
+// Saga denemeyi işlemezse (ör. iki sekmeden aynı anda ödeme) bekleme bu sürede bırakılır.
 const SAGA_WAIT_MS = 20000
 
 const CLOSED: OrderStatus[] = ['Completed', 'Cancelled', 'Expired', 'Refunded']
@@ -28,7 +26,6 @@ function formatRemaining(ms: number) {
   return `${minutes}:${String(seconds).padStart(2, '0')}`
 }
 
-// Guard'ın arkasında: kullanıcı giriş yapmış. Siparişi yalnızca sahibi ve admin görür.
 export function OrderPage() {
   const { id = '' } = useParams()
   const auth = useAuth()
@@ -40,7 +37,6 @@ export function OrderPage() {
   const [now, setNow] = useState(() => Date.now())
   const [cancelling, setCancelling] = useState(false)
   const [actionError, setActionError] = useState<ApiError | null>(null)
-  // Gönderilen ödeme denemesi; saga onu işleyene kadar sipariş "ödeme işleniyor" gösterilir.
   const [paying, setPaying] = useState<{ paymentId: string; since: number } | null>(null)
 
   useEffect(() => {
@@ -62,8 +58,7 @@ export function OrderPage() {
 
   const status = order?.status
 
-  // Gönderilen deneme saga'ya henüz ulaşmadı: sipariş başka bir denemeyi (ya da hiçbirini) gösteriyor ve açık.
-  // Sonuçlanınca (reddedildiyse sipariş yeniden "ödeme bekleniyor", sipariş bu denemeyi gösterir) bekleme biter.
+  // Deneme saga'ya henüz ulaşmadı: sipariş onu gösterene kadar beklenir.
   const awaitingSaga =
     paying !== null &&
     order !== null &&
@@ -72,7 +67,6 @@ export function OrderPage() {
     now - paying.since < SAGA_WAIT_MS
   const processing = status === 'PaymentProcessing' || awaitingSaga
 
-  // Koltuklar tutulurken, ödeme ya da vazgeçme işlenirken sonucu beklemek için yoklanır.
   useEffect(() => {
     const delay = status === 'Pending' || cancelling || awaitingSaga
       ? PENDING_POLL_MS
@@ -84,7 +78,7 @@ export function OrderPage() {
     return () => window.clearTimeout(timer)
   }, [status, cancelling, awaitingSaga, version])
 
-  // Geri sayım; süre dolunca sipariş yeniden okunur (saga onu "Süresi doldu" yapar).
+  // Süre dolunca sipariş yeniden okunur: durumu saga değiştirir.
   useEffect(() => {
     if (status !== 'AwaitingPayment' && status !== 'PaymentProcessing') return
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
@@ -99,7 +93,6 @@ export function OrderPage() {
     }
   }, [status, remainingMs])
 
-  // Vazgeçme isteği kabul edildikten sonra sipariş kapanınca yoklama durur.
   useEffect(() => {
     if (cancelling && status && status !== 'AwaitingPayment') setCancelling(false)
   }, [cancelling, status])
@@ -127,7 +120,6 @@ export function OrderPage() {
     setCancelling(true)
     setActionError(null)
     try {
-      // Yönetici başkasının siparişinden vazgeçiyorsa sunucu 2FA kodu ister; o durumda kod sorulup yeniden denenir.
       await withTwoFactor((fresh) => ordersApi.cancel(order.id, fresh), false)
       setVersion((v) => v + 1)
     } catch (err) {

@@ -7,7 +7,7 @@ export const ROLE_LABELS: Record<string, string> = {
   admin: 'Yönetici',
 }
 
-// Keycloak, realm rollerini token'daki düz "roles" claim'ine yazıyor (realm'deki protocol mapper).
+// Keycloak realm rollerini düz "roles" claim'ine yazıyor (realm'deki mapper).
 export function rolesOf(user: User | null | undefined): string[] {
   const roles = user?.profile.roles
   return Array.isArray(roles) ? roles.filter((role): role is string => typeof role === 'string') : []

@@ -12,7 +12,6 @@ import type { CityFacet, SearchEventItem } from '../types'
 const PAGE_SIZE = 24
 
 interface Results {
-  /** Hangi filtreye ait; filtre değişince eski sonuç yeni yüklenene kadar soluk gösterilir. */
   key: string
   items: SearchEventItem[]
   total: number
@@ -20,8 +19,7 @@ interface Results {
   cities: CityFacet[]
 }
 
-// Ana sayfa: liste, arama ve filtreler Search servisinden. Filtreler adres çubuğunda durur; paylaşılabilir,
-// geri tuşu önceki aramaya döner.
+// Filtreler adres çubuğunda: paylaşılabilir, geri tuşu önceki aramaya döner.
 export function EventsPage() {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
@@ -39,7 +37,7 @@ export function EventsPage() {
   const criteria = (page: number) => ({ q, city, ...dateRange(preset, start, end), page, pageSize: PAGE_SIZE })
 
   useEffect(() => {
-    // Geç gelen eski bir yanıt, yenisinin üzerine yazmasın.
+    // Geç gelen eski bir yanıt yenisinin üzerine yazmasın.
     let ignore = false
     searchApi.events({ q, city, ...dateRange(preset, start, end), page: 1, pageSize: PAGE_SIZE }).then(
       (data) => {
@@ -65,7 +63,7 @@ export function EventsPage() {
         (data) =>
           setResults((current) => {
             if (!current || current.key !== key) return current
-            // Sayfalar arasında yeni etkinlik yayınlanırsa kayan kayıt iki kez görünmesin.
+            // Sayfalar arasında yeni yayın olursa kayan kayıt iki kez görünmesin.
             const seen = new Set(current.items.map((item) => item.id))
             return { ...current, items: [...current.items, ...data.items.filter((item) => !seen.has(item.id))], total: data.total, page: data.page }
           }),
@@ -74,7 +72,6 @@ export function EventsPage() {
       .finally(() => setLoadingMore(false))
   }
 
-  // Boş değer parametreyi kaldırır.
   const update = (changes: Record<string, string>, replace = false) =>
     setParams(
       (current) => {
@@ -91,9 +88,8 @@ export function EventsPage() {
   const showResults = () => document.getElementById('etkinlikler')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
   const stale = results !== null && results.key !== key
-  // Filtresiz listede bileti olan en yakın etkinlik öne çıkar.
   const featured = !filtered && !stale ? results?.items.find((item) => !item.soldOut) : undefined
-  // Seçili şehir bu aramada hiç geçmiyorsa da listede kalsın; yoksa seçim görünmez olur.
+  // Seçili şehir aramada geçmese de listede kalsın; yoksa seçim görünmez olur.
   const cityOptions = results?.cities ?? []
   const cities = city && !cityOptions.some((option) => option.name === city) ? [{ name: city, count: 0 }, ...cityOptions] : cityOptions
   const today = todayValue()

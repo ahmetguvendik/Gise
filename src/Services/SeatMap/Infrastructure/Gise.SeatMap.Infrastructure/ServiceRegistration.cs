@@ -8,11 +8,9 @@ namespace Gise.SeatMap.Infrastructure;
 
 public static class ServiceRegistration
 {
-    // Redis: Reservation'ın koltuk değişikliği yayınlarını dinlemek için. Ayar appsettings'teki Redis bölümünden; parola
-    // compose'dan ortam değişkeniyle gelir.
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
-        // Bağlantı pahalı ve thread-safe; uygulama boyunca tek. Redis açılışta yoksa uygulama yine açılır, bağlantı arkada kurulur.
+        // Redis açılışta yoksa uygulama yine açılır, bağlantı arkada kurulur.
         services.AddSingleton<IConnectionMultiplexer>(_ =>
         {
             var options = ConfigurationOptions.Parse(configuration.GetRequiredSection("Redis")["Connection"]

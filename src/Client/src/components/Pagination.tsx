@@ -6,7 +6,6 @@ interface Props {
   onPageChange: (page: number) => void
 }
 
-// Sayfalı listelerin altı (Telgraf'taki Pagination): "11–20 / 45", önceki/sonraki ve "Sayfa 2 / 5". Tek sayfaysa görünmez.
 export function Pagination({ page, pageSize, totalCount, disabled = false, onPageChange }: Props) {
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
   if (totalPages <= 1) return null

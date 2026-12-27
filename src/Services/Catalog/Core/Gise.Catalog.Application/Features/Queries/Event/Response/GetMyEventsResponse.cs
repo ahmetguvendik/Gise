@@ -7,7 +7,6 @@ public sealed class GetMyEventsResponse
     public string Status { get; set; } = string.Empty;
     public DateTime StartsAt { get; set; }
 
-    // Afiş yoksa boş; ön yüz o zaman renkli yer tutucuyu çizer.
     public string? PosterUrl { get; set; }
     public string? PosterSrcset { get; set; }
     public Guid VenueId { get; set; }

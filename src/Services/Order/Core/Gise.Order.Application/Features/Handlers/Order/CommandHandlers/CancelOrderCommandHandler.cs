@@ -30,15 +30,14 @@ public sealed class CancelOrderCommandHandler : IRequestHandler<CancelOrderComma
         if (!request.IsAdmin && order.CustomerId != request.CustomerId)
             throw ForbiddenException.NotOrderOwner(order.Id);
 
-        // Başkasının siparişinden vazgeçmek yönetici yetkisidir: son 5 dakikada 2FA ister.
+        // Başkasının siparişinden vazgeçmek yönetici işlemi: son 5 dakikada 2FA ister.
         if (order.CustomerId != request.CustomerId && !request.HasRecentTwoFactor)
             throw ForbiddenException.TwoFactorRequired();
 
-        // Koltuklar tutulmadan (Pending) vazgeçilemez; kapanmış siparişte de anlamı yok.
         if (order.Status != OrderStatus.AwaitingPayment)
             throw BusinessException.OrderNotCancellable(order.Id);
 
-        // Durumu saga değiştirir (koltukları bırakıp iptal eder).
+        // Durumu burada değil saga değiştirir.
         await _publishEndpoint.Publish(new OrderCancellationRequested { OrderId = order.Id }, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }

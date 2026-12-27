@@ -20,7 +20,6 @@ public sealed class GetGateEventsQueryHandler : IRequestHandler<GetGateEventsQue
         _window = CheckInWindow.FromConfiguration(configuration);
     }
 
-    // Kapısı açık: başlangıcına OpensHoursBefore'dan az kalmış ya da ClosesHoursAfter'dan kısa süre önce başlamış.
     public async Task<IReadOnlyList<GetGateEventsResponse>> Handle(GetGateEventsQuery request, CancellationToken cancellationToken)
     {
         var now = _timeProvider.GetUtcNow().UtcDateTime;

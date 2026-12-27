@@ -23,7 +23,7 @@ public sealed class SearchEventsQueryHandler : IRequestHandler<SearchEventsQuery
 
     public async Task<SearchEventsResponse> Handle(SearchEventsQuery request, CancellationToken cancellationToken)
     {
-        // Başlamış etkinlik satışta değil; aralık geçmişten başlasa da şu andan itibaren aranır.
+        // Başlamış etkinlik aranmaz: aralık en erken şu andan başlar.
         var now = _timeProvider.GetUtcNow().UtcDateTime;
         var from = request.From is { } f && f.UtcDateTime > now ? f.UtcDateTime : now;
 
@@ -50,7 +50,7 @@ public sealed class SearchEventsQueryHandler : IRequestHandler<SearchEventsQuery
                 MinPrice = e.MinPrice,
                 PosterUrl = _posterUrls.ResolveUrl(e.PosterKey),
                 PosterSrcset = _posterUrls.ResolveSrcset(e.PosterKey),
-                // Stok bilgisi yoksa (henüz kurulmadı) ikisi de gösterilmez.
+                // Stok henüz kurulmadıysa (null) ikisi de gösterilmez.
                 SoldOut = e.SeatCount > 0 && e.AvailableCount == 0,
                 RemainingSeats = e.AvailableCount is > 0 and var left && left <= _fewLeftThreshold ? left : null
             }).ToList(),

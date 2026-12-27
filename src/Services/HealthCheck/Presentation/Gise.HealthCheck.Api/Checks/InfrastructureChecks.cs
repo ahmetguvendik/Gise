@@ -4,16 +4,9 @@ namespace Gise.HealthCheck.Api.Checks;
 
 public static class InfrastructureChecks
 {
-    // /health/infrastructure ve /health/error-rate bu etiketlerle ayrılır: panelde ve Slack'te "altyapı" ile "hata oranı"
-    // ayrı kalemler.
     public const string InfrastructureTag = "infrastructure";
     public const string ErrorRateTag = "error-rate";
 
-    // Altyapı bileşenleri ve hata oranı, appsettings'teki Infrastructure ve Alerting bölümlerinden. Hedefler ayarda olduğu
-    // için orkestratör değişince (Kubernetes servis adları) yalnızca ayar değişir. Vital olmayan bileşen (log ve izleme
-    // altyapısı) düşünce Degraded: sistem çalışır, panelde sarı görünür, Slack'e yazılmaz.
-    // Türler: tcp, http, elasticsearch ve Kafka için üç derin denetim: kafka (broker), kafka-topics (topic'ler ve boyut eşiği),
-    // kafka-consumers (tüketici grupları: üye, gecikme, takılma). Üçü aynı Kafka bağlantısını paylaşır.
     public static IServiceCollection AddInfrastructureChecks(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddHttpClient(Probe.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
@@ -33,7 +26,7 @@ public static class InfrastructureChecks
             var failureStatus = target.GetValue("Vital", true) ? HealthStatus.Unhealthy : HealthStatus.Degraded;
             var accepted = target.GetSection("AcceptedStatuses").Get<int[]>() ?? [];
 
-            // Kafka denetimlerinin eşikleri açılışta okunur: eksik ayar ilk yoklamada değil uygulama başlarken hata verir.
+            // Açılışta okunur: eksik ya da yanlış ayar ilk yoklamada değil başlarken hata verir.
             var topicLimits = type == "kafka-topics" ? KafkaTopicsHealthCheck.Limits(target) : [];
             var groupLimits = type == "kafka-consumers" ? KafkaConsumersHealthCheck.Limits(target) : [];
             var stallAfter = type == "kafka-consumers" ? KafkaConsumersHealthCheck.StallAfter(target) : TimeSpan.Zero;

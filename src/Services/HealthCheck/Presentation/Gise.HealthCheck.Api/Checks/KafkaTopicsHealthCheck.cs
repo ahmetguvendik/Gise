@@ -6,11 +6,7 @@ namespace Gise.HealthCheck.Api.Checks;
 
 internal sealed record KafkaTopicLimit(string Name, long MaxMessages);
 
-// Topic'ler: beklenen topic'ler var mı (broker topic'i kendiliğinden açmaz, KAFKA_AUTO_CREATE_TOPICS_ENABLE=false; eksik
-// topic yazan ve okuyan herkesin hatasıdır) ve her biri boyut eşiğinin altında mı. Boyut = topic'te şu an tutulan mesaj sayısı
-// (her bölümde en yeni offset - en eski offset; saklama süresi dolup silinenler sayılmaz). Bayt değil mesaj: .NET Kafka
-// istemcisi log dizini boyutunu (DescribeLogDirs) sunmuyor. Eşik aşılırsa sağlıksız: log seli ya da silinmeyen segment
-// disk dolmadan görünür. Eşikler appsettings'te topic başına (Topics:N:MaxMessages), yoksa hedefin MaxMessages değeri.
+// Boyut bayt değil mesaj sayısı: .NET istemcisi DescribeLogDirs sunmuyor.
 internal sealed class KafkaTopicsHealthCheck : IHealthCheck
 {
     private readonly KafkaConnection _connection;
@@ -26,7 +22,7 @@ internal sealed class KafkaTopicsHealthCheck : IHealthCheck
         _limits = limits;
     }
 
-    // Ayar açılışta okunur: eksik ya da yanlış ayar ilk yoklamada değil uygulama başlarken hata verir.
+    // Açılışta okunur: eksik ya da yanlış ayar ilk yoklamada değil başlarken hata verir.
     public static IReadOnlyList<KafkaTopicLimit> Limits(IConfigurationSection target)
     {
         var targetName = target["Name"];

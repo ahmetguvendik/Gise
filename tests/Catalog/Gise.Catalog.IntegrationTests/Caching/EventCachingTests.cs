@@ -9,7 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Gise.Catalog.IntegrationTests.Caching;
 
-// Etkinlik detayı (GET /api/events/{id}) gerçek Redis ve gerçek veritabanıyla: isabet, silme ve taslağın sızmaması.
 public sealed class EventCachingTests(CatalogApiFactory factory) : IClassFixture<CatalogApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -74,7 +73,7 @@ public sealed class EventCachingTests(CatalogApiFactory factory) : IClassFixture
         Assert.Equal("Sahne çöktü", after.CancellationReason);
     }
 
-    // Taslağı yalnızca sahibi ve admin görür (başkasına 404). Sahibin okuması önbelleğe yazılsaydı başkası da görürdü.
+    // Sahibin okuması önbelleğe yazılsaydı taslağı başkası da görürdü.
     [Fact]
     public async Task Taslak_onbellege_yazilmaz_ve_baskasina_sizmaz()
     {
@@ -95,7 +94,6 @@ public sealed class EventCachingTests(CatalogApiFactory factory) : IClassFixture
         Assert.Equal(HttpStatusCode.OK, admin.StatusCode);
     }
 
-    // Süreler appsettings'ten gelir (Cache:TtlMinutes): mekân 60, etkinlik 5 dakika. Redis'teki gerçek TTL'e bakılır.
     [Fact]
     public async Task Sureler_appsettingsten_okunur()
     {

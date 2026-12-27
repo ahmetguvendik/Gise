@@ -6,8 +6,6 @@ using MediatR;
 
 namespace Gise.Payment.CommandWorker.Messaging;
 
-// Satın alma saga'sının ödeme adımı: denemenin parasını çeker, sonucu Order'a bildirir. Sağlayıcının geçici hatası
-// (test kartı 0009'un ilk denemesi) yeniden denenir.
 public sealed class ProcessPaymentConsumer : IConsumer<ProcessPayment>
 {
     private readonly IMediator _mediator;
@@ -39,7 +37,7 @@ public sealed class ProcessPaymentConsumer : IConsumer<ProcessPayment>
                 });
                 break;
 
-            // Sağlayıcı cevap vermedi (test kartı 0005): Order'a da cevap gitmez, saga'nın zaman aşımı devreye girer.
+            // Cevap yok: Order'a bir şey gönderilmez, saga'nın zaman aşımı devreye girer.
             case PaymentStatus.Pending:
                 break;
 

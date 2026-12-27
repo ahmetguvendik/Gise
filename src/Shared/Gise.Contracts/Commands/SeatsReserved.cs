@@ -1,11 +1,9 @@
 namespace Gise.Contracts.Commands;
 
-// Reservation → Order: koltuklar tutuldu. Fiyatlar tutma anındaki fiyatlardır; sipariş bunları kendine kaydeder.
 public sealed class SeatsReserved
 {
     public Guid OrderId { get; set; }
 
-    // Tutmanın bitişi: ödeme bu zamana kadar gelmezse koltuklar bırakılır.
     public DateTime ExpiresAt { get; set; }
     public decimal TotalPrice { get; set; }
     public List<ReservedSeat> Seats { get; set; } = [];

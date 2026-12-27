@@ -13,21 +13,17 @@ public static class ServiceRegistration
 {
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
-        // Catalog'un gRPC ucu: yalnızca Docker ağının içinden, 8081 (HTTP/2, TLS'siz).
         var catalogGrpcUrl = configuration.GetRequiredSection("Catalog")["GrpcUrl"]
             ?? throw new InvalidOperationException("Catalog:GrpcUrl ayarı eksik.");
-        // Her çağrıya order-api'nin kendi Keycloak servis token'ı eklenir (gise-svc-order, bkz. tasarım 6).
         services.AddGrpcClient<CatalogGrpc.CatalogGrpcClient>(options => options.Address = new Uri(catalogGrpcUrl))
             .AddServiceToken(configuration);
         services.AddScoped<ICatalogClient, CatalogClient>();
 
-        // order-api mesaj göndermez ve dinlemez: yayımladığı mesajlar (OrderSubmitted…) siparişle aynı transaction'da
-        // outbox'a yazılır, RabbitMQ'ya order-saga-worker gönderir. RabbitMQ'ya yine bağlanır; outbox'a yazılan
-        // hedef adresleri RabbitMQ'nunkiler olsun.
+        // Mesaj göndermese de RabbitMQ'ya bağlanır: outbox'taki hedef adresler doğru olsun.
         var rabbit = configuration.GetRequiredSection("RabbitMq");
         services.AddMassTransit(x =>
         {
-            // MassTransit kullanım verisini kendi sunucusuna gönderiyor (UsageTracker); kapalı.
+            // MassTransit'in kullanım verisi gönderimi kapalı.
             x.DisableUsageTelemetry();
 
             x.AddEntityFrameworkOutbox<OrderDbContext>(outbox =>

@@ -5,7 +5,6 @@ using Gise.SeatMap.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Loglar Kafka üzerinden Elasticsearch'e, izler Elastic APM'e (bkz. tasarım 8).
 builder.UseAppLogging("seatmap-api");
 builder.UseAppApm("seatmap-api");
 
@@ -18,10 +17,9 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
-// Her istek için tek satır (bkz. tasarım 8); en başta: hata yanıtları da yazılır.
+// En başta: hata yanıtları da loglansın.
 app.UseAppRequestLogging();
 
-// Tarayıcı gateway üzerinden WebSocket ile bağlanır (/hubs/seatmap).
 app.MapHub<SeatMapHub>("/hubs/seatmap");
 app.MapAppHealthChecks();
 

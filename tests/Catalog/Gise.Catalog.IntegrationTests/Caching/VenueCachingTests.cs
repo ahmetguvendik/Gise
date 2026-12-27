@@ -9,7 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Gise.Catalog.IntegrationTests.Caching;
 
-// Mekân listesi ve detayı ile etkinlik özeti (gRPC'nin sorgusu): komutların doğru anahtarları sildiği.
 public sealed class VenueCachingTests(CatalogApiFactory factory) : IClassFixture<CatalogApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -27,7 +26,6 @@ public sealed class VenueCachingTests(CatalogApiFactory factory) : IClassFixture
         Assert.Contains(list!, v => v.Id == venueId);
     }
 
-    // Mekân yanıtı HasEvents taşır: ilk etkinlik açılınca düzen kilitlenir; önbellek bunu eski göstermemeli.
     [Fact]
     public async Task Etkinlik_acilinca_mekanin_HasEvents_bilgisi_guncellenir()
     {
@@ -48,7 +46,6 @@ public sealed class VenueCachingTests(CatalogApiFactory factory) : IClassFixture
         Assert.True(list!.Single(v => v.Id == venueId).HasEvents);
     }
 
-    // Taslak başka bir mekâna taşınınca iki mekânın HasEvents bilgisi de değişir.
     [Fact]
     public async Task Taslak_baska_mekana_tasinirsa_iki_mekanin_HasEvents_bilgisi_guncellenir()
     {
@@ -83,7 +80,7 @@ public sealed class VenueCachingTests(CatalogApiFactory factory) : IClassFixture
         Assert.False(unlocked!.HasEvents);
     }
 
-    // Mekân adı etkinlik özetine de girer (Order siparişe kopyalar): ad değişince mekândaki etkinliklerin özeti silinmeli.
+    // Mekân adı etkinlik özetinde de var (Order kopyalar): ad değişince silinmeli.
     [Fact]
     public async Task Mekan_adi_degisince_liste_detay_ve_etkinlik_ozeti_yenilenir()
     {
@@ -114,7 +111,6 @@ public sealed class VenueCachingTests(CatalogApiFactory factory) : IClassFixture
         Assert.Equal("Yeni Sahne Adı", venue!.Name);
     }
 
-    // Yalnızca satıştaki etkinliğin özeti saklanır; taslak için sorgu hata verir ve hiçbir şey yazılmaz.
     [Fact]
     public async Task Etkinlik_ozeti_yalnizca_satistaki_etkinlik_icin_saklanir()
     {

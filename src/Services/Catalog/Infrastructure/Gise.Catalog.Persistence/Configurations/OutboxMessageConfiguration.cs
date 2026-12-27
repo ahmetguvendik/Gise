@@ -18,7 +18,6 @@ public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outbox
         builder.Property(m => m.TraceParent).HasMaxLength(64);
         builder.Property(m => m.Error).HasMaxLength(2000);
 
-        // Worker yalnızca bekleyenleri tarar; işlenmiş satırlar indekse girmez.
         builder.HasIndex(m => m.CreatedAt).HasFilter("processed_at IS NULL AND NOT is_dead_lettered");
     }
 }

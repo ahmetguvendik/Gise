@@ -2,9 +2,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace Gise.SeatMap.Api.Hubs;
 
-// Koltuk haritası (bkz. tasarım 3.11): tarayıcı etkinliği izlemeye başlar (Watch), koltuk değişiklikleri "SeatsChanged"
-// olarak gelir. Giriş gerekmez; harita zaten herkese açık. Bağlantı başına izlenebilecek etkinlik sınırlı: bir sayfa tek
-// etkinliğe bakar.
+// Giriş gerekmez; bağlantı başına izlenen etkinlik sayısı sınırlı.
 public sealed class SeatMapHub : Hub
 {
     public const string SeatsChangedMethod = "SeatsChanged";
@@ -31,7 +29,7 @@ public sealed class SeatMapHub : Hub
 
     public static string GroupOf(Guid eventId) => $"event:{eventId}";
 
-    // Bağlantının izlediği etkinlikler; bağlantı kapanınca SignalR grupları kendisi temizler.
+    // Bağlantı kapanınca grupları SignalR kendisi temizler.
     private HashSet<Guid> Watched()
     {
         if (Context.Items.TryGetValue(nameof(Watched), out var value) && value is HashSet<Guid> set)

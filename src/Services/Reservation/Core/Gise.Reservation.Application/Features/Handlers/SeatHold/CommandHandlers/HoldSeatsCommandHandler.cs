@@ -51,8 +51,7 @@ public sealed class HoldSeatsCommandHandler : IRequestHandler<HoldSeatsCommand, 
 
     public async Task<HoldSeatsResponse> Handle(HoldSeatsCommand request, CancellationToken cancellationToken)
     {
-        // Aynı sipariş için komut ikinci kez gelirse (yeniden teslim) var olan tutma döner. Sipariş bu arada kapandıysa
-        // (ReleaseSeats bu komuttan önce işlendiyse) koltuklar tutulmaz.
+        // Yeniden teslimde var olan tutma döner; kapanmış siparişe koltuk tutulmaz.
         var existing = await _seatHoldRepository.GetByOrderIdAsync(request.OrderId, cancellationToken);
         if (existing is not null)
         {
@@ -69,7 +68,6 @@ public sealed class HoldSeatsCommandHandler : IRequestHandler<HoldSeatsCommand, 
         if (stock.CancelledAt is not null || stock.StartsAt <= now)
             throw BusinessException.EventNotOnSale(stock.Id);
 
-        // Satış saati olan etkinlik: saatten önce koltuk tutulmaz; sonrasında müşterinin bekleme sırası gelmiş olmalı.
         if (stock.SalesStartsAt is { } salesStartsAt)
         {
             if (now < salesStartsAt)
@@ -84,7 +82,6 @@ public sealed class HoldSeatsCommandHandler : IRequestHandler<HoldSeatsCommand, 
         if (seats.Count != request.SeatIds.Count)
             throw BusinessException.SeatsNotInEvent(request.SeatIds.Except(seats.Select(s => s.SeatId)));
 
-        // Satılmış koltuk kalıcı olarak doludur; Redis'e sormaya gerek yok.
         if (seats.Any(s => s.Status == SeatStatus.Sold))
             throw ConflictException.SeatsUnavailable();
 
@@ -97,8 +94,7 @@ public sealed class HoldSeatsCommandHandler : IRequestHandler<HoldSeatsCommand, 
             ExpiresAt = now.Add(_holdDuration)
         };
 
-        // Asıl yarış burada çözülür: aynı koltuğa aynı anda gelen isteklerden yalnızca biri kilidi alır. Kilidin değeri
-        // siparişin ID'si: kayıt yazılamadan kalan kilit, komut yeniden gelince aynı siparişin sayılır.
+        // Yarış burada çözülür: aynı koltuğun kilidini yalnızca bir istek alır.
         var result = await _seatLockService.TryLockAsync(stock.Id, request.CustomerId, request.SeatIds, request.OrderId, _holdDuration);
         if (result == SeatLockResult.SeatTaken)
             throw ConflictException.SeatsUnavailable();
@@ -107,8 +103,7 @@ public sealed class HoldSeatsCommandHandler : IRequestHandler<HoldSeatsCommand, 
 
         try
         {
-            // Kilit alındıktan sonra sayılır: müşterinin aynı anda tek tutması olabildiği için sayımla kayıt arasına
-            // ikinci bir tutma giremez.
+            // Kilitten sonra sayılır: araya ikinci bir tutma giremez.
             await EnsureCustomerLimitsAsync(request, now, cancellationToken);
 
             await _seatHoldRepository.AddAsync(hold, cancellationToken);
@@ -116,39 +111,32 @@ public sealed class HoldSeatsCommandHandler : IRequestHandler<HoldSeatsCommand, 
         }
         catch
         {
-            // Sınır aşıldıysa ya da kayıt yazılamadıysa kilit de kaldırılır; koltuklar süre dolana kadar boşuna kilitli kalmasın.
             await _seatLockService.ReleaseAsync(stock.Id, request.CustomerId, request.SeatIds, request.OrderId);
             throw;
         }
 
-        // Haritaya bakan herkes koltukları "sepette" görür.
         await _seatUpdatePublisher.PublishAsync(stock.Id, request.SeatIds, SeatState.Held);
 
         return ToResponse(hold, seats);
     }
 
-    // Hesap başına sınırlar (bkz. tasarım 5.1): toplu alımı ve ödemeden koltuk bekletmeyi keser.
     private async Task EnsureCustomerLimitsAsync(HoldSeatsCommand request, DateTime now, CancellationToken cancellationToken)
     {
         var holds = await _seatHoldRepository.GetByCustomerAsync(request.EventId, request.CustomerId, now.AddHours(-24), cancellationToken);
 
-        // Satılmış ya da süresi henüz dolmamış tutmaların koltukları; bırakılanlar ve süresi dolanlar sayılmaz. Süresi
-        // dolan kayıt, bırakma komutu gelene kadar (ya da komut kaybolursa hep) "Active" kalır.
+        // Süresi dolan kayıt bırakılana kadar "Active" kalır; süreye de bakılır.
         bool Owned(Domain.Entities.SeatHold h) => h.Status == HoldStatus.Confirmed || (h.Status == HoldStatus.Active && h.ExpiresAt > now);
 
         var owned = holds.Where(Owned).Sum(h => h.SeatIds.Count);
         if (owned + request.SeatIds.Count > _maxSeatsPerCustomer)
             throw BusinessException.CustomerSeatLimit(request.EventId, _maxSeatsPerCustomer, owned);
 
-        // Gerisi son 24 saatte açılıp satışa dönmeyen tutmalar: koltukları toplam ne kadar beklettikleri. Yeni tutma en
-        // fazla bir tutma süresi ekleyeceği için kota aşılmaz. Parası iade edilen tutma da buraya girer (sebep saklanmıyor).
+        // Son 24 saatte satışa dönmeyen tutmaların toplam süresi (iade edilenler dahil).
         var unpaid = TimeSpan.FromTicks(holds.Where(h => !Owned(h)).Sum(h => HeldFor(h).Ticks));
         if (unpaid + _holdDuration > _unpaidHoldQuota)
             throw BusinessException.UnpaidHoldQuota(request.EventId, (int)_unpaidHoldQuota.TotalMinutes);
     }
 
-    // Tutmanın koltukları beklettiği süre: bırakıldığı ana ya da süresinin dolduğu ana kadar (hangisi önceyse). Koltuk
-    // tutulamadan yazılan "bırakıldı" kaydında sıfırdır.
     private static TimeSpan HeldFor(Domain.Entities.SeatHold hold)
     {
         var until = hold.UpdatedAt is { } releasedAt && releasedAt < hold.ExpiresAt ? releasedAt : hold.ExpiresAt;

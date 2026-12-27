@@ -47,7 +47,7 @@ public sealed class AcceptTicketTransferCommandHandler : IRequestHandler<AcceptT
 
     public async Task<AcceptTicketTransferResponse> Handle(AcceptTicketTransferCommand request, CancellationToken cancellationToken)
     {
-        // Doğrulanmamış adres başkasınınki olabilir: aynı adresle kaydolan biri bileti alamaz.
+        // Doğrulanmamış adres başkasının olabilir: aynı adresle kaydolan bileti alamasın.
         if (!request.EmailVerified)
             throw ForbiddenException.EmailNotVerified();
 
@@ -63,7 +63,6 @@ public sealed class AcceptTicketTransferCommandHandler : IRequestHandler<AcceptT
         var ticket = await _ticketRepository.GetForUpdateAsync(transfer.TicketId, cancellationToken)
             ?? throw NotFoundException.Ticket(transfer.TicketId);
 
-        // Teklif yapıldıktan sonra bilet okutulmuş, etkinlik iptal edilmiş ya da süre dolmuş olabilir.
         if (ticket.Status == TicketStatus.Cancelled || await _cancelledEventRepository.ExistsAsync(ticket.EventId, cancellationToken))
             throw BusinessException.TicketCancelled(ticket.Id);
 
@@ -80,22 +79,19 @@ public sealed class AcceptTicketTransferCommandHandler : IRequestHandler<AcceptT
         if (request.CustomerId == transfer.FromCustomerId)
             throw BusinessException.TicketTransferToSelf();
 
-        // Yeni kod: gönderenin elindeki eski PDF ya da ekran görüntüsü kapıda geçmez.
+        // Yeni kod: gönderendeki eski PDF ya da ekran görüntüsü kapıda geçmez.
         var previousPdfKey = ticket.PdfKey;
         ticket.CustomerId = request.CustomerId;
         ticket.Code = TicketCode.Generate();
         ticket.PdfKey = $"tickets/{ticket.EventId}/{ticket.Id}-{transfer.Id}.pdf";
         ticket.TransferredAt = now;
 
-        // PDF kayıttan önce yüklenir (bkz. IssueTicketsCommandHandler); kayıt çakışırsa dosya sahipsiz kalır, herkese açık
-        // değildir ve kodu hiçbir bilette yoktur.
         await _ticketStorage.UploadPdfAsync(ticket.PdfKey, _pdfRenderer.Render(ticket), cancellationToken);
 
         transfer.Status = TicketTransferStatus.Accepted;
         transfer.ToCustomerId = request.CustomerId;
         transfer.RespondedAt = now;
 
-        // Notification bilet sahiplerini günceller ve gönderene yazar; biletle aynı SaveChanges'te outbox'a yazılır.
         await _outboxMessageRepository.AddTicketEventAsync(ticket.EventId, new TicketTransferred
         {
             TransferId = transfer.Id,
@@ -117,10 +113,9 @@ public sealed class AcceptTicketTransferCommandHandler : IRequestHandler<AcceptT
             Number = ticket.Number
         }, cancellationToken);
 
-        // Bilet ve aktarımın sürümü (xmin): bu arada bilet okutulduysa ya da aktarım geri alındıysa 409.
+        // xmin: bu arada bilet okutulduysa ya da aktarım geri alındıysa 409.
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Eski PDF'teki QR artık geçersiz.
         await _ticketStorage.TryDeletePdfAsync(previousPdfKey, cancellationToken);
 
         return new AcceptTicketTransferResponse { TicketId = ticket.Id, Code = TicketCode.Format(ticket.Code) };

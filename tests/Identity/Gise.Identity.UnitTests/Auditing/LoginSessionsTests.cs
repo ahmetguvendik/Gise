@@ -3,7 +3,6 @@ using static Gise.Identity.UnitTests.FakeKeycloak;
 
 namespace Gise.Identity.UnitTests.Auditing;
 
-// Sayfa yenilemelerinin sessiz girişleri (aynı oturumda tekrar eden LOGIN) sayılmaz; asıl giriş oturumun ilkidir.
 public sealed class LoginSessionsTests
 {
     [Fact]

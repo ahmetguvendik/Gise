@@ -29,7 +29,6 @@ public sealed class WithdrawEventCommandHandler : IRequestHandler<WithdrawEventC
         if (!request.IsAdmin && entity.OrganizerId != request.UserId)
             throw ForbiddenException.NotEventOwner(entity.Id);
 
-        // Başkasının etkinliğinde işlem yönetici yetkisidir: son 5 dakikada 2FA ister.
         if (entity.OrganizerId != request.UserId && !request.HasRecentTwoFactor)
             throw ForbiddenException.TwoFactorRequired();
 
@@ -39,7 +38,6 @@ public sealed class WithdrawEventCommandHandler : IRequestHandler<WithdrawEventC
         entity.Status = EventStatus.Draft;
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Değişen veri önbellekte eski kalmasın (Telgraf gibi: kaydettikten sonra anahtar silinir).
         await _cache.RemoveAsync(CacheKeys.ForEvent(request.EventId), cancellationToken);
     }
 }

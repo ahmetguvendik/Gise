@@ -3,16 +3,12 @@ import type { MouseEvent, ReactNode } from 'react'
 
 interface Props {
   label: ReactNode
-  /** Menüdeki sayfalardan birindeyken düğme seçili görünür. */
   active?: boolean
-  /** Panelin hizası: sağdaki hesap menüsü sağa yaslanır. */
   align?: 'start' | 'end'
   className?: string
   children: ReactNode
 }
 
-// Üst bardaki açılır menü (disclosure): düğme paneli açıp kapatır. Dışarı tıklanınca, Esc'ye basılınca ya da paneldeki bir
-// bağlantı veya düğme seçilince kapanır.
 export function Menu({ label, active = false, align = 'start', className = '', children }: Props) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)

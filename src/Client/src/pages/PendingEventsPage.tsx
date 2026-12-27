@@ -6,7 +6,6 @@ import { ErrorAlert } from '../components/ErrorAlert'
 import { EventCard } from '../components/EventCard'
 import type { PendingEvent } from '../types'
 
-// Guard'ın arkasında: yalnızca admin. Organizatörlerin onaya gönderdiği etkinlikler.
 export function PendingEventsPage() {
   const auth = useAuth()
   const token = auth.user?.access_token ?? ''

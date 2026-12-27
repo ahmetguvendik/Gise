@@ -3,14 +3,14 @@
     <ProjectReference Include="..\..\..\..\Shared\Gise.Authentication\Gise.Authentication.csproj" />
     <ProjectReference Include="..\..\..\..\Shared\Gise.Contracts\Gise.Contracts.csproj" />
     <ProjectReference Include="..\..\Core\Gise.Order.Application\Gise.Order.Application.csproj" />
-    <!-- MassTransit'in outbox'ı Order veritabanında (OrderDbContext). -->
+    <!-- MassTransit outbox'ı OrderDbContext'te olduğu için. -->
     <ProjectReference Include="..\Gise.Order.Persistence\Gise.Order.Persistence.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Grpc.Net.ClientFactory" />
     <PackageReference Include="MassTransit.EntityFrameworkCore" />
     <PackageReference Include="MassTransit.RabbitMQ" />
-    <!-- MassTransit.EntityFrameworkCore eski Relational sürümünü getiriyor; projenin kalanıyla aynı sürüme sabitlenir. -->
+    <!-- MassTransit eski Relational sürümünü getiriyor; sürüm sabitlenir. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
   </ItemGroup>
 </Project>

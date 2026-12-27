@@ -7,9 +7,7 @@ using Serilog.Events;
 
 namespace Gise.Logging;
 
-// Asla exception fırlatmaz ve çağıranı bekletmez: Kafka çökünce istekler etkilenmemeli. Kendi hataları Serilog'un SelfLog'una
-// yazılır; ILogger'a yazmak sonsuz döngü yaratırdı. Yalnızca denetim dışındaki loglar: insanların yaptığı işlemler
-// (IsHumanAudit) kayıp göze alınmadığı için AuditKafkaSink'ten gider.
+// Asla fırlatmaz ve bekletmez; kendi hataları SelfLog'a (ILogger'a yazmak sonsuz döngü olurdu).
 internal sealed class KafkaLogSink : IBatchedLogEventSink, IDisposable
 {
     private readonly IProducer<Null, string> _producer;
@@ -25,20 +23,20 @@ internal sealed class KafkaLogSink : IBatchedLogEventSink, IDisposable
         _producer = new ProducerBuilder<Null, string>(new ProducerConfig
         {
             BootstrapServers = bootstrapServers,
-            // Kafka erişilemezken bellek şişmesin: kuyruk dolunca Produce hata verir, olay düşürülür.
+            // Kafka yokken bellek şişmesin: kuyruk dolunca olay düşer.
             QueueBufferingMaxMessages = 100_000,
             MessageTimeoutMs = 10_000,
-            // Log kaybı göze alınır; onay beklemek gönderimi yavaşlatırdı.
+            // Log kaybı göze alınır: onay beklenmez.
             Acks = Acks.None,
             LingerMs = 50,
             CompressionType = CompressionType.Lz4
         })
             .SetErrorHandler((_, e) => SelfLog.WriteLine("Kafka log sink hatası: {0}", e.Reason))
-            // librdkafka kendi loglarını işleyici yoksa doğrudan stderr'e basıyor: Kafka kapalıyken saniyede onlarca satır.
+            // İşleyici verilmezse librdkafka, Kafka kapalıyken stderr'i log'a boğuyor.
             .SetLogHandler((_, message) => SelfLog.WriteLine("Kafka log sink: {0}", message.Message))
             .Build();
 
-        // Kafka'da topic otomatik oluşturulmuyor (bkz. tasarım 3.5); her process açılışta dener, uygulamayı bekletmez.
+        // Otomatik topic kapalı: her process açılışta oluşturmayı dener, uygulamayı bekletmez.
         _ = EnsureTopicsAsync(bootstrapServers, partitions, retention, auditRetention);
     }
 
@@ -57,8 +55,7 @@ internal sealed class KafkaLogSink : IBatchedLogEventSink, IDisposable
                     Name = name,
                     NumPartitions = partitions,
                     ReplicationFactor = 1,
-                    // Logstash okuduktan sonra Kafka'da tutmaya gerek yok; kısa saklama. Denetim topic'i iki tüketici okur
-                    // (Logstash ve audit-log-worker); biri günlerce kapalı kalırsa satır kaybolmasın diye daha uzun.
+                    // Denetim topic'i daha uzun saklanır: okuyanlardan biri günlerce kapalıyken satır kaybolmasın.
                     Configs = new Dictionary<string, string> { ["retention.ms"] = ((long)(name == _auditTopic ? auditRetention : retention).TotalMilliseconds).ToString() }
                 }));
             }
@@ -66,7 +63,7 @@ internal sealed class KafkaLogSink : IBatchedLogEventSink, IDisposable
             {
             }
 
-            // Denetim topic'i önceden daha kısa saklamayla açılmış olabilir: saklama süresi her açılışta ayarla uyumlu tutulur.
+            // Topic daha kısa saklamayla açılmış olabilir: süre her açılışta ayara eşitlenir.
             if (_auditTopic != _topic)
             {
                 await admin.IncrementalAlterConfigsAsync(new Dictionary<ConfigResource, List<ConfigEntry>>
@@ -112,8 +109,6 @@ internal sealed class KafkaLogSink : IBatchedLogEventSink, IDisposable
         return Task.CompletedTask;
     }
 
-    // İnsanların yaptığı işlem (kullanıcısı olan denetim satırı, bkz. CommandLoggingBehavior): denetim topic'ine, AuditKafkaSink
-    // ile. Worker'daki sistem adımları ve diğer her şey process'in kendi topic'ine (bkz. tasarım 8).
     public static bool IsHumanAudit(LogEvent logEvent) =>
         logEvent.Properties.TryGetValue("event.dataset", out var dataset)
         && dataset is ScalarValue { Value: "gise.audit" }

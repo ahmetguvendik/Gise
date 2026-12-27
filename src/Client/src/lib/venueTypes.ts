@@ -4,11 +4,8 @@ export interface VenueTypeInfo {
   value: VenueType
   label: string
   description: string
-  /** Bölümün seçebileceği yönler. */
   zones: SectionZone[]
-  /** Yön adları; yoksa `ZONE_LABELS`. */
   zoneLabels?: Partial<Record<SectionZone, string>>
-  /** Kat adları, 0'dan başlar; tek kat varsa kat seçimi gösterilmez. */
   levels: string[]
 }
 
@@ -68,5 +65,4 @@ export const venueTypeInfo = (type: VenueType) => VENUE_TYPES.find((info) => inf
 
 export const zoneLabel = (type: VenueType, zone: SectionZone) => venueTypeInfo(type).zoneLabels?.[zone] ?? ZONE_LABELS[zone]
 
-/** Kat adı; bilinmeyen kat sayıyla anılır. */
 export const levelLabel = (type: VenueType, level: number) => venueTypeInfo(type).levels[level] ?? `${level}. kat`

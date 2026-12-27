@@ -9,8 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Gise.Catalog.Api.Controllers;
 
-// Görsel yükleme üç adım: izin al (upload-url) → tarayıcı doğrudan MinIO'ya yükler → doğrulat (commit).
-// Dosya API'den geçmez.
+// Dosya API'den geçmez: imzalı adrese yüklenir, sonra doğrulanır.
 [ApiController]
 [Authorize(Policy = Policies.Organizer)]
 [Route("api/media")]

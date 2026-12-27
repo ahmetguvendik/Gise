@@ -6,7 +6,7 @@
     <PackageReference Include="AWSSDK.S3" />
     <PackageReference Include="StackExchange.Redis" />
     <PackageReference Include="SkiaSharp" />
-    <!-- Docker (Linux) için Skia'nın yerel kütüphanesi; sistem paketlerine ihtiyaç duymaz. -->
+    <!-- Linux için; sistem paketi istemez. -->
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
   </ItemGroup>
 </Project>

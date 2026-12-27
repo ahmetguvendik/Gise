@@ -3,17 +3,16 @@ using Gise.Ticket.Domain.Enums;
 
 namespace Gise.Ticket.Domain.Entities;
 
-// Bir koltuğun bileti. Satın alma saga'sı koltuklar satılınca çıkarır (IssueTickets); kapıda Code okutulur.
 public class Ticket : BaseEntity
 {
     public Guid OrderId { get; set; }
     public Guid EventId { get; set; }
     public Guid SeatId { get; set; }
 
-    // Keycloak'taki müşteri (sub).
+    // Keycloak sub.
     public string CustomerId { get; set; } = string.Empty;
 
-    // Biletlerim ve PDF Catalog'a sormadan gösterilsin diye siparişten kopyalanır.
+    // Catalog'a sormadan gösterilsin diye siparişten kopyalanır.
     public string EventTitle { get; set; } = string.Empty;
     public DateTime EventStartsAt { get; set; }
     public string VenueName { get; set; } = string.Empty;
@@ -23,20 +22,18 @@ public class Ticket : BaseEntity
     public int Number { get; set; }
     public decimal Price { get; set; }
 
-    // QR kodun içeriği. Tahmin edilemez olmalı: kapıda okutulan tek şey bu.
+    // Kapıda okutulan tek şey: tahmin edilemez olmalı.
     public string Code { get; set; } = string.Empty;
     public TicketStatus Status { get; set; } = TicketStatus.Valid;
 
-    // MinIO'daki PDF'in anahtarı (gise-media bucket'ında, herkese açık olmayan tickets/ altında).
     public string PdfKey { get; set; } = string.Empty;
     public DateTime? CheckedInAt { get; set; }
 
-    // Okutan görevlinin Keycloak kimliği (sub).
     public string? CheckedInBy { get; set; }
 
-    // Aktarımla geldiyse kabul zamanı. Bir bilet yalnızca bir kez aktarılır: doluysa yeniden aktarılamaz (bkz. TicketTransfer).
+    // Bir bilet yalnızca bir kez aktarılır.
     public DateTime? TransferredAt { get; set; }
 
-    // PostgreSQL xmin: aktarımın kabulü, kapıda okutma ve etkinlik güncellemesi aynı anda gelirse yalnızca biri geçer.
+    // xmin: aktarım kabulü, okutma ve güncelleme çakışırsa yalnızca biri geçer.
     public uint Version { get; set; }
 }

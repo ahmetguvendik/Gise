@@ -11,8 +11,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gise.Order.InboxWorker;
 
-// Kafka'dan gelip inbox'a yazılan Catalog olaylarını işler (bkz. tasarım 2.2). Order'ı yalnızca iptal ilgilendirir:
-// tamamlanmış siparişlerin parası iade edilir (bkz. tasarım 4.4). Ayarlar appsettings'teki Inbox bölümünden okunur.
 public sealed class Worker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
@@ -51,19 +49,16 @@ public sealed class Worker : BackgroundService
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
-                // Tur başarısız oldu (veritabanı yok); bir sonraki turda tekrar denenir.
                 _logger.LogError(ex, "Inbox turu tamamlanamadı.");
             }
 
-            // try/catch'in dışında: hata alıp dönmeye devam eden döngü canlıdır; asılı kalan döngü
-            // bu satıra hiç ulaşamaz ve sağlık kontrolü bunu yakalar.
+            // try/catch dışında: hata alan döngü canlıdır; yalnızca asılı kalan nabız atamaz.
             _heartbeat.Beat();
 
             await Task.Delay(_pollInterval, stoppingToken);
         }
     }
 
-    // Her mesaj kendi transaction'ında işlenir: biri başarısız olursa yalnızca onun yarım kalan değişikliği geri alınır.
     private async Task ProcessPendingAsync(CancellationToken cancellationToken)
     {
         var processed = 0;
@@ -76,8 +71,7 @@ public sealed class Worker : BackgroundService
 
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-            // SKIP LOCKED: worker'ın birden çok kopyası aynı mesajı birlikte işlemez.
-            // NOT EXISTS: aynı etkinliğin daha eski bir olayı beklerken yenisi onu geçmez.
+            // SKIP LOCKED: kopyalar aynı mesajı almaz. NOT EXISTS: olay sırası korunur.
             var message = (await db.InboxMessages
                 .FromSql($"""
                     SELECT m.* FROM inbox_messages m
@@ -100,7 +94,6 @@ public sealed class Worker : BackgroundService
             if (message is null)
                 break;
 
-            // Olayı gönderen isteğin izine bağlanır: APM'de API'den bu işleme kadar tek iz.
             using var activity = AppTracing.StartLinked("inbox.process", message.TraceParent, ActivityKind.Consumer);
             activity.SetTag("message.type", message.Type);
 
@@ -116,18 +109,15 @@ public sealed class Worker : BackgroundService
             }
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
-                // Yarım kalan değişiklik geri alınır; yalnızca deneme bilgisi kaydedilir.
                 await transaction.RollbackAsync(cancellationToken);
                 await RecordFailureAsync(db, message, ex, cancellationToken);
             }
         }
 
         if (processed > 0)
-            // Debug: her mesajda yazılırdı; akış APM'de görünür, hata ayrıca loglanır.
             _logger.LogDebug("Inbox: {Count} olay işlendi.", processed);
     }
 
-    // İade komutu siparişlerle aynı DbContext'te outbox'a yazılır; mesajın transaction'ıyla birlikte kaydedilir.
     private static async Task HandleAsync(IMediator mediator, InboxMessage message, CancellationToken cancellationToken)
     {
         switch (message.Type)
@@ -137,7 +127,6 @@ public sealed class Worker : BackgroundService
                 break;
 
             default:
-                // Catalog'un Order'ı ilgilendirmeyen bir olayı (yayınlandı, güncellendi); işlenmiş sayılır.
                 break;
         }
     }
@@ -146,7 +135,6 @@ public sealed class Worker : BackgroundService
         => JsonSerializer.Deserialize<T>(message.Payload, JsonSerializerOptions.Web)
             ?? throw new InvalidOperationException($"{message.Type} gövdesi okunamadı.");
 
-    // Artan bekleme: 2, 4, 8 … saniye, en fazla 5 dakika; sınır aşılınca dead-letter.
     private async Task RecordFailureAsync(OrderDbContext db, InboxMessage message, Exception exception, CancellationToken cancellationToken)
     {
         db.ChangeTracker.Clear();
@@ -173,7 +161,6 @@ public sealed class Worker : BackgroundService
                 message.Id, message.Type, retryCount, nextAttemptAt);
     }
 
-    // İşlenmiş satırlar bir süre sonra silinir; tablo sonsuza kadar büyümez.
     private async Task CleanupAsync(CancellationToken cancellationToken)
     {
         if (DateTime.UtcNow - _lastCleanupAt < _cleanupInterval)

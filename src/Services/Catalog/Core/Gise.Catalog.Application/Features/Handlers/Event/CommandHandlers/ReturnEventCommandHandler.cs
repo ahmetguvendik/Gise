@@ -33,7 +33,6 @@ public sealed class ReturnEventCommandHandler : IRequestHandler<ReturnEventComma
         entity.ReturnReason = request.Reason.Trim();
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Değişen veri önbellekte eski kalmasın (Telgraf gibi: kaydettikten sonra anahtar silinir).
         await _cache.RemoveAsync(CacheKeys.ForEvent(request.EventId), cancellationToken);
     }
 }

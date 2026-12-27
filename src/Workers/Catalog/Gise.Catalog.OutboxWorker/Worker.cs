@@ -10,8 +10,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gise.Catalog.OutboxWorker;
 
-// Catalog'un outbox'ında bekleyen olayları Kafka'ya gönderir (bkz. tasarım 2.2). Ayarlar appsettings'teki
-// Kafka ve Outbox bölümlerinden okunur.
 public sealed class Worker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
@@ -54,7 +52,7 @@ public sealed class Worker : BackgroundService
         using var producer = new ProducerBuilder<string, string>(new ProducerConfig
         {
             BootstrapServers = _bootstrapServers,
-            // Yeniden denemede aynı mesaj iki kez yazılmaz, bölüm içindeki sıra korunur.
+            // Yeniden denemede mesaj iki kez yazılmaz, bölüm içi sıra korunur.
             EnableIdempotence = true,
             // librdkafka varsayılanı 5 dk: Kafka çökünce tur tek mesajda asılı kalmasın.
             MessageTimeoutMs = _produceTimeoutMs
@@ -77,19 +75,17 @@ public sealed class Worker : BackgroundService
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
-                // Tur başarısız oldu (Kafka ya da veritabanı yok); bir sonraki turda tekrar denenir.
                 _logger.LogError(ex, "Outbox turu tamamlanamadı.");
             }
 
-            // try/catch'in dışında: hata alıp dönmeye devam eden döngü canlıdır; asılı kalan döngü
-            // bu satıra hiç ulaşamaz ve sağlık kontrolü bunu yakalar.
+            // try/catch dışında: hata alan döngü canlıdır; yalnızca asılı kalan nabız atamaz.
             _heartbeat.Beat();
 
             await Task.Delay(_pollInterval, stoppingToken);
         }
     }
 
-    // Kafka'da otomatik topic oluşturma kapalı; olayı yayan servis kendi topic'ini açılışta açar.
+    // Otomatik topic oluşturma kapalı: yayan servis topic'ini kendisi açar.
     private async Task CreateTopicsAsync()
     {
         using var admin = new AdminClientBuilder(new AdminClientConfig { BootstrapServers = _bootstrapServers }).Build();
@@ -121,9 +117,7 @@ public sealed class Worker : BackgroundService
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        // SKIP LOCKED: servisin birden çok kopyası çalışsa da aynı satırı ikisi birden göndermez.
-        // NOT EXISTS: aynı anahtarın (etkinliğin) daha eski bir olayı beklerken yenisi onu geçmez;
-        // yoksa "iptal edildi", "yayınlandı"dan önce gidebilirdi.
+        // SKIP LOCKED: kopyalar aynı mesajı almaz. NOT EXISTS: olay sırası korunur.
         var messages = await db.OutboxMessages
             .FromSql($"""
                 SELECT m.* FROM outbox_messages m
@@ -147,7 +141,7 @@ public sealed class Worker : BackgroundService
 
         foreach (var message in messages)
         {
-            // İsteğin izi (traceparent) Kafka'ya geçerken APM'de bu span'le görünür; başlıkta yine isteğinki gider.
+            // Span yalnızca APM'de görünür; başlıkta isteğin traceparent'ı gider.
             using var activity = AppTracing.StartLinked("outbox.publish", message.TraceParent, ActivityKind.Producer);
             activity.SetTag("message.type", message.Type);
 
@@ -171,13 +165,12 @@ public sealed class Worker : BackgroundService
                 }
                 else
                 {
-                    // Artan bekleme: 2, 4, 8 … saniye, en fazla 5 dakika.
                     message.NextAttemptAt = DateTime.UtcNow.AddSeconds(Math.Min(Math.Pow(2, message.RetryCount), 300));
                     _logger.LogWarning("Outbox mesajı {Id} ({Type}) gönderilemedi, {RetryCount}. deneme {NextAttemptAt} sonrasında: {Error}",
                         message.Id, message.Type, message.RetryCount, message.NextAttemptAt, message.Error);
                 }
 
-                // Kafka'ya ulaşılamıyorsa turun geri kalanı da başarısız olur; kalanlar sonraki tura kalır.
+                // Kafka yoksa kalanlar da düşer: sonraki tura bırakılır.
                 break;
             }
         }
@@ -187,7 +180,6 @@ public sealed class Worker : BackgroundService
 
         var sent = messages.Count(m => m.ProcessedAt is not null);
         if (sent > 0)
-            // Debug: her mesajda yazılırdı; akış APM'de görünür, hata ayrıca loglanır.
             _logger.LogDebug("Outbox: {Count} olay Kafka'ya gönderildi.", sent);
     }
 
@@ -210,7 +202,6 @@ public sealed class Worker : BackgroundService
         return kafkaMessage;
     }
 
-    // Gönderilmiş satırlar bir süre sonra silinir; tablo sonsuza kadar büyümez.
     private async Task CleanupAsync(CancellationToken cancellationToken)
     {
         if (DateTime.UtcNow - _lastCleanupAt < _cleanupInterval)

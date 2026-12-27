@@ -9,7 +9,6 @@ export interface AuditFilter {
   to?: string
 }
 
-// Admin: denetim kayıtları (audit-api), yeniden eskiye; sayfada 20 kayıt, page 1'den başlar.
 export const auditApi = {
   list: (filter: AuditFilter, page: number, token: string) => {
     const params = new URLSearchParams({ page: String(page) })

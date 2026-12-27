@@ -13,7 +13,6 @@ public sealed class SeatConfiguration : IEntityTypeConfiguration<Seat>
 
         builder.Property(s => s.Row).HasMaxLength(10).IsRequired();
 
-        // Aynı bölümde aynı sıra ve numarada ikinci bir koltuk olamaz.
         builder.HasIndex(s => new { s.SectionId, s.Row, s.Number }).IsUnique();
     }
 }

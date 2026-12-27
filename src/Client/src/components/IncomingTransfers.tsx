@@ -9,11 +9,9 @@ import { ErrorAlert } from './ErrorAlert'
 
 interface Props {
   transfers: IncomingTransfer[]
-  /** Kabul ya da ret sonrası listeler yenilenir; kabul edilen bilet Biletlerim'e geçer. */
   onChanged: () => void
 }
 
-// Biletlerim'in üstünde: giriş yapanın e-postasına gönderilmiş, kabul bekleyen biletler.
 export function IncomingTransfers({ transfers, onChanged }: Props) {
   const auth = useAuth()
   const token = auth.user?.access_token ?? ''

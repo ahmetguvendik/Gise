@@ -1,6 +1,4 @@
-// Türkiye'nin 81 ili (Türkçe karakterli adları). Değişmeyen referans verisi olduğu için ön yüzde sabit durur, sunucudan
-// çekilmez; mekân formundaki şehir listesi buradan gelir ve mekâna il adı yazılır. Liste Türkçe alfabe sırasındadır
-// (Ç, Ğ, I, İ, Ö, Ş, Ü kendi yerinde); tarayıcının 'tr' karşılaştırması sıralar.
+// Değişmeyen veri olduğu için sunucudan çekilmez.
 export const CITIES: readonly string[] = [
   'Adana', 'Adıyaman', 'Afyonkarahisar', 'Ağrı', 'Aksaray', 'Amasya', 'Ankara', 'Antalya', 'Ardahan', 'Artvin', 'Aydın',
   'Balıkesir', 'Bartın', 'Batman', 'Bayburt', 'Bilecik', 'Bingöl', 'Bitlis', 'Bolu', 'Burdur', 'Bursa',

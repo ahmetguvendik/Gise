@@ -3,18 +3,12 @@ using Microsoft.Extensions.Logging;
 
 namespace Gise.Identity.Application.Auditing;
 
-// Keycloak'taki giriş ve hesap güvenliği olaylarını denetim loguna yazar (Telgraf'taki KeycloakEventSync; bkz. tasarım 8).
-// identity-audit-worker belirli aralıklarla çağırır. Her olay tek satır: kim (actor.id), hangi adresten (client.ip), ne
-// (event.action, ör. "Login", "UpdateCredential") ve sonuç (event.outcome, başarısızsa Keycloak'ın hata kodu error.code).
-// event.dataset "gise.audit": satır 1 yıl saklanan denetim akışına gider. Kişisel veri (e-posta, ad) yazılmaz. Var olmayan
-// bir hesapla denenen girişte kişi yok: satır worker logunda kalır, adresle kaba kuvvet denemesi yine görünür.
+// Denetim satırına kişisel veri (e-posta, ad) yazılmaz.
 public sealed class KeycloakEventSync
 {
-    // Keycloak'tan bir istekte okunan olay; bir turda en fazla MaxPagesPerRun sayfa.
     private const int PageSize = 100;
     private const int MaxPagesPerRun = 10;
 
-    // Asıl girişi yazılan oturumlar bu süre hatırlanır; aynı oturumdaki sessiz yeniden girişler (sayfa yenileme) yazılmaz.
     // Keycloak oturumu en fazla 10 saat sürer.
     private static readonly TimeSpan SessionMemory = TimeSpan.FromHours(12);
 
@@ -23,7 +17,6 @@ public sealed class KeycloakEventSync
     private readonly TimeProvider _clock;
     private readonly ILogger<KeycloakEventSync> _logger;
 
-    // Oturum kimliği → asıl girişin zamanı (Unix ms).
     private readonly Dictionary<string, long> _loggedSessions = [];
 
     public KeycloakEventSync(
@@ -38,13 +31,11 @@ public sealed class KeycloakEventSync
         _logger = logger;
     }
 
-    // Yazılan satır sayısını döndürür.
     public async Task<int> RunAsync(CancellationToken cancellationToken = default)
     {
         var position = await _cursor.ReadAsync(cancellationToken);
 
-        // İlk tur: imleç şu ana kurulur, öncesi geçmiş sayılır. Açılıştan önce başlamış oturumların sonraki sessiz
-        // girişleri oturum başına bir kez "Login" olarak görünür.
+        // İlk turda imleç şimdiye kurulur: öncesi yazılmaz.
         if (position is null)
         {
             await _cursor.WriteAsync(new KeycloakEventPosition(_clock.GetUtcNow().ToUnixTimeMilliseconds(), new HashSet<string>()), cancellationToken);
@@ -76,8 +67,7 @@ public sealed class KeycloakEventSync
         return written;
     }
 
-    // İmleçten sonraki olaylar, eskiden yeniye. Keycloak yeniden eskiye ve sayfa sayfa verir; imlecin gerisine düşen olay
-    // görülünce durulur. Okurken yeni olay gelirse sayfalar kayar ve aynı olay iki sayfada görünebilir: kimlikle tekilleşir.
+    // Okurken sayfalar kayabilir: aynı olay kimliğiyle tekilleşir.
     private async Task<List<KeycloakSecurityEvent>> ReadNewEventsAsync(KeycloakEventPosition position, CancellationToken cancellationToken)
     {
         var fresh = new Dictionary<string, KeycloakSecurityEvent>();
@@ -104,7 +94,6 @@ public sealed class KeycloakEventSync
                 return Oldest(fresh.Values);
         }
 
-        // Bir turda okunamayacak kadar çok olay (ör. toplu deneme): en yeni olaylar yazılır, daha eskileri atlanır.
         _logger.LogWarning("Keycloak'ta bir turda {Limit} olaydan fazlası birikti; daha eskileri denetim loguna yazılmadı.",
             PageSize * MaxPagesPerRun);
         return Oldest(fresh.Values);
@@ -134,7 +123,7 @@ public sealed class KeycloakEventSync
             ["event.provider"] = "keycloak",
             ["event.action"] = action,
             ["event.outcome"] = failed ? "failure" : "success",
-            // Satırın zamanı worker'ın okuduğu an (en fazla bir tur sonra); olayın Keycloak'taki zamanı bu alanda.
+            // Satırın zamanı okunma anıdır; olayın asıl zamanı bu alanda.
             ["event.start"] = DateTimeOffset.FromUnixTimeMilliseconds(securityEvent.Time).UtcDateTime
         };
 
@@ -161,8 +150,7 @@ public sealed class KeycloakEventSync
         _logger.LogInformation("{Action:l} tamamlandı (Keycloak).", action);
     }
 
-    // Denetim logundaki komut adlarıyla aynı biçim: "LOGIN_ERROR" → "Login" (sonuç event.outcome'da),
-    // "UPDATE_CREDENTIAL" → "UpdateCredential".
+    // "LOGIN_ERROR" → "Login": başarısızlık event.outcome'da yazar.
     private static string ActionOf(string type)
     {
         var name = SecurityEventTypes.IsFailure(type) ? type[..^"_ERROR".Length] : type;

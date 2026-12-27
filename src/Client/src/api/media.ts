@@ -1,14 +1,10 @@
 import type { CommitUpload, MediaPolicy, PresignedUpload } from '../types'
 import { ApiError, request } from './http'
 
-/**
- * Afiş yükleme üç adımda ilerler ve dosya hiçbir zaman API'den geçmez:
- * izin al → doğrudan depoya (MinIO) yükle → doğrulat.
- */
+/** Dosya API'den geçmez: izin al, depoya (MinIO) yükle, doğrulat. */
 export const mediaApi = {
   policy: () => request<MediaPolicy>('/api/media/policy'),
 
-  /** Dosyayı depoya yükleyip kalıcı anahtarını döndürür. */
   upload: async (file: File, token: string): Promise<CommitUpload> => {
     const ticket = await request<PresignedUpload>('/api/media/upload-url', {
       method: 'POST',
@@ -16,7 +12,7 @@ export const mediaApi = {
       token,
     })
 
-    // İmzalı adrese doğrudan PUT. Content-Type imzaya dahil: birebir aynısı gönderilmezse depo reddeder.
+    // Content-Type imzaya dahil: aynısı gönderilmezse depo reddeder.
     let response: Response
     try {
       response = await fetch(ticket.uploadUrl, {

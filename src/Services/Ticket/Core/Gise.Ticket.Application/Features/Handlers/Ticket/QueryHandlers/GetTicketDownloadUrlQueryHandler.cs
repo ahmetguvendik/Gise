@@ -26,7 +26,6 @@ public sealed class GetTicketDownloadUrlQueryHandler : IRequestHandler<GetTicket
         if (!request.IsAdmin && ticket.CustomerId != request.CustomerId)
             throw ForbiddenException.NotTicketOwner(ticket.Id);
 
-        // İptal edilen biletin PDF'i kapıda işe yaramaz; yanlışlıkla kullanılmasın diye verilmez.
         if (ticket.Status == TicketStatus.Cancelled)
             throw BusinessException.TicketCancelled(ticket.Id);
 

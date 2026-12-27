@@ -32,7 +32,6 @@ public sealed class CreateEventCommandHandler : IRequestHandler<CreateEventComma
         if (!await _venueRepository.ExistsAsync(request.VenueId, cancellationToken))
             throw NotFoundException.Venue(request.VenueId);
 
-        // Etkinlik taslak olarak açılır; fiyatlar girildikten sonra yayınlanır.
         var entity = new Domain.Entities.Event
         {
             Title = request.Title.Trim(),
@@ -46,8 +45,6 @@ public sealed class CreateEventCommandHandler : IRequestHandler<CreateEventComma
         await _eventRepository.AddAsync(entity, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Değişen veri önbellekte eski kalmasın (Telgraf gibi: kaydettikten sonra anahtar silinir).
-        // Mekânın "etkinliği var" bilgisi (HasEvents) değişti: mekân yanıtları yeniden okunsun.
         await _cache.RemoveAsync(CacheKeys.ForVenue(entity.VenueId), cancellationToken);
 
         return new CreateEventResponse

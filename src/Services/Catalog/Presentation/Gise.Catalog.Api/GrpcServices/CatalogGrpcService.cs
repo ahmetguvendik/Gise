@@ -9,9 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Gise.Catalog.Api.GrpcServices;
 
-// Servisler arası senkron uç (sözleşme: Gise.Contracts/Protos/catalog.proto). Yalnızca 8081'den,
-// Docker ağının içinden erişilir; gateway'e açık değil. Her RPC, çağıran servisin Keycloak servis token'ını ister
-// (bkz. GrpcPolicies); token yoksa Unauthenticated, çağıran o RPC'ye yetkili değilse PermissionDenied döner.
+// Yalnızca iç ağdan (8081) ve servis token'ıyla; gateway'e kapalı.
 public sealed class CatalogGrpcService : CatalogGrpc.CatalogGrpcBase
 {
     private readonly IMediator _mediator;
@@ -62,7 +60,7 @@ public sealed class CatalogGrpcService : CatalogGrpc.CatalogGrpcBase
         {
             var result = await _mediator.Send(new GetEventSummaryQuery { EventId = eventId }, context.CancellationToken);
 
-            // "Başladı mı" önbelleğe girmez: özet önbellekten gelse de saate her çağrıda bakılır.
+            // Önbellekten gelse de saate her çağrıda bakılır.
             if (result.StartsAt <= _timeProvider.GetUtcNow().UtcDateTime)
                 throw BusinessException.EventStarted(result.EventId);
 
@@ -84,7 +82,6 @@ public sealed class CatalogGrpcService : CatalogGrpc.CatalogGrpcBase
     [Authorize(Policy = GrpcPolicies.PublishedEvents)]
     public override async Task<ListPublishedEventsReply> ListPublishedEvents(ListPublishedEventsRequest request, ServerCallContext context)
     {
-        // Çağıranın büyük sayfa istemesi Catalog'u yormasın.
         if (request.Page < 0 || request.PageSize is < 1 or > 500)
             throw new RpcException(new Status(StatusCode.InvalidArgument, "page 0 ya da büyük, page_size 1-500 olmalı."));
 
@@ -106,7 +103,7 @@ public sealed class CatalogGrpcService : CatalogGrpc.CatalogGrpcBase
         return reply;
     }
 
-    // Merkezi hatalar gRPC durum koduna çevrilir; error-code başlığı merkezi kodu taşır, çağıran servis ona göre davranır.
+    // error-code başlığı merkezi kodu taşır; çağıran ona göre davranır.
     private static RpcException ToRpcException(AppException ex)
     {
         var code = ex.StatusCode switch

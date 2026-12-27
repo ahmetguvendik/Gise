@@ -6,15 +6,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace Gise.Reservation.Infrastructure.Caching;
 
-// Koltuk haritası için kısa süreli, süreç içi önbellek (bkz. tasarım 3.7). Redis'te değil bellekte: harita yarım MB'a varır
-// ve her kopya kendi sonucunu tutarsa yeter; bir kopyanın bayatlaması da ötekini etkilemez.
-//
-// Tek kural var: her istek, belli bir andan önce kurulmaya başlamış haritayı kabul etmez. Normal istek için o an "şimdi eksi
-// TTL" (Cache:SeatMapTtlSeconds, varsayılan 1 sn; 0 önbelleği kapatır), taze istek için "şimdi". Haritayı kuran iş en fazla
-// bir tane çalışır: kabul edilebilir bir iş (süren ya da TTL içinde bitmiş) varsa istek ona katılır, yoksa ve süren bir iş
-// de yoksa yenisini başlatır, süren iş yetmiyorsa (taze istek) onun bitmesini bekleyip sonrakine katılır. Bu yüzden:
-//  - yoğun anda aynı etkinlik için kurulum sayısı istek sayısına değil, kurulumun süresine bağlıdır;
-//  - taze istek hiçbir zaman eski veri görmez; en kötü ihtimalle iki kurulum süresi kadar bekler.
+// Süreç belleğinde, etkinlik başına aynı anda tek kurulum; taze istek eski kurulumu kabul etmez (tasarım 3.7).
 public sealed class SeatMapCache : ISeatMapCache
 {
     private const double DefaultTtlSeconds = 1;
@@ -22,14 +14,12 @@ public sealed class SeatMapCache : ISeatMapCache
     private readonly TimeProvider _time;
     private readonly TimeSpan _ttl;
 
-    // TTL, TimeProvider.GetTimestamp biriminde.
     private readonly long _ttlTimestamp;
     private readonly ConcurrentDictionary<Guid, Slot> _slots = new();
 
     public SeatMapCache(TimeProvider time, IConfiguration configuration)
     {
         _time = time;
-        // Geçersiz bir değer (sayı değil) okumayı bozmaz: varsayılana düşülür.
         var seconds = double.TryParse(configuration["Cache:SeatMapTtlSeconds"], NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed)
             ? parsed
             : DefaultTtlSeconds;
@@ -51,7 +41,7 @@ public sealed class SeatMapCache : ISeatMapCache
             var slot = _slots.GetOrAdd(eventId, static _ => new Slot());
             lock (slot)
             {
-                // Bu arada boşaltılıp sözlükten çıkarıldı; yenisiyle devam.
+                // Bu arada boşaltıldı; yeni slot alınır.
                 if (slot.Removed)
                     continue;
 
@@ -69,8 +59,7 @@ public sealed class SeatMapCache : ISeatMapCache
             if (usable is not null)
                 return await usable.WaitAsync(cancellationToken);
 
-            // Süren iş bu istekten önce başladı. Bitince ya yenisi başlar ya da başkasının başlattığına katılınır. İş hata
-            // verdiyse bu istek kendi kurulumunu yapar; kendi iptali ise olduğu gibi iletilir.
+            // Süren iş istekten eski: bitince sonrakine katılınır; o hata verirse kendi kurulumunu yapar.
             try
             {
                 await running!.WaitAsync(cancellationToken);
@@ -85,15 +74,14 @@ public sealed class SeatMapCache : ISeatMapCache
     private Task<GetEventSeatsResponse> Start(Guid eventId, Slot slot, Func<CancellationToken, Task<GetEventSeatsResponse>> load)
     {
         var startedAt = _time.GetTimestamp();
-        // Kurulum onu başlatan isteğin iptalinden bağımsız: sonucu başka istekler de bekliyor. Task.Run: kilit altında
-        // kurulumun ilk adımları çalışmasın.
+        // Sonucu başkaları da bekliyor: isteğin iptalinden bağımsız; Task.Run ile kilit dışında başlar.
         var flight = new Flight(startedAt, Task.Run(() => load(CancellationToken.None)));
         slot.Current = flight;
         _ = ForgetAsync(eventId, slot, flight);
         return flight.Task;
     }
 
-    // Başarısız kurulum hemen, başarılı olan TTL dolunca bırakılır; yerine başkası geçtiyse dokunulmaz.
+    // Hatalı kurulum hemen, başarılı olan TTL dolunca bırakılır.
     private async Task ForgetAsync(Guid eventId, Slot slot, Flight flight)
     {
         try
@@ -104,7 +92,7 @@ public sealed class SeatMapCache : ISeatMapCache
         }
         catch
         {
-            // Hata onu bekleyenlere zaten iletildi; burada yalnızca gözlenmemiş hata kalmasın diye yutulur.
+            // Yalnızca gözlenmemiş hata kalmasın diye yutulur.
         }
 
         lock (slot)
@@ -118,7 +106,6 @@ public sealed class SeatMapCache : ISeatMapCache
         }
     }
 
-    // Etkinlik başına en son başlatılan kurulum (süren ya da bitmiş). Alanlar kendi kilidi altında okunur ve yazılır.
     private sealed class Slot
     {
         public Flight? Current;

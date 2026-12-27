@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# Ev ağı için yerel CA ve sunucu sertifikası üretir, gise-tls Secret'ını kümeye yazar.
-# CA ve anahtarlar deploy/k8s/.tls/ içinde kalır (git'e girmez). CA bir kez kurulur; sertifika IP değişirse yenilenir.
-#
-# Kullanım: ./deploy/k8s/tls.sh <makinenin ev ağı IP'si>
+# CA ve anahtarlar .tls/ içinde kalır (git'e girmez); sertifika IP değişince yenilenir.
 set -euo pipefail
 
 IP=${1:?Makinenin IP adresini verin}
@@ -15,7 +12,7 @@ if [ ! -f $D/ca.key ]; then
   echo "Yeni CA üretildi: deploy/k8s/.tls/ca.crt (cihazlara kurulacak)."
 fi
 
-# Sertifika yoksa ya da başka bir IP için üretilmişse yenile. Tarayıcılar IP için SAN şart koşar; ömür 825 günü geçmesin.
+# Tarayıcılar IP için SAN şart koşar; ömür 825 günü geçmesin.
 if [ ! -f $D/server.crt ] || [ "$(cat $D/server.ip 2>/dev/null)" != "$IP" ]; then
   openssl genrsa -out $D/server.key 2048 2>/dev/null
   openssl req -new -key $D/server.key -subj "/CN=$IP" -out $D/server.csr

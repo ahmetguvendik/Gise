@@ -55,7 +55,6 @@ public sealed class EventsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
-    // Taslağı sahibi ve admin, yayındakini yalnızca admin değiştirir; mekân yalnızca taslakta değişir.
     [Authorize(Policy = Policies.Organizer)]
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<UpdateEventResponse>> Update(Guid id, [FromBody] UpdateEventCommand command, CancellationToken cancellationToken)
@@ -69,7 +68,6 @@ public sealed class EventsController : ControllerBase
         return Ok(await _mediator.Send(command, cancellationToken));
     }
 
-    // Yalnızca taslak; yayındaki etkinlik iptal edilir.
     [Authorize(Policy = Policies.Organizer)]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
@@ -85,7 +83,6 @@ public sealed class EventsController : ControllerBase
         return NoContent();
     }
 
-    // Geri alınamaz; sebep zorunlu.
     [Authorize(Policy = Policies.EventModerator)]
     [HttpPost("{id:guid}/cancel")]
     [RequireRecentTwoFactor]
@@ -95,7 +92,6 @@ public sealed class EventsController : ControllerBase
         return Ok(await _mediator.Send(command, cancellationToken));
     }
 
-    // Organizatör taslağı admin onayına gönderir.
     [Authorize(Policy = Policies.Organizer)]
     [HttpPost("{id:guid}/submit")]
     public async Task<IActionResult> Submit(Guid id, CancellationToken cancellationToken)
@@ -111,7 +107,6 @@ public sealed class EventsController : ControllerBase
         return NoContent();
     }
 
-    // Onay bekleyen etkinlik değiştirilebilmesi için taslağa döner.
     [Authorize(Policy = Policies.Organizer)]
     [HttpPost("{id:guid}/withdraw")]
     public async Task<IActionResult> Withdraw(Guid id, CancellationToken cancellationToken)
@@ -127,7 +122,6 @@ public sealed class EventsController : ControllerBase
         return NoContent();
     }
 
-    // Admin onay bekleyeni sebebiyle taslağa geri gönderir.
     [Authorize(Policy = Policies.EventModerator)]
     [HttpPost("{id:guid}/return")]
     [RequireRecentTwoFactor]
@@ -138,7 +132,6 @@ public sealed class EventsController : ControllerBase
         return NoContent();
     }
 
-    // Önce /api/media ile yüklenir; bilgi ve fiyatla aynı yetki kuralları.
     [Authorize(Policy = Policies.Organizer)]
     [HttpPut("{id:guid}/poster")]
     public async Task<ActionResult<SetEventPosterResponse>> SetPoster(Guid id, [FromBody] SetEventPosterCommand command, CancellationToken cancellationToken)

@@ -1,7 +1,6 @@
 namespace Gise.Identity.Application.Users;
 
-// Uygulamadan verilip alınabilen realm rolleri. Adlar Keycloak'taki ve Gise.Authentication.Roles'teki ile aynı;
-// "customer" herkesin varsayılan rolüdür (default-roles-gise), buradan yönetilmez.
+// "customer" herkesin varsayılan rolü, buradan yönetilmez.
 public static class AssignableRoles
 {
     public const string Organizer = "organizer";

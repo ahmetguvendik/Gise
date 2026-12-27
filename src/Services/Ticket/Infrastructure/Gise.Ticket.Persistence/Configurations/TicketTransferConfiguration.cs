@@ -25,7 +25,6 @@ public sealed class TicketTransferConfiguration : IEntityTypeConfiguration<Ticke
             .IsUnique()
             .HasFilter($"status = '{TicketTransferStatus.Pending}'");
 
-        // "Size gönderilen biletler" sorgusu için.
         builder.HasIndex(t => new { t.ToEmail, t.Status });
     }
 }

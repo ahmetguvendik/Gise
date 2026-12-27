@@ -6,8 +6,6 @@ using Gise.Reservation.Domain.Enums;
 
 namespace Gise.Reservation.Application.Features.Handlers.EventSeat.QueryHandlers;
 
-// Koltuk haritasını kurar: koltuklar PostgreSQL'den, tutulanlar Redis'ten okunur. İstek başına değil, önbellek
-// (ISeatMapCache) gerektirdiğinde çalışır; bkz. GetEventSeatsQueryHandler.
 public sealed class EventSeatMapBuilder
 {
     private readonly IEventStockRepository _eventStockRepository;
@@ -23,11 +21,9 @@ public sealed class EventSeatMapBuilder
 
     public async Task<GetEventSeatsResponse> BuildAsync(Guid eventId, CancellationToken cancellationToken)
     {
-        // Stok yoksa etkinlik ya yayında değil ya da worker koltukları henüz kurmadı.
         var stock = await _eventStockRepository.GetWithSeatsAsync(eventId, cancellationToken)
             ?? throw NotFoundException.EventStock(eventId);
 
-        // Boş koltuk: satılmamış ve şu an kimse tarafından tutulmuyor.
         var locked = await _seatLockService.GetLockedSeatIdsAsync(stock.Id, stock.Seats.Select(s => s.SeatId).ToList());
         bool IsAvailable(Domain.Entities.EventSeat seat) => seat.Status == SeatStatus.Available && !locked.Contains(seat.SeatId);
         SeatState StateOf(Domain.Entities.EventSeat seat)
@@ -46,10 +42,9 @@ public sealed class EventSeatMapBuilder
                 {
                     SectionId = g.Key.SectionId,
                     SectionName = g.Key.SectionName,
-                    // Fiyat bölüm başına; bölümün bütün koltukları aynı fiyatta.
                     Price = g.First().Price,
                     AvailableCount = g.Count(IsAvailable),
-                    // "2", "10"dan önce gelsin: sıra adı önce uzunluğa, sonra metne göre sıralanır.
+                    // "2", "10"dan önce gelsin diye önce uzunluğa göre sıralanır.
                     Seats = g
                         .OrderBy(s => s.Row.Length)
                         .ThenBy(s => s.Row)

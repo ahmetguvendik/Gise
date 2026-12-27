@@ -5,10 +5,9 @@ public sealed class GetEventSeatsResponse
     public Guid EventId { get; set; }
     public DateTime StartsAt { get; set; }
 
-    // İptal edilmemiş ve başlamamışsa satışta.
     public bool IsOnSale { get; set; }
 
-    // Bütün koltuklar satılmış. Sepette tutulan koltuk satılmamış sayılır: 10 dakika içinde geri açılabilir.
+    // Sepetteki koltuk satılmamış sayılır: geri açılabilir.
     public bool SoldOut { get; set; }
     public List<SeatSectionResponse> Sections { get; set; } = [];
 }
@@ -28,10 +27,8 @@ public sealed class SeatResponse
     public string Row { get; set; } = string.Empty;
     public int Number { get; set; }
 
-    // Available, Held (sepette; 10 dakika içinde satılmazsa geri açılır) ya da Sold. Koltuk haritası (SeatMap) değişiklikleri
-    // aynı adlarla anlık gönderir.
+    // SeatMap değişiklikleri aynı adlarla gönderir.
     public string State { get; set; } = string.Empty;
 
-    // Satılmamış ve sepette değil: State == Available.
     public bool IsAvailable { get; set; }
 }

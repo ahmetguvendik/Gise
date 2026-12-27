@@ -4,8 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gise.HealthCheck.Api.SystemHealth;
 
-// Admin sayfasının (Yönetim → Sistem durumu) verisi: panelin son yoklama sonuçları, gruplanmış. Panelin kendi arayüzü
-// yalnızca 127.0.0.1'den açık; gateway'den bu uç yayınlanır ve yalnızca admin okur.
+// Gateway'de yalnızca bu uç yayınlanır; admin okur.
 public static class SystemHealthEndpoint
 {
     private const string Unknown = "Unknown";
@@ -25,7 +24,7 @@ public static class SystemHealthEndpoint
                     {
                         name = configuration.Name,
                         group = GroupOf(configuration.Name),
-                        // Henüz yoklanmadıysa (panel yeni açıldı) "Unknown": yeşil sayılmaz.
+                        // Henüz yoklanmadıysa yeşil sayılmaz.
                         status = execution?.Status.ToString() ?? Unknown,
                         lastExecuted = execution?.LastExecuted,
                         onStateFrom = execution?.OnStateFrom,
@@ -59,14 +58,12 @@ public static class SystemHealthEndpoint
         return endpoints;
     }
 
-    // Ad kuralı: "...-api" API, "...-worker" worker, kalanı (altyapı, hata oranı) altyapı ve izleme.
     internal static string GroupOf(string name) => name.EndsWith("-api", StringComparison.Ordinal) ? "API'ler"
         : name.EndsWith("-worker", StringComparison.Ordinal) ? "Worker'lar"
         : "Altyapı ve izleme";
 
     private static int GroupOrder(string group) => group switch { "API'ler" => 0, "Worker'lar" => 1, _ => 2 };
 
-    // Bir tane sağlıksız varsa sağlıksız; yoksa bir tane sarı varsa sarı; yoklanmamış varsa bilinmiyor.
     internal static string Overall(IEnumerable<string> statuses)
     {
         var all = statuses.ToList();

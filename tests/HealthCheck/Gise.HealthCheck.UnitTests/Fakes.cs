@@ -2,7 +2,6 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Gise.HealthCheck.UnitTests;
 
-// Verilen yanıtı döner, gelen isteği (adres, gövde, başlık) saklar; sunucu yokmuş gibi hata da fırlatabilir.
 public sealed class FakeHandler(Func<HttpRequestMessage, HttpResponseMessage>? respond = null, Exception? throws = null) : HttpMessageHandler
 {
     public List<(HttpMethod Method, Uri? Uri, string? Body, string? Authorization)> Requests { get; } = [];

@@ -1,6 +1,5 @@
 namespace Gise.Exceptions;
 
-// Rol yeterli ama kayıt kullanıcıya ait değil (ör. başka organizatörün etkinliği). → 403
 public class ForbiddenException : AppException
 {
     public ForbiddenException(string errorCode, string message, string description)

@@ -16,8 +16,7 @@ public sealed class OrderDbContext(DbContextOptions<OrderDbContext> options) : D
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(OrderDbContext).Assembly);
 
-        // Satın alma saga'sının durumu ve MassTransit'in hazır inbox/outbox'ı (RabbitMQ tarafı, bkz. tasarım 2.2).
-        // MassTransit'in tabloları "mt_" önekiyle durur; kendi tablolarımızla karışmasın.
+        // MassTransit tabloları "mt_" önekli: kendi tablolarımızla karışmasın.
         new OrderStateMap().Configure(modelBuilder);
         modelBuilder.AddInboxStateEntity(e => e.ToTable("mt_inbox_state"));
         modelBuilder.AddOutboxMessageEntity(e => e.ToTable("mt_outbox_message"));

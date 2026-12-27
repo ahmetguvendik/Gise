@@ -8,12 +8,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Gise.Authentication;
 
-// Servisler arası (gRPC) kimlik doğrulama, istemci tarafı. Servisin kendi Keycloak hesabının token'ı (client credentials):
-// süresi bitmeden 30 sn önce yenilenir, her çağrıda yeni token istenmez. Identity'deki KeycloakServiceToken ile aynı mantık;
-// orada Keycloak yönetim API'si için, burada servisler arası çağrı için.
 public sealed class ServiceTokenProvider
 {
-    // Token ucuna giden istekler bu adlı HttpClient'tan çıkar (süre sınırı, ileride gerekirse ayrı işleyici).
     public const string HttpClientName = "gise-service-token";
     private static readonly TimeSpan RenewBefore = TimeSpan.FromSeconds(30);
 
@@ -53,8 +49,7 @@ public sealed class ServiceTokenProvider
                 ["client_secret"] = _clientSecret
             });
 
-            // Hata HttpRequestException olarak çıkar: gRPC istemcisi bunu "Unavailable" yapar, çağıran servis 503 gibi ele alır.
-            // Gizli anahtar iletiye girmez.
+            // gRPC bunu "Unavailable" yapar (503); gizli anahtar mesaja girmez.
             using var response = await _httpClientFactory.CreateClient(HttpClientName).PostAsync(_tokenUrl, content, cancellationToken);
             if (!response.IsSuccessStatusCode)
                 throw new HttpRequestException($"Servis token'ı alınamadı ({_clientId}, HTTP {(int)response.StatusCode}). 401 ise gizli anahtar Keycloak'takiyle aynı değil.", null, response.StatusCode);
@@ -71,7 +66,6 @@ public sealed class ServiceTokenProvider
         }
     }
 
-    // Sunucu token'ı reddettiyse (ör. gizli anahtar yenilendi) bir sonraki çağrı yenisini alır.
     public void Invalidate() => _token = null;
 
     private sealed record TokenResponse(
@@ -79,8 +73,7 @@ public sealed class ServiceTokenProvider
         [property: JsonPropertyName("expires_in")] int ExpiresIn);
 }
 
-// Her giden çağrıya servisin token'ını ekler. Sunucu 401 dönerse token atılır; o çağrı başarısız olur, sonraki çağrı yeni
-// token alır (gRPC isteği gövdesi tekrar gönderilemez, bu yüzden aynı çağrı yeniden denenmez).
+// 401'de token atılır; gRPC gövdesi yeniden gönderilemediği için çağrı tekrar denenmez.
 public sealed class ServiceTokenHandler(ServiceTokenProvider tokens) : DelegatingHandler
 {
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -97,10 +90,7 @@ public sealed class ServiceTokenHandler(ServiceTokenProvider tokens) : Delegatin
 
 public static class ServiceTokenExtensions
 {
-    // gRPC (ya da herhangi bir HttpClient) istemcisine servisin kendi token'ını ekler:
-    //   services.AddGrpcClient<CatalogGrpc.CatalogGrpcClient>(o => ...).AddServiceToken(configuration);
-    // Ayarlar Keycloak:ServiceAuth altında: TokenUrl ve ClientId appsettings'te, ClientSecret ortam değişkeniyle
-    // (Keycloak__ServiceAuth__ClientSecret) gelir. Eksikse servis açılışta düşer: yanlış ayar ilk çağrıda değil hemen görünür.
+    // Ayar eksikse servis açılışta düşer: yanlış ayar hemen görünür.
     public static IHttpClientBuilder AddServiceToken(this IHttpClientBuilder builder, IConfiguration configuration)
     {
         var auth = configuration.GetSection("Keycloak:ServiceAuth");

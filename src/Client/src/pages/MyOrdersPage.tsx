@@ -8,7 +8,6 @@ import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { formatDate, formatLongDate, formatPrice, formatTime } from '../lib/format'
 import type { OrderSummary } from '../types'
 
-// Guard'ın arkasında: kullanıcı giriş yapmış. En yeni sipariş önce.
 export function MyOrdersPage() {
   const auth = useAuth()
   const token = auth.user?.access_token ?? ''

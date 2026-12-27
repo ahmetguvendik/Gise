@@ -1,5 +1,4 @@
-/* Gişe görünümü: Keycloak'ın PatternFly 5 temasının üstüne. Renkler ve ölçüler uygulamadaki gibi
-   (src/Client/src/index.css); orada değişirse burada da değişmeli. */
+/* Renk ve ölçüler src/Client/src/index.css ile aynı: orada değişirse burada da değişmeli. */
 @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=DM+Sans:opsz,wght@9..40,400..700&display=swap');
 
 :root {
@@ -46,7 +45,6 @@
   --gise-shadow: 0 10px 28px rgb(0 0 0 / 40%);
 }
 
-/* PatternFly'ın genel değişkenleri: bileşenler renklerini bunlardan alır. */
 :root,
 :root.pf-v5-theme-dark {
   --pf-v5-global--FontFamily--text: var(--gise-font-body);
@@ -64,7 +62,6 @@
   --keycloak-card-top-color: transparent;
 }
 
-/* ---- Sayfa ---- */
 .login-pf body {
   background: var(--gise-page);
   color: var(--gise-text);
@@ -75,7 +72,6 @@
   grid-template-columns: min(30rem, 100%);
 }
 
-/* Logo: bilet koçanı + "Gişe", uygulamanın üst çubuğundaki gibi. */
 #kc-header-wrapper {
   display: inline-flex;
   align-items: center;
@@ -97,14 +93,12 @@
 }
 .pf-v5-c-login__header { justify-content: center; text-align: center; padding-bottom: 8px; }
 
-/* ---- Kart ---- */
 .pf-v5-c-login__main {
   background: var(--gise-surface);
   border: 1px solid var(--gise-border);
   border-radius: 22px;
   box-shadow: var(--gise-shadow);
-  /* overflow: hidden verilmez: "girişi yeniden başlat" düğmesinin gizli ipucu karttan taşar; kırpılan kutu odaklanınca
-     içeriği yana kaydırıyordu (kod ekranı). */
+  /* overflow: hidden verilmez: gizli ipucu odaklanınca kırpılan kutu içeriği yana kaydırıyordu. */
 }
 .pf-v5-c-login__main-header { border-top: 0; padding-top: 32px; }
 #kc-page-title {
@@ -115,7 +109,6 @@
   line-height: 1.1;
 }
 
-/* ---- Alanlar ---- */
 .pf-v5-c-form__label-text { font-weight: 600; font-size: 15px; color: var(--gise-text); }
 .pf-v5-c-form-control {
   --pf-v5-c-form-control--BackgroundColor: var(--gise-surface);
@@ -146,7 +139,6 @@
 .pf-v5-c-form-control.pf-m-error { border-color: var(--gise-danger-text); }
 .pf-v5-c-form-control.pf-m-readonly { background: var(--gise-surface-2); }
 
-/* Parola alanındaki göster/gizle düğmesi alanın içinde dursun. */
 .pf-v5-c-input-group { gap: 8px; align-items: stretch; }
 .pf-v5-c-button.pf-m-control {
   --pf-v5-c-button--BorderRadius: 14px;
@@ -158,7 +150,6 @@
 .pf-v5-c-button.pf-m-control::after { display: none; }
 .pf-v5-c-button.pf-m-control:hover { color: var(--gise-text); border-color: var(--gise-accent); }
 
-/* ---- Düğmeler ---- */
 .pf-v5-c-button {
   --pf-v5-c-button--BorderRadius: 999px;
   /* İkincil düğmenin çerçevesi ::after'da; köşesi ayrı değişkenden. */
@@ -187,7 +178,6 @@
   --pf-v5-c-button--hover--after--BorderColor: currentColor;
   min-height: 50px;
 }
-/* Bağlantı olarak yazılan düğmelerde (ör. "« Girişe geri dön") yazı ortada dursun. */
 .pf-v5-c-button.pf-m-primary,
 .pf-v5-c-button.pf-m-secondary { display: inline-flex; align-items: center; justify-content: center; }
 .pf-v5-c-button.pf-m-block { display: flex; width: 100%; }
@@ -200,7 +190,6 @@ a { color: var(--gise-link); }
 a:hover { color: var(--gise-link-hover); }
 :focus-visible { outline: 3px solid var(--gise-accent); outline-offset: 3px; }
 
-/* Geri alınamayan işlemlerin onayı (hesap silme, doğrulayıcı kaldırma) uygulamadaki gibi kırmızı. */
 [data-page-id='login-delete-account-confirm'] .pf-v5-c-button.pf-m-primary,
 [data-page-id='login-delete-credential'] .pf-v5-c-button.pf-m-primary {
   --pf-v5-c-button--m-primary--BackgroundColor: var(--gise-danger-text);
@@ -213,7 +202,7 @@ a:hover { color: var(--gise-link-hover); }
   --pf-v5-c-button--m-primary--active--Color: var(--gise-surface);
 }
 
-/* "Girişi yeniden başlat" ipucu düğmenin sağına değil üstüne açılır: sağda karttan ve telefonda ekrandan taşıyordu. */
+/* İpucu üstte açılır: sağda karttan ve telefonda ekrandan taşıyordu. */
 .kc-login-tooltip .kc-tooltip-text {
   top: auto;
   left: auto;
@@ -227,10 +216,8 @@ a:hover { color: var(--gise-link-hover); }
 }
 .kc-login-tooltip .kc-tooltip-text::after { display: none; }
 
-/* ---- Onay kutusu ---- */
 .pf-v5-c-check__input { accent-color: var(--gise-accent); width: 18px; height: 18px; }
 
-/* ---- Uyarılar ---- */
 .pf-v5-c-alert.pf-m-inline {
   border: 0;
   border-radius: 14px;
@@ -244,13 +231,11 @@ a:hover { color: var(--gise-link-hover); }
 .pf-v5-c-helper-text__item.pf-m-error,
 .kc-feedback-text.pf-m-error { color: var(--gise-danger-text); }
 
-/* ---- Alt bilgi ("Yeni kullanıcı? Kayıt ol") ---- */
 .pf-v5-c-login__main-footer-band { border-top: 1px solid var(--gise-border); color: var(--gise-muted); }
 
-/* ---- Doğrulama kodu: 6 kare (js/otp-boxes.js) ----
-   Gerçek alan karelerin üstünde ve görünmez; yazılanı kareler gösterir, sıradaki kare vurgulu. */
+/* Gerçek alan görünmez ve karelerin üstünde; yazılanı kareler gösterir (js/otp-boxes.js). */
 .pf-v5-c-form-control.gise-otp {
-  /* PatternFly alanı ızgara yapar (alan + simge sütunu); kareler bütün genişliği alsın. */
+  /* PatternFly alanı ızgara yapar: kareler bütün genişliği alsın diye block. */
   display: block;
   position: relative;
   min-height: 0;
@@ -284,7 +269,6 @@ a:hover { color: var(--gise-link-hover); }
   border-color: var(--gise-accent);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--gise-accent) 22%, transparent);
 }
-/* Boş ve sıradaki karede yanıp sönen imleç. */
 .gise-otp__box.is-active:empty::after {
   content: '';
   width: 2px;
@@ -309,8 +293,7 @@ a:hover { color: var(--gise-link-hover); }
   .gise-otp__box { height: 54px; font-size: 24px; }
 }
 
-/* ---- Girişteki kod ekranı (login-otp.ftl) ----
-   Yalnızca kod: üstteki e-posta satırı ve alan etiketi gizli (etiket ekran okuyucu için kalır). */
+/* Alan etiketi gizli ama ekran okuyucu için kalır. */
 [data-page-id='login-login-otp'] .pf-v5-c-login__main-body > .pf-v5-c-form:has(#kc-attempted-username) { display: none; }
 [data-page-id='login-login-otp'] #kc-otp-login-form .pf-v5-c-form__group-label {
   position: absolute;
@@ -328,13 +311,10 @@ a:hover { color: var(--gise-link-hover); }
 /* Tek yöntem doğrulayıcı uygulama: "Başka bir yol deneyin" yalnızca tek seçenekli bir ekran açardı. */
 [data-page-id='login-login-otp'] #kc-select-try-another-way-form { display: none; }
 
-/* İki aşamalı doğrulama kurulumundaki QR kodu koyu zeminde de okunsun. */
+/* QR kodu koyu zeminde de okunsun. */
 #kc-totp-secret-qr-code { background: #fff; padding: 8px; border-radius: 14px; }
 
-/* ---- reCAPTCHA (kayıt) ----
-   Kutunun rengini ve boyunu js/recaptcha-theme.js seçer. PatternFly iframe'lere height:auto verdiği için boy burada yazılır
-   (yoksa 150px olup düğmenin altına taşar); color-scheme, koyu sayfada çerçevenin boş yerlerinin beyaz boyanmasını önler.
-   Geniş kutuda Google'ın ince gri kenarlığı kırpılır, yerine alanlarınki gelir. */
+/* PatternFly iframe'e height:auto verir (kutu taşar); color-scheme koyu sayfada beyaz boşluğu önler. */
 .g-recaptcha { display: flex; justify-content: center; }
 .g-recaptcha iframe { display: block; height: 78px; color-scheme: light; }
 .g-recaptcha[data-size='compact'] iframe { height: 144px; }

@@ -5,7 +5,7 @@ import { searchApi } from '../api/search'
 import { formatDate } from '../lib/format'
 import type { Suggestions } from '../types'
 
-// Öneri, yazmaya kısa bir ara verilince istenir; her tuşta değil. Uzunluk sınırları API'ninkiyle aynı.
+// Uzunluk sınırları API'ninkiyle aynı.
 const SUGGEST_DELAY_MS = 200
 const MIN_SUGGEST_LENGTH = 2
 const MAX_SUGGEST_LENGTH = 50
@@ -37,13 +37,11 @@ function toOptions(suggestions: Suggestions): Option[] {
 }
 
 interface Props {
-  /** URL'deki arama; dışarıdan değişince (geri tuşu, filtreleri temizleme) kutu da değişir. */
   value: string
   onSearch: (text: string) => void
   onCity: (city: string) => void
 }
 
-// Etkinlik önerisi etkinliğin sayfasını açar, mekân önerisi o adla arar, şehir önerisi şehir filtresi olur.
 export function SearchBox({ value, onSearch, onCity }: Props) {
   const navigate = useNavigate()
   const listId = useId()
@@ -63,7 +61,7 @@ export function SearchBox({ value, onSearch, onCity }: Props) {
 
   useEffect(() => {
     if (!canSuggest) return
-    // Geç gelen eski bir yanıt, yenisinin üzerine yazmasın.
+    // Geç gelen eski bir yanıt yenisinin üzerine yazmasın.
     let ignore = false
     const timer = setTimeout(() => {
       searchApi.suggest(query).then(
@@ -100,7 +98,7 @@ export function SearchBox({ value, onSearch, onCity }: Props) {
       setText(option.name)
       onSearch(option.name)
     } else {
-      // Yazılan şehrin adıydı; metin aramadan çıkar, şehir filtresi olur.
+      // Yazılan şehrin adıydı: metin aramadan çıkar, şehir filtresi olur.
       setText('')
       onCity(option.name)
     }
@@ -197,7 +195,7 @@ export function SearchBox({ value, onSearch, onCity }: Props) {
                   className={`suggest__option${index === active ? ' is-active' : ''}`}
                   role="option"
                   aria-selected={index === active}
-                  // Tıklama kutunun odağını almasın; yoksa öneri listesi tıklamadan önce kapanır.
+                  // Tıklama odağı almasın: yoksa öneri listesi tıklamadan önce kapanır.
                   onMouseDown={(event) => event.preventDefault()}
                   onMouseEnter={() => setActive(index)}
                   onClick={() => choose(option)}

@@ -1,6 +1,5 @@
 namespace Gise.Exceptions;
 
-// Kimlik bilgisi eksik ya da geçersiz. → 401
 public class UnauthorizedException : AppException
 {
     public UnauthorizedException(string errorCode, string message, string description)

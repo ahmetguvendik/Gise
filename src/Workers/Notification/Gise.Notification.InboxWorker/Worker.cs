@@ -11,9 +11,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gise.Notification.InboxWorker;
 
-// Kafka'dan gelip inbox'a yazılan olayları işler (bkz. tasarım 2.2, 3.9): biletler çıkınca müşteriye e-posta gönderir ve
-// bilet sahibini kaydeder; etkinlik iptal edilince ya da tarihi değişince o etkinliğin bilet sahiplerine yazar.
-// Ayarlar appsettings'teki Inbox ve Notification bölümlerinden okunur.
 public sealed class Worker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
@@ -28,8 +25,7 @@ public sealed class Worker : BackgroundService
     private readonly string _ticketsUrl;
     private readonly TimeZoneInfo _timeZone;
 
-    // Aktarım teklifinde alıcının kimliği (sub) kabul edene kadar bilinmez; gönderilen e-posta kaydında bu değer durur.
-    // Adres yazılmaz: loglarda alıcı kimliği görünür, adres kişisel veri.
+    // Alıcının sub'u henüz bilinmez; kayda bu sabit yazılır, adres yazılmaz (kişisel veri).
     private const string TransferRecipientId = "transfer-recipient";
 
     private DateTime _lastCleanupAt = DateTime.MinValue;
@@ -64,19 +60,16 @@ public sealed class Worker : BackgroundService
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
-                // Tur başarısız oldu (veritabanı yok); bir sonraki turda tekrar denenir.
                 _logger.LogError(ex, "Inbox turu tamamlanamadı.");
             }
 
-            // try/catch'in dışında: hata alıp dönmeye devam eden döngü canlıdır; asılı kalan döngü
-            // bu satıra hiç ulaşamaz ve sağlık kontrolü bunu yakalar.
+            // try/catch dışında: hata alan döngü canlıdır; yalnızca asılı kalan nabız atamaz.
             _heartbeat.Beat();
 
             await Task.Delay(_pollInterval, stoppingToken);
         }
     }
 
-    // Her mesaj kendi transaction'ında işlenir; satır kilidi (SKIP LOCKED) işlem bitene kadar tutulur.
     private async Task ProcessPendingAsync(CancellationToken cancellationToken)
     {
         var processed = 0;
@@ -88,8 +81,7 @@ public sealed class Worker : BackgroundService
 
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-            // SKIP LOCKED: worker'ın birden çok kopyası aynı mesajı birlikte işlemez.
-            // NOT EXISTS: aynı etkinliğin daha eski bir olayı beklerken yenisi onu geçmez.
+            // SKIP LOCKED: kopyalar aynı mesajı almaz. NOT EXISTS: olay sırası korunur.
             var message = (await db.InboxMessages
                 .FromSql($"""
                     SELECT m.* FROM inbox_messages m
@@ -112,7 +104,6 @@ public sealed class Worker : BackgroundService
             if (message is null)
                 break;
 
-            // Olayı gönderen isteğin izine bağlanır: APM'de API'den bu işleme kadar tek iz.
             using var activity = AppTracing.StartLinked("inbox.process", message.TraceParent, ActivityKind.Consumer);
             activity.SetTag("message.type", message.Type);
 
@@ -128,16 +119,13 @@ public sealed class Worker : BackgroundService
             }
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
-                // Geri alınmaz: gönderilen e-postaların kaydı (sent_notifications) korunur, yeniden denemede aynı kişiye
-                // ikinci kez gitmez. Hata veritabanından geldiyse transaction zaten bozuktur; deneme bilgisi de
-                // yazılamaz, mesaj sonraki turda yeniden alınır.
+                // Geri alınmaz: gönderilen e-posta kayıtları kalsın, yeniden denemede ikinci kez gitmesin.
                 await RecordFailureAsync(db, message, ex, cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
             }
         }
 
         if (processed > 0)
-            // Debug: her mesajda yazılırdı; akış APM'de görünür, hata ayrıca loglanır.
             _logger.LogDebug("Inbox: {Count} olay işlendi.", processed);
     }
 
@@ -166,12 +154,10 @@ public sealed class Worker : BackgroundService
                 break;
 
             default:
-                // Notification'ı ilgilendirmeyen bir olay (ör. EventPublished); işlenmiş sayılır.
                 break;
         }
     }
 
-    // Bilet sahibi kaydedilir (iptal ve tarih değişikliği bildirimleri için), müşteriye biletlerin hazır olduğu yazılır.
     private async Task OnTicketsIssuedAsync(InboxWorkerDbContext db, TicketsIssued evt, CancellationToken cancellationToken)
     {
         if (!await db.TicketHolders.AnyAsync(h => h.Id == evt.OrderId, cancellationToken))
@@ -198,7 +184,6 @@ public sealed class Worker : BackgroundService
         await SendOnceAsync(db, NotificationType.TicketsIssued, evt.OrderId, evt.CustomerId, evt.CustomerEmail, email, cancellationToken);
     }
 
-    // Alıcının hesabı olmayabilir; e-posta yazılan adrese gider.
     private async Task OnTicketTransferOfferedAsync(InboxWorkerDbContext db, TicketTransferOffered evt, CancellationToken cancellationToken)
     {
         var email = EmailTemplates.TicketTransferOffered(
@@ -207,11 +192,10 @@ public sealed class Worker : BackgroundService
         await SendOnceAsync(db, NotificationType.TicketTransferOffered, evt.TransferId, TransferRecipientId, evt.ToEmail, email, cancellationToken);
     }
 
-    // Alan kişi bilet sahiplerine eklenir (Id = biletin ID'si), satın alanın bilet sayısı bir azalır: iptal ve erteleme
-    // e-postaları bileti o an elinde tutana gider. Gönderene aktarımın tamamlandığı yazılır.
+    // İptal ve erteleme e-postası bileti o an elinde tutana gitsin.
     private async Task OnTicketTransferredAsync(InboxWorkerDbContext db, TicketTransferred evt, CancellationToken cancellationToken)
     {
-        // Olay yeniden işlenirse satır zaten vardır; sayı ikinci kez azalmaz.
+        // Olay yeniden işlenirse sayı ikinci kez azalmaz.
         if (!await db.TicketHolders.AnyAsync(h => h.Id == evt.TicketId, cancellationToken))
         {
             var buyer = await db.TicketHolders.FirstOrDefaultAsync(h => h.Id == evt.OrderId, cancellationToken);
@@ -240,7 +224,6 @@ public sealed class Worker : BackgroundService
         await SendOnceAsync(db, NotificationType.TicketTransferAccepted, evt.TransferId, evt.FromCustomerId, evt.FromEmail, email, cancellationToken);
     }
 
-    // Biletlerin iptali ve paranın iadesi Ticket ve Order'da yapılır; burada yalnızca bilet sahiplerine yazılır.
     private async Task OnEventCancelledAsync(InboxWorkerDbContext db, EventCancelled evt, CancellationToken cancellationToken)
     {
         foreach (var holder in await RecipientsAsync(db, evt.EventId, cancellationToken))
@@ -250,7 +233,7 @@ public sealed class Worker : BackgroundService
         }
     }
 
-    // Etkinliğin güncel hâli bilet sahiplerine kopyalanır; tarih değiştiyse onlara yazılır (fiyat değişikliği bildirilmez).
+    // Yalnızca tarih değişikliği bildirilir, fiyat değişikliği değil.
     private async Task OnEventUpdatedAsync(InboxWorkerDbContext db, EventUpdated evt, Guid referenceId, CancellationToken cancellationToken)
     {
         var holders = await db.TicketHolders.Where(h => h.EventId == evt.EventId).ToListAsync(cancellationToken);
@@ -276,16 +259,14 @@ public sealed class Worker : BackgroundService
         }
     }
 
-    // Aynı müşterinin aynı etkinlikte birden çok siparişi olabilir; tek e-posta gider. Bütün biletlerini aktaran satın alana
-    // yazılmaz.
+    // Müşteri başına tek e-posta; bütün biletlerini aktarana gitmez.
     private static async Task<IReadOnlyList<TicketHolder>> RecipientsAsync(InboxWorkerDbContext db, Guid eventId, CancellationToken cancellationToken)
         => (await db.TicketHolders.AsNoTracking().Where(h => h.EventId == eventId && h.TicketCount > 0).ToListAsync(cancellationToken))
             .GroupBy(h => h.CustomerId)
             .Select(g => g.First())
             .ToList();
 
-    // Gönderilen her e-posta hemen kaydedilir: (referans, tip, alıcı) tekil olduğu için olay yeniden işlense de aynı kişiye
-    // ikinci kez gitmez. Adres yoksa (token'da e-posta yoktu) atlanır. Adres loglanmaz: kişisel veri.
+    // Her e-posta hemen kaydedilir, yeniden işlenirse ikinci kez gitmez; adres loglanmaz.
     private async Task SendOnceAsync(
         InboxWorkerDbContext db, NotificationType type, Guid referenceId, string recipientId, string recipientEmail, Email email,
         CancellationToken cancellationToken)
@@ -314,7 +295,7 @@ public sealed class Worker : BackgroundService
         _logger.LogInformation("E-posta gönderildi: {Type}, alıcı {RecipientId}.", type, recipientId);
     }
 
-    // Olayın Kafka mesaj kimliği (gönderen servisin outbox satırı); her tarih değişikliği ayrı bildirimdir.
+    // Kafka mesaj kimliği: her tarih değişikliği ayrı bildirimdir.
     private static Guid ReferenceOf(InboxMessage message)
         => Guid.TryParse(message.MessageId, out var id)
             ? id
@@ -324,10 +305,8 @@ public sealed class Worker : BackgroundService
         => JsonSerializer.Deserialize<T>(message.Payload, JsonSerializerOptions.Web)
             ?? throw new InvalidOperationException($"{message.Type} gövdesi okunamadı.");
 
-    // Artan bekleme: 2, 4, 8 … saniye, en fazla 5 dakika; sınır aşılınca dead-letter.
     private async Task RecordFailureAsync(InboxWorkerDbContext db, InboxMessage message, Exception exception, CancellationToken cancellationToken)
     {
-        // Kaydedilmemiş değişiklikler bırakılır; kaydedilmiş olanlar (gönderilen e-postalar) transaction'la birlikte kalır.
         db.ChangeTracker.Clear();
 
         var retryCount = message.RetryCount + 1;
@@ -352,7 +331,6 @@ public sealed class Worker : BackgroundService
                 message.Id, message.Type, retryCount, nextAttemptAt);
     }
 
-    // İşlenmiş satırlar bir süre sonra silinir; tablo sonsuza kadar büyümez.
     private async Task CleanupAsync(CancellationToken cancellationToken)
     {
         if (DateTime.UtcNow - _lastCleanupAt < _cleanupInterval)

@@ -13,10 +13,8 @@ public sealed class PriceCategoryConfiguration : IEntityTypeConfiguration<PriceC
 
         builder.Property(p => p.Price).HasPrecision(10, 2);
 
-        // Event tarafı EventConfiguration'da (Event fiyatlarını kendisi yönetir).
         builder.HasOne<Section>().WithMany().HasForeignKey(p => p.SectionId).OnDelete(DeleteBehavior.Restrict);
 
-        // Bir bölümün bir etkinlikte tek fiyatı olur.
         builder.HasIndex(p => new { p.EventId, p.SectionId }).IsUnique();
     }
 }

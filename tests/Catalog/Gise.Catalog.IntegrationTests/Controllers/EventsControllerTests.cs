@@ -18,7 +18,6 @@ public sealed class EventsControllerTests(CatalogApiFactory factory) : IClassFix
         startsAt = DateTimeOffset.UtcNow.AddDays(30)
     };
 
-    // Etkinlik bir mekânda açılır; mekânı admin oluşturur.
     private async Task<Guid> CreateVenueAsync()
     {
         var admin = factory.CreateClientAs("admin-1", "admin");
@@ -33,7 +32,6 @@ public sealed class EventsControllerTests(CatalogApiFactory factory) : IClassFix
         return (await response.Content.ReadFromJsonAsync<CreateVenueResponse>(TestContext.Current.CancellationToken))!.Id;
     }
 
-    // Herkese açık liste Search'te (bkz. tasarım 3.10); taslağı yalnızca sahibi ve admin görür.
     [Fact]
     public async Task Organizator_etkinlik_olusturur_ve_taslagi_yalnizca_kendisi_gorur()
     {

@@ -4,9 +4,7 @@ using Gise.Exceptions;
 
 namespace Gise.Identity.Infrastructure.Keycloak;
 
-// Bir servis hesabının token'ı (client credentials). Süresi bitmeden 30 sn önce yenilenir; her çağrıda yeni token
-// istenmez. İki hesap var, her biri ayrı örnek (ServiceRegistration): gise-identity (olayları okur) ve
-// gise-identity-roles (kullanıcı arar, rol verir). Gizli anahtarlar compose'dan ortam değişkeniyle gelir (deploy/.env).
+// İki hesap, iki ayrı örnek: gise-identity (olay okur), gise-identity-roles (rol verir).
 public sealed class KeycloakServiceToken
 {
     private static readonly TimeSpan RenewBefore = TimeSpan.FromSeconds(30);
@@ -61,7 +59,7 @@ public sealed class KeycloakServiceToken
 
             using (response)
             {
-                // 401: gizli anahtar Keycloak'takiyle aynı değil (bkz. deploy/.env).
+                // 401: gizli anahtar Keycloak'takiyle aynı değil (deploy/.env).
                 if (!response.IsSuccessStatusCode)
                     throw ServiceUnavailableException.Keycloak($"Servis hesabı token'ı alınamadı (HTTP {(int)response.StatusCode}).");
 
@@ -79,7 +77,6 @@ public sealed class KeycloakServiceToken
         }
     }
 
-    // Keycloak token'ı reddettiyse (ör. anahtar yenilendi) bir sonraki çağrı yenisini alır.
     public void Invalidate() => _token = null;
 
     private sealed record TokenResponse(

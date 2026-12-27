@@ -5,7 +5,6 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="MediatR" />
-    <!-- Denetim satırının alanları LogContext ile eklenir (bkz. Behaviors/CommandLoggingBehavior). -->
     <PackageReference Include="Serilog" />
   </ItemGroup>
 </Project>

@@ -3,7 +3,6 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Gise.Search.Infrastructure.Elasticsearch;
 
-// Arama Elasticsearch'e bağlı; ulaşılamıyorsa servis hazır sayılmaz.
 public sealed class ElasticsearchHealthCheck : IHealthCheck
 {
     private readonly ElasticsearchClient _client;

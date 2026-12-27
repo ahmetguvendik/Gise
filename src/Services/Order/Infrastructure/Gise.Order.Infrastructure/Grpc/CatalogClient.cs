@@ -6,7 +6,6 @@ using Microsoft.Extensions.Configuration;
 
 namespace Gise.Order.Infrastructure.Grpc;
 
-// Catalog'un gRPC ucu (yalnızca Docker ağının içinden, 8081). Hatalar merkezi hatalara çevrilir; müşteri sebebi görür.
 public sealed class CatalogClient : ICatalogClient
 {
     private readonly CatalogGrpc.CatalogGrpcClient _client;
@@ -35,11 +34,9 @@ public sealed class CatalogClient : ICatalogClient
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.FailedPrecondition)
         {
-            // Yayında değil, iptal edilmiş ya da başlamış.
             throw BusinessException.EventNotOnSale(eventId);
         }
-        // Servis token'ı alınamadı ya da Catalog reddetti (yanlış gizli anahtar, yetkisiz istemci): müşterinin yapabileceği bir şey
-        // yok, hizmet kullanılamıyor sayılır; ayrıntı Catalog'un (401/403) ve bu servisin loglarında.
+        // Kimlik hatasını müşteri düzeltemez: hizmet kullanılamıyor sayılır.
         catch (RpcException ex) when (ex.StatusCode is StatusCode.Unavailable or StatusCode.DeadlineExceeded
             or StatusCode.Unauthenticated or StatusCode.PermissionDenied)
         {

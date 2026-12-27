@@ -7,11 +7,9 @@ using SkiaSharp;
 
 namespace Gise.Ticket.Infrastructure.Documents;
 
-// Tek sayfalık bilet: A6 dikey. Üstte etkinlik, ortada koltuk, altta QR ve kod. Yazı ve QR vektör olarak çizilir;
-// yazdırınca da keskin kalır. Ayarlar appsettings'teki TicketPdf bölümünden okunur.
 public sealed class TicketPdfRenderer : ITicketPdfRenderer, IDisposable
 {
-    // A6 (105 × 148 mm), PDF birimi nokta (1/72 inç).
+    // A6; PDF birimi nokta (1/72 inç).
     private const float PageWidth = 298;
     private const float PageHeight = 420;
     private const float Margin = 22;
@@ -32,11 +30,10 @@ public sealed class TicketPdfRenderer : ITicketPdfRenderer, IDisposable
         var pdf = configuration.GetRequiredSection("TicketPdf");
         _regular = LoadTypeface(pdf["FontPath"], "TicketPdf:FontPath");
         _bold = LoadTypeface(pdf["BoldFontPath"], "TicketPdf:BoldFontPath");
-        // Etkinlik saati UTC saklanır; bilette yerel saatle yazılır.
         _timeZone = TimeZoneInfo.FindSystemTimeZoneById(pdf["TimeZone"] ?? throw new InvalidOperationException("TicketPdf:TimeZone ayarı eksik."));
     }
 
-    // Türkçe karakterleri içeren bir yazı tipi gerekir; konteynerde fonts-dejavu-core paketiyle gelir.
+    // Türkçe karakterli yazı tipi gerekir; konteynerde fonts-dejavu-core ile gelir.
     private static SKTypeface LoadTypeface(string? path, string setting)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -75,7 +72,6 @@ public sealed class TicketPdfRenderer : ITicketPdfRenderer, IDisposable
         using var value = new SKFont(_bold, 15);
         using var code = new SKFont(_bold, 12);
 
-        // Üst şerit.
         fill.Color = Ink;
         canvas.DrawRect(0, 0, PageWidth, 44, fill);
         fill.Color = SKColors.White;
@@ -83,7 +79,6 @@ public sealed class TicketPdfRenderer : ITicketPdfRenderer, IDisposable
         fill.Color = Accent;
         DrawText(canvas, "BİLET", PageWidth - Margin, 27, SKTextAlign.Right, label, fill);
 
-        // Etkinlik.
         var y = 72f;
         fill.Color = Ink;
         foreach (var line in Wrap(ticket.EventTitle, title, PageWidth - 2 * Margin).Take(2))
@@ -98,7 +93,6 @@ public sealed class TicketPdfRenderer : ITicketPdfRenderer, IDisposable
         y += 14;
         DrawText(canvas, $"{ticket.VenueName}, {ticket.City}", Margin, y, SKTextAlign.Left, body, fill);
 
-        // Koltuk: üç sütun.
         y += 20;
         DrawRule(canvas, fill, y);
         y += 18;
@@ -109,20 +103,17 @@ public sealed class TicketPdfRenderer : ITicketPdfRenderer, IDisposable
         y += 30;
         DrawRule(canvas, fill, y);
 
-        // QR ve kod.
         var qrTop = y + 16;
         DrawQr(canvas, fill, ticket.Code, (PageWidth - QrSize) / 2, qrTop, QrSize);
         fill.Color = Ink;
         DrawText(canvas, TicketCode.Format(ticket.Code), PageWidth / 2, qrTop + QrSize + 18, SKTextAlign.Center, code, fill);
 
-        // Alt bilgi.
         fill.Color = Muted;
         DrawText(canvas, $"Fiyat: {ticket.Price.ToString("C", Turkish)} · Kapıda bir kez okutulur.", PageWidth / 2, PageHeight - 26, SKTextAlign.Center, small, fill);
         DrawText(canvas, $"Sipariş {ticket.OrderId}", PageWidth / 2, PageHeight - 14, SKTextAlign.Center, small, fill);
     }
 
-    // Yazı, yazı tipi gömülmeden şekil (path) olarak çizilir: Skia'nın Linux derlemesi yazı tipini alt kümelemeden tümüyle
-    // gömüyor, bilet başına 700 KB'ı geçiyordu. PDF'teki metin seçilemez; makinenin okuduğu kısım QR.
+    // Yazı path olarak çizilir: Skia Linux'ta yazı tipini bütün gömüyor, bilet 700 KB'ı geçiyordu.
     private static void DrawText(SKCanvas canvas, string text, float x, float y, SKTextAlign align, SKFont font, SKPaint paint)
     {
         var width = font.MeasureText(text);
@@ -151,7 +142,7 @@ public sealed class TicketPdfRenderer : ITicketPdfRenderer, IDisposable
         DrawText(canvas, Wrap(text, value, width - 6).FirstOrDefault() ?? string.Empty, x, y + 18, SKTextAlign.Left, value, fill);
     }
 
-    // Modüller tek tek kare olarak çizilir. Kenardaki boşluk (quiet zone) QRCoder'ın matrisinde zaten var.
+    // Kenar boşluğu (quiet zone) QRCoder'ın matrisinde zaten var.
     private static void DrawQr(SKCanvas canvas, SKPaint fill, string content, float x, float y, float size)
     {
         using var generator = new QRCodeGenerator();
@@ -172,7 +163,6 @@ public sealed class TicketPdfRenderer : ITicketPdfRenderer, IDisposable
         }
     }
 
-    // Kelime sınırından satırlara böler; tek kelime sığmıyorsa olduğu gibi kalır.
     private static IEnumerable<string> Wrap(string text, SKFont font, float maxWidth)
     {
         var line = string.Empty;

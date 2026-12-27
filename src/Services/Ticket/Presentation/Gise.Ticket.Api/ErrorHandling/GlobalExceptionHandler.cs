@@ -4,8 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Gise.Ticket.Api.ErrorHandling;
 
-// Merkezi hataları (Gise.Exceptions) ProblemDetails'e çevirir: title = Message, detail = Description,
-// errorCode = ErrorCode. Tanınmayan her hata 500 olur ve loglanır.
 public sealed class GlobalExceptionHandler : IExceptionHandler
 {
     private readonly IProblemDetailsService _problemDetails;

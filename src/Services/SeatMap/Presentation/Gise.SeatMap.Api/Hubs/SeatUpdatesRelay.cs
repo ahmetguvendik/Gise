@@ -3,9 +3,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace Gise.SeatMap.Api.Hubs;
 
-// Reservation'ın Redis yayınlarını o etkinliği izleyen tarayıcılara iletir. Kafka ya da RabbitMQ değil, kalıcı olmayan bir
-// Redis kanalı dinlenir; anlık iletim de bağlantıların durduğu bu process'te yapılmak zorunda. Mesajlaşma kuralının
-// (dinleyiciler worker'larda) bilinçli istisnası (bkz. tasarım 3.11).
+// Dinleyici API'de: bağlantılar bu process'te olduğu için mesajlaşma kuralının istisnası (tasarım 3.11).
 public sealed class SeatUpdatesRelay : BackgroundService
 {
     private readonly ISeatUpdateFeed _feed;

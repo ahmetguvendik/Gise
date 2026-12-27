@@ -1,6 +1,5 @@
 namespace Gise.Exceptions;
 
-// İstek doğrulama kurallarına uymuyor. → 400
 public class ValidationException : AppException
 {
     // Alan yolu → hata mesajları, ör. "sections[0].rows[1].seatCount".

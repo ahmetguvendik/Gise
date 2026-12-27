@@ -8,7 +8,6 @@
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Dizin eşlemesi ve Türkçe çözümleyiciler; dizin yoksa bununla oluşturulur. -->
     <EmbeddedResource Include="Elasticsearch\events-index.json" LogicalName="events-index.json" />
   </ItemGroup>
 </Project>

@@ -5,16 +5,11 @@ using Gise.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
-// DataAnnotations'ın ValidationException'ı ile isim çakışıyor; burada her zaman merkezi olan kastediliyor.
 using ValidationException = Gise.Exceptions.ValidationException;
 
 namespace Gise.Reservation.Api.ErrorHandling;
 
-// [ApiController]'ın model bağlama aşamasındaki 400'leri (istek bizim doğrulamamıza gelmeden: yanlış tip, bozuk JSON, boş
-// gövde, eksik zorunlu alan) diğer hatalarla aynı biçime çevirir (Telgraf'taki InvalidModelStateResponseFactory): Türkçe
-// başlık, errorCode VALIDATION_FAILED, traceId. Alan mesajları Türkçe; .NET tip adları ve JSON ayrıntıları (satır, sütun)
-// yanıta yazılmaz. Alan adları ön yüzdeki gibi: "Sections[0].Name" ve "$.sections[0].name" → "sections[0].name".
-// Her API'de aynı kopya (Catalog, Identity, Order, Reservation, Search, Ticket); biri değişirse hepsi değişir.
+// Her API'de aynı kopya var: biri değişirse hepsi değişmeli.
 public static class ModelValidationResponses
 {
     private const string Required = "Bu alan zorunlu.";
@@ -26,7 +21,6 @@ public static class ModelValidationResponses
     {
         builder.AddMvcOptions(options =>
         {
-            // Model bağlamanın kendi mesajları (yanlış tip, eksik değer).
             var messages = options.ModelBindingMessageProvider;
             messages.SetAttemptedValueIsInvalidAccessor((_, _) => InvalidValue);
             messages.SetMissingBindRequiredValueAccessor(_ => Required);
@@ -40,12 +34,11 @@ public static class ModelValidationResponses
             messages.SetValueMustBeANumberAccessor(_ => NotANumber);
             messages.SetValueMustNotBeNullAccessor(_ => Required);
 
-            // Boş olamayan (string? olmayan) özellikler ASP.NET'te örtük olarak zorunludur; mesajı DataAnnotations'tan gelir
-            // ("The Name field is required."). Bu sağlayıcı DataAnnotations'tan sonra çalışır ve mesajı Türkçe yapar.
+            // Örtük zorunlu alanın mesajı İngilizce gelir; burada Türkçeleşir.
             options.ModelMetadataDetailsProviders.Add(new RequiredMessageProvider());
         });
 
-        // JSON okunamazsa ayrıntısı (tip adı, satır/sütun) mesaja girmez; boş mesaj aşağıda "Geçersiz değer." olur.
+        // Tip adı ve satır bilgisi yanıta sızmasın.
         builder.AddJsonOptions(options => options.AllowInputFormatterExceptionMessages = false);
 
         builder.ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = CreateResponse);
@@ -54,7 +47,7 @@ public static class ModelValidationResponses
 
     private static IActionResult CreateResponse(ActionContext context)
     {
-        // Gövde parametresi (ör. "command"): gövde hiç okunamayınca ASP.NET onu da "zorunlu" sayar; genel hata olarak yazılır.
+        // Gövde hiç okunamazsa ASP.NET onu da "zorunlu" sayar.
         var bodyParameters = context.ActionDescriptor.Parameters
             .Where(p => p.BindingInfo?.BindingSource == BindingSource.Body)
             .Select(p => p.Name)
@@ -79,11 +72,9 @@ public static class ModelValidationResponses
             }
         }
 
-        // Alan hatası varsa genel "gövde okunamadı" tekrar edilmez.
         if (errors.Count > 1)
             errors.Remove(string.Empty);
 
-        // Başlık ve açıklama bizim doğrulama hatasıyla aynı (ValidationException).
         var template = new ValidationException(new Dictionary<string, string[]>());
         var problem = new ValidationProblemDetails(errors.ToDictionary(e => e.Key, e => e.Value.ToArray()))
         {
@@ -98,7 +89,6 @@ public static class ModelValidationResponses
         return new BadRequestObjectResult(problem) { ContentTypes = { "application/problem+json" } };
     }
 
-    // "$.sections[0].name", "Sections[0].Name" → "sections[0].name"; "$" (gövdenin tamamı) → "".
     private static string FieldName(string key)
     {
         var path = key.StartsWith('$') ? key.TrimStart('$').TrimStart('.') : key;

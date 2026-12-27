@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { VENUE_TYPES } from '../lib/venueTypes'
 import type { VenueType } from '../types'
 
-// Mekân tiplerinin kuş bakışı küçük çizimleri: sahne üstte, koltuklar altta.
 const PICTOGRAMS: Record<VenueType, ReactNode> = {
   Hall: (
     <>

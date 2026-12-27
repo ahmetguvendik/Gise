@@ -7,8 +7,6 @@ using Gise.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Loglar Kafka üzerinden Elasticsearch'e, izler Elastic APM'e (bkz. tasarım 8). Denetim satırları (kişisi belli olanlar)
-// logs.audit'e, gerisi logs.workers'a gider (KafkaLogSink).
 builder.UseAppLogging("identity-audit-worker");
 builder.UseAppApm("identity-audit-worker");
 
@@ -17,7 +15,7 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 
 builder.Services.AddHostedService<Worker>();
 
-// Eşik tur aralığının 2 katı: tek bir yavaş tur yanlış alarm üretmesin.
+// Tur aralığının 2 katı: tek yavaş tur yanlış alarm üretmesin.
 var intervalSeconds = builder.Configuration.GetRequiredSection("EventSync").GetValue<int>("IntervalSeconds");
 
 builder.Services.AddHealthChecks()

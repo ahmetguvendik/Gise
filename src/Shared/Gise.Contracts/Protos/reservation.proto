@@ -6,9 +6,7 @@ package gise.reservation.v1;
 option csharp_namespace = "Gise.Contracts.Grpc.Reservation";
 
 service ReservationGrpc {
-  // Etkinliklerin koltuk sayısı ve satılmamış koltuk sayısı. Search ana sayfadaki "Tükendi" ve "Son N bilet" bilgisini
-  // bununla kurar. Sepette tutulan koltuk satılmamış sayılır: 10 dakika içinde geri açılabilir. Stoğu henüz kurulmamış
-  // etkinlik yanıtta yer almaz. Bir istekte en fazla 500 etkinlik.
+  // Stoğu kurulmamış etkinlik yanıtta yer almaz; istek başına en fazla 500.
   rpc GetAvailability (GetAvailabilityRequest) returns (GetAvailabilityReply);
 }
 

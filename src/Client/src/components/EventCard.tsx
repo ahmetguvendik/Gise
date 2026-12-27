@@ -12,10 +12,8 @@ interface Props {
   minPrice: number | null
   posterUrl: string | null
   posterSrcset: string | null
-  /** Etkinliklerim'de: durum rozeti ve yönetim düğmesi. */
   status?: EventStatus
   actionLabel?: string
-  /** Ana sayfada: bütün koltuklar satılmış ya da az kalmış (Search'ten). */
   soldOut?: boolean
   remainingSeats?: number | null
 }

@@ -1,4 +1,3 @@
-// Koçan: kenarları oyuk bilet koçanı ve kesik çizgi. Renkleri CSS değişkenlerinden (index.css: .ticket-mark__*).
 export function TicketMark({ width = 42 }: { width?: number }) {
   return (
     <svg width={width} height={(width * 40) / 56} viewBox="0 0 56 40" aria-hidden="true">

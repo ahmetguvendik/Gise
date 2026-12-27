@@ -17,9 +17,7 @@ public sealed class TicketDbContext(DbContextOptions<TicketDbContext> options) :
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(TicketDbContext).Assembly);
 
-        // Saga komutları (IssueTickets) MassTransit'in hazır inbox/outbox'ını kullanır (bkz. tasarım 2.2). MassTransit'in
-        // tabloları "mt_" önekiyle durur; Kafka tarafındaki kendi inbox ve outbox'ımızla (inbox_messages, outbox_messages)
-        // karışmasın.
+        // MassTransit tabloları "mt_" önekli: kendi inbox ve outbox tablolarımızla karışmasın.
         modelBuilder.AddInboxStateEntity(e => e.ToTable("mt_inbox_state"));
         modelBuilder.AddOutboxMessageEntity(e => e.ToTable("mt_outbox_message"));
         modelBuilder.AddOutboxStateEntity(e => e.ToTable("mt_outbox_state"));

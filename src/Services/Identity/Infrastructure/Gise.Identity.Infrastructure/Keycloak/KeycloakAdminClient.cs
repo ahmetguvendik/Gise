@@ -7,8 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Gise.Identity.Infrastructure.Keycloak;
 
-// Keycloak'ın yönetim API'si, konteyner ağından (keycloak:8080; gateway'den yayınlanmaz). Ulaşılamazsa ya da hata dönerse
-// 503 (ServiceUnavailableException).
 public sealed class KeycloakAdminClient : IKeycloakAdminClient
 {
     private readonly IHttpClientFactory _httpClientFactory;
@@ -62,8 +60,7 @@ public sealed class KeycloakAdminClient : IKeycloakAdminClient
         CredentialType = e.Details?.GetValueOrDefault("credential_type")
     };
 
-    // Keycloak'ın EventRepresentation'ı; ayrıntılardan (details) yalnızca kimlik bilgisi türü okunur. E-posta, kullanıcı adı
-    // gibi kişisel ayrıntılar alınmaz.
+    // Kişisel ayrıntılar (e-posta, kullanıcı adı) okunmaz.
     private sealed record EventRepresentation(
         string? Id,
         long Time,

@@ -12,9 +12,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gise.Reservation.InboxWorker;
 
-// Kafka'dan gelip inbox'a yazılan Catalog olaylarını işler (bkz. tasarım 2.2): yayınlanan etkinliğin koltuk stoğunu
-// Catalog'dan gRPC ile kurar, tarih ve fiyat değişikliğini yansıtır, iptal edilen etkinliğin satışını kapatır.
-// Ayarlar appsettings'teki Inbox ve Catalog bölümlerinden okunur.
 public sealed class Worker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
@@ -56,19 +53,16 @@ public sealed class Worker : BackgroundService
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
-                // Tur başarısız oldu (veritabanı yok); bir sonraki turda tekrar denenir.
                 _logger.LogError(ex, "Inbox turu tamamlanamadı.");
             }
 
-            // try/catch'in dışında: hata alıp dönmeye devam eden döngü canlıdır; asılı kalan döngü
-            // bu satıra hiç ulaşamaz ve sağlık kontrolü bunu yakalar.
+            // try/catch dışında: hata alan döngü canlıdır; yalnızca asılı kalan nabız atamaz.
             _heartbeat.Beat();
 
             await Task.Delay(_pollInterval, stoppingToken);
         }
     }
 
-    // Her mesaj kendi transaction'ında işlenir: biri başarısız olursa yalnızca onun yarım kalan değişikliği geri alınır.
     private async Task ProcessPendingAsync(CancellationToken cancellationToken)
     {
         var processed = 0;
@@ -81,9 +75,7 @@ public sealed class Worker : BackgroundService
 
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-            // SKIP LOCKED: worker'ın birden çok kopyası aynı mesajı birlikte işlemez.
-            // NOT EXISTS: aynı etkinliğin daha eski bir olayı beklerken yenisi onu geçmez; yoksa "iptal edildi",
-            // stok "yayınlandı" ile kurulmadan işlenebilirdi.
+            // SKIP LOCKED: kopyalar aynı mesajı almaz. NOT EXISTS: olay sırası korunur.
             var message = (await db.InboxMessages
                 .FromSql($"""
                     SELECT m.* FROM inbox_messages m
@@ -106,7 +98,6 @@ public sealed class Worker : BackgroundService
             if (message is null)
                 break;
 
-            // Olayı gönderen isteğin izine bağlanır: APM'de API'den bu işleme kadar tek iz.
             using var activity = AppTracing.StartLinked("inbox.process", message.TraceParent, ActivityKind.Consumer);
             activity.SetTag("message.type", message.Type);
 
@@ -122,14 +113,12 @@ public sealed class Worker : BackgroundService
             }
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
-                // Yarım kalan stok değişikliği geri alınır; yalnızca deneme bilgisi kaydedilir.
                 await transaction.RollbackAsync(cancellationToken);
                 await RecordFailureAsync(db, message, ex, cancellationToken);
             }
         }
 
         if (processed > 0)
-            // Debug: her mesajda yazılırdı; akış APM'de görünür, hata ayrıca loglanır.
             _logger.LogDebug("Inbox: {Count} olay işlendi.", processed);
     }
 
@@ -150,13 +139,12 @@ public sealed class Worker : BackgroundService
                 break;
 
             default:
-                // Catalog'un Reservation'ı ilgilendirmeyen bir olayı; işlenmiş sayılır.
                 _logger.LogInformation("İlgilenilmeyen olay tipi atlandı: {Type}", message.Type);
                 break;
         }
     }
 
-    // Yayınlanan etkinliğin koltukları Catalog'dan alınıp stok kurulur. Olay ikinci kez gelirse stok zaten vardır.
+    // Olay ikinci kez gelirse stok zaten vardır.
     private async Task OpenStockAsync(InboxWorkerDbContext db, CatalogGrpc.CatalogGrpcClient catalog, EventPublished evt, CancellationToken cancellationToken)
     {
         if (await db.EventStocks.AnyAsync(s => s.Id == evt.EventId, cancellationToken))
@@ -165,7 +153,7 @@ public sealed class Worker : BackgroundService
         var seats = await GetSeatsAsync(catalog, evt.EventId, cancellationToken);
         if (seats is null)
         {
-            // Yayınlanıp hemen iptal edilmiş: satışa hiç açılmaz. Ardından gelen EventCancelled zararsızdır.
+            // Yayınlanıp hemen iptal edilmiş: satışa hiç açılmaz, sonradan gelen EventCancelled zararsızdır.
             db.EventStocks.Add(new EventStock { Id = evt.EventId, StartsAt = evt.StartsAt, SalesStartsAt = evt.SalesStartsAt, CancelledAt = DateTime.UtcNow });
             return;
         }
@@ -190,10 +178,10 @@ public sealed class Worker : BackgroundService
         _logger.LogInformation("Stok kuruluyor: {EventId}, {Count} koltuk.", evt.EventId, seats.Count);
     }
 
-    // Tarih ve fiyat değişikliği. Olay yalnızca en düşük fiyatı taşıdığı için bölüm fiyatları Catalog'dan yeniden okunur.
+    // Olay yalnızca en düşük fiyatı taşır: bölüm fiyatları Catalog'dan okunur.
     private async Task UpdateStockAsync(InboxWorkerDbContext db, CatalogGrpc.CatalogGrpcClient catalog, EventUpdated evt, CancellationToken cancellationToken)
     {
-        // Aynı etkinliğin olayları sırayla işlendiği için stok EventPublished ile kurulmuş olmalı.
+        // Olaylar sırayla işlenir: stok kurulmuş olmalı.
         var stock = await db.EventStocks.Include(s => s.Seats).SingleOrDefaultAsync(s => s.Id == evt.EventId, cancellationToken)
             ?? throw new InvalidOperationException($"'{evt.EventId}' için stok yok; önce EventPublished işlenmeli.");
 
@@ -215,8 +203,7 @@ public sealed class Worker : BackgroundService
         }
     }
 
-    // Satış durur, açık tutmalar bırakılmış sayılır. Redis'teki kilitler süre dolunca kendiliğinden kalkar; o arada
-    // yeni tutma zaten açılamaz, çünkü stok iptal. Satılmış koltukların iadesi Order'ın işi (bkz. tasarım 4.4).
+    // Redis kilitleri süreyle kalkar; stok iptal olduğundan yeni tutma açılamaz.
     private async Task CloseStockAsync(InboxWorkerDbContext db, EventCancelled evt, CancellationToken cancellationToken)
     {
         var stock = await db.EventStocks.SingleOrDefaultAsync(s => s.Id == evt.EventId, cancellationToken);
@@ -238,8 +225,7 @@ public sealed class Worker : BackgroundService
             hold.Status = HoldStatus.Released;
     }
 
-    // Koltuklar ve güncel fiyatlar. Etkinlik artık yayında değilse (iptal edilmiş) null döner; diğer hatalar
-    // mesajı başarısız sayar ve yeniden denenir.
+    // Yayında değilse null; diğer hatalarda mesaj yeniden denenir.
     private async Task<IReadOnlyList<SeatItem>?> GetSeatsAsync(CatalogGrpc.CatalogGrpcClient catalog, Guid eventId, CancellationToken cancellationToken)
     {
         try
@@ -261,7 +247,6 @@ public sealed class Worker : BackgroundService
         => JsonSerializer.Deserialize<T>(message.Payload, JsonSerializerOptions.Web)
             ?? throw new InvalidOperationException($"{message.Type} gövdesi okunamadı.");
 
-    // Artan bekleme: 2, 4, 8 … saniye, en fazla 5 dakika; sınır aşılınca dead-letter.
     private async Task RecordFailureAsync(InboxWorkerDbContext db, InboxMessage message, Exception exception, CancellationToken cancellationToken)
     {
         db.ChangeTracker.Clear();
@@ -288,7 +273,6 @@ public sealed class Worker : BackgroundService
                 message.Id, message.Type, retryCount, nextAttemptAt);
     }
 
-    // İşlenmiş satırlar bir süre sonra silinir; tablo sonsuza kadar büyümez.
     private async Task CleanupAsync(CancellationToken cancellationToken)
     {
         if (DateTime.UtcNow - _lastCleanupAt < _cleanupInterval)

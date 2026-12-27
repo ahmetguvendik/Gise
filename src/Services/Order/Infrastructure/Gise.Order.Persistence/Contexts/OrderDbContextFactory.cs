@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace Gise.Order.Persistence.Contexts;
 
-// Yalnızca `dotnet ef` için: migration üretirken veritabanına bağlanılmaz, Api'nin ayağa kalkması gerekmez.
+// Yalnızca `dotnet ef` için.
 public sealed class OrderDbContextFactory : IDesignTimeDbContextFactory<OrderDbContext>
 {
     public OrderDbContext CreateDbContext(string[] args)

@@ -8,11 +8,9 @@ public sealed class GetEventByIdQuery : IRequest<GetEventByIdResponse>, ICacheab
 {
     public Guid Id { get; set; }
 
-    // Uç herkese açık; giriş yapılmışsa controller token'dan doldurur. Taslağı yalnızca sahibi ve admin görür.
     public string? UserId { get; set; }
     public bool IsAdmin { get; set; }
 
-    // Anahtar yalnızca etkinliğe bağlı: yanıt her izleyiciye aynı olduğunda yazılır (bkz. GetEventByIdResponse.CanBeCached).
     public string CacheKey => CacheKeys.Event(Id);
 
     public string CacheGroup => CacheGroups.Event;

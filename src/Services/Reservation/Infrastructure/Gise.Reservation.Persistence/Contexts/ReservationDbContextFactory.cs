@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace Gise.Reservation.Persistence.Contexts;
 
-// Yalnızca `dotnet ef` için: migration üretirken veritabanına bağlanılmaz, Api'nin ayağa kalkması gerekmez.
+// Yalnızca `dotnet ef` için.
 public sealed class ReservationDbContextFactory : IDesignTimeDbContextFactory<ReservationDbContext>
 {
     public ReservationDbContext CreateDbContext(string[] args)

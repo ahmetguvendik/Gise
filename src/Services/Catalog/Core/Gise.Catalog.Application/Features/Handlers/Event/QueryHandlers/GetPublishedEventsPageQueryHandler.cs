@@ -20,11 +20,10 @@ public sealed class GetPublishedEventsPageQueryHandler : IRequestHandler<GetPubl
 
     public async Task<GetPublishedEventsPageResponse> Handle(GetPublishedEventsPageQuery request, CancellationToken cancellationToken)
     {
-        // Bir fazlası istenir: sonraki sayfa var mı, ayrıca saymadan anlaşılır.
+        // Bir fazlası: sonraki sayfa var mı.
         var events = await _eventRepository.GetUpcomingPublishedPageAsync(
             _timeProvider.GetUtcNow().UtcDateTime, request.Page * request.PageSize, request.PageSize + 1, cancellationToken);
 
-        // Mekân sayısı az; hepsi bir kez okunur.
         var venues = (await _venueRepository.GetAllAsync(cancellationToken)).ToDictionary(v => v.Id);
 
         return new GetPublishedEventsPageResponse
@@ -40,7 +39,6 @@ public sealed class GetPublishedEventsPageQueryHandler : IRequestHandler<GetPubl
                     StartsAt = e.StartsAt,
                     VenueName = venues[e.VenueId].Name,
                     City = venues[e.VenueId].City,
-                    // Yayındaki etkinlikte her bölümün fiyatı vardır (yayınlama bunu garanti eder).
                     MinPrice = e.PriceCategories.Min(p => p.Price),
                     PosterKey = e.PosterKey
                 })

@@ -48,7 +48,6 @@ public sealed class PublishEventCommandHandler : IRequestHandler<PublishEventCom
         if (entity.StartsAt <= _timeProvider.GetUtcNow().UtcDateTime)
             throw BusinessException.EventAlreadyStarted(entity.Id);
 
-        // Fiyatı olmayan bölümün koltukları satılamaz; yayından önce her bölüm fiyatlanmış olmalı.
         var sections = await _venueRepository.GetSectionsAsync(entity.VenueId, cancellationToken);
         var unpriced = sections
             .Where(s => entity.PriceCategories.All(p => p.SectionId != s.Id))
@@ -63,7 +62,6 @@ public sealed class PublishEventCommandHandler : IRequestHandler<PublishEventCom
         entity.Status = EventStatus.Published;
         entity.ReturnReason = null;
 
-        // Olay durum değişikliğiyle aynı SaveChanges'te yazılır: ya ikisi birden kaydedilir ya hiçbiri.
         await _outboxMessageRepository.AddCatalogEventAsync(entity.Id, new EventPublished
         {
             EventId = entity.Id,
@@ -78,7 +76,6 @@ public sealed class PublishEventCommandHandler : IRequestHandler<PublishEventCom
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Değişen veri önbellekte eski kalmasın (Telgraf gibi: kaydettikten sonra anahtar silinir).
         await _cache.RemoveAsync(CacheKeys.ForEvent(request.EventId), cancellationToken);
 
         return new PublishEventResponse

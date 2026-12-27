@@ -1,8 +1,7 @@
-# Build context: repo kökü (deploy/docker-compose.yml böyle derler).
+# Build context: repo kökü.
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
-# Compose healthcheck'i sağlık ucuna istek atıyor; aspnet imajında HTTP istemcisi yok. Aktarımda yeni PDF çizilir;
-# Türkçe karakterli bir yazı tipi ister (TicketPdf:FontPath).
+# Healthcheck için curl; PDF için Türkçe karakterli yazı tipi.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
@@ -15,7 +14,6 @@ WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props ./
 COPY src/Shared/ src/Shared/
 COPY src/Services/Ticket/ src/Services/Ticket/
-# NuGet paketleri build'ler arasında önbellekte kalır; kod değişince restore saniyeler sürer.
 RUN --mount=type=cache,target=/root/.nuget/packages \
     dotnet publish src/Services/Ticket/Presentation/Gise.Ticket.Api/Gise.Ticket.Api.csproj -c Release -o /app/publish
 

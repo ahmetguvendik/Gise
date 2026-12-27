@@ -25,7 +25,7 @@ public sealed class GetEventByIdQueryHandler : IRequestHandler<GetEventByIdQuery
         var entity = await _eventRepository.GetByIdAsync(request.Id, cancellationToken)
             ?? throw NotFoundException.Event(request.Id);
 
-        // Taslak ve onay bekleyen, sahibi ve admin dışındakiler için yokmuş gibi davranır: 403 etkinliğin var olduğunu ele verirdi.
+        // 404: 403 dönmek taslağın varlığını ele verirdi.
         if ((entity.Status is EventStatus.Draft or EventStatus.PendingReview) && !request.IsAdmin && entity.OrganizerId != request.UserId)
             throw NotFoundException.Event(request.Id);
 

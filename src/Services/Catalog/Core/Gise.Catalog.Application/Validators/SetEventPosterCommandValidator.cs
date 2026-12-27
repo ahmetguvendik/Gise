@@ -7,7 +7,7 @@ public sealed class SetEventPosterCommandValidator : AbstractValidator<SetEventP
 {
     public SetEventPosterCommandValidator()
     {
-        // Yalnızca yükleme sonucunda dönen anahtar kabul edilir; dış adres ya da başka bir nesne yazılamaz.
+        // Yalnızca yükleme sonucundaki anahtar: dış adres yazılamaz.
         RuleFor(x => x.PosterKey)
             .Matches("^posters/[0-9]{4}/[0-9]{2}/[0-9a-f]{32}$")
             .When(x => !string.IsNullOrEmpty(x.PosterKey))

@@ -6,10 +6,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Gise.HealthCheck.Api.Checks;
 
-// Log hattı test satırı (bkz. LogPipelineTestLine): son MaxAge içinde en az bir test satırı Elasticsearch'e ulaştı mı. Ulaşmadıysa
-// uygulama → Kafka → Logstash → Elasticsearch yolunda bir yerde kopukluk var ve hata oranı uyarısı bu sırada kör: hata satırları
-// da ulaşmıyor. Servis yeni başlamışsa ilk test satırının varması için süre tanınır. Elasticsearch'e sorulamıyorsa "sorun yok"
-// denmez: hata oranı kontrolüyle aynı ilke.
+// Test satırı ulaşmıyorsa hata satırları da ulaşmıyordur: hata uyarısı kör.
 internal sealed class LogPipelineHealthCheck : IHealthCheck
 {
     private readonly IHttpClientFactory _httpClientFactory;

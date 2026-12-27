@@ -1,11 +1,10 @@
-# Uygulama imajlarını derler ve ghcr.io/<sahip>/gise-<ad>:latest olarak yayınlar (linux/amd64: ev ağındaki k3s makinesi x86_64).
-# Kubernetes tanımı bu adları kullanır (deploy/k8s/overlays/homelab). Elle de başlatılabilir (Actions sekmesi).
+# linux/amd64: ev ağındaki k3s makinesi x86_64; imaj adlarını deploy/k8s/overlays/homelab kullanır.
 name: images
 
 on:
   push:
     branches: [main]
-    # Kökteki paket sürümleri ve derleme ayarları da imajları değiştirir: yalnızca onlar değişse de derlenir.
+    # Kökteki sürüm ve derleme ayarları da imajları değiştirir.
     paths: ["src/**", "Directory.Packages.props", "Directory.Build.props", "global.json", "deploy/minio/Dockerfile.*", ".github/workflows/images.yml"]
   workflow_dispatch:
 

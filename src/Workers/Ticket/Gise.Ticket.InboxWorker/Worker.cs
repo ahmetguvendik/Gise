@@ -10,8 +10,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gise.Ticket.InboxWorker;
 
-// Kafka'dan gelip inbox'a yazılan Catalog olaylarını işler (bkz. tasarım 2.2): iptalde biletler geçersiz olur, etkinlik
-// güncellenince biletlerdeki bilgi ve PDF'ler yenilenir. Ayarlar appsettings'teki Inbox bölümünden okunur.
 public sealed class Worker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
@@ -60,19 +58,16 @@ public sealed class Worker : BackgroundService
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
-                // Tur başarısız oldu (veritabanı yok); bir sonraki turda tekrar denenir.
                 _logger.LogError(ex, "Inbox turu tamamlanamadı.");
             }
 
-            // try/catch'in dışında: hata alıp dönmeye devam eden döngü canlıdır; asılı kalan döngü
-            // bu satıra hiç ulaşamaz ve sağlık kontrolü bunu yakalar.
+            // try/catch dışında: hata alan döngü canlıdır; yalnızca asılı kalan nabız atamaz.
             _heartbeat.Beat();
 
             await Task.Delay(_pollInterval, stoppingToken);
         }
     }
 
-    // Her mesaj kendi transaction'ında işlenir: biri başarısız olursa yalnızca onun yarım kalan değişikliği geri alınır.
     private async Task ProcessPendingAsync(CancellationToken cancellationToken)
     {
         var processed = 0;
@@ -84,8 +79,7 @@ public sealed class Worker : BackgroundService
 
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-            // SKIP LOCKED: worker'ın birden çok kopyası aynı mesajı birlikte işlemez.
-            // NOT EXISTS: aynı etkinliğin daha eski bir olayı beklerken yenisi onu geçmez.
+            // SKIP LOCKED: kopyalar aynı mesajı almaz. NOT EXISTS: olay sırası korunur.
             var message = (await db.InboxMessages
                 .FromSql($"""
                     SELECT m.* FROM inbox_messages m
@@ -108,7 +102,6 @@ public sealed class Worker : BackgroundService
             if (message is null)
                 break;
 
-            // Olayı gönderen isteğin izine bağlanır: APM'de API'den bu işleme kadar tek iz.
             using var activity = AppTracing.StartLinked("inbox.process", message.TraceParent, ActivityKind.Consumer);
             activity.SetTag("message.type", message.Type);
 
@@ -124,14 +117,12 @@ public sealed class Worker : BackgroundService
             }
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
-                // Yarım kalan değişiklik geri alınır; yalnızca deneme bilgisi kaydedilir.
                 await transaction.RollbackAsync(cancellationToken);
                 await RecordFailureAsync(db, message, ex, cancellationToken);
             }
         }
 
         if (processed > 0)
-            // Debug: her mesajda yazılırdı; akış APM'de görünür, hata ayrıca loglanır.
             _logger.LogDebug("Inbox: {Count} olay işlendi.", processed);
     }
 
@@ -148,13 +139,11 @@ public sealed class Worker : BackgroundService
                 break;
 
             default:
-                // Catalog'un Ticket'ı ilgilendirmeyen bir olayı (yayınlandı); işlenmiş sayılır.
                 break;
         }
     }
 
-    // İptal kaydedilir: ödemesi o sırada süren siparişin biletleri sonradan çıkmaz (bkz. IssueTicketsCommandHandler).
-    // Geçerli biletler iptal olur; kullanılmışlara dokunulmaz. Paranın iadesi Order'ın işi (bkz. tasarım 4.4).
+    // İptal kaydı sonradan gelen IssueTickets'ı durdurur; kullanılmış biletlere dokunulmaz.
     private async Task CancelTicketsAsync(InboxWorkerDbContext db, EventCancelled evt, CancellationToken cancellationToken)
     {
         if (await db.CancelledEvents.AnyAsync(e => e.Id == evt.EventId, cancellationToken))
@@ -171,9 +160,7 @@ public sealed class Worker : BackgroundService
         _logger.LogInformation("Etkinlik iptal edildi: {EventId}, {Count} bilet iptal.", evt.EventId, cancelled);
     }
 
-    // Ad, tarih ya da mekân değiştiyse biletlerdeki kopya güncellenir ve geçerli biletlerin PDF'leri yeni bilgiyle yeniden
-    // çizilir; QR kodu aynı kalır. Aktarımın son anı da biletin tarihinden hesaplandığı için kendiliğinden kayar. Yalnızca
-    // fiyat değiştiyse biletler etkilenmez (fiyat sipariş anındakidir).
+    // QR aynı kalır; yalnızca fiyat değiştiyse biletler etkilenmez.
     private async Task UpdateTicketsAsync(InboxWorkerDbContext db, EventUpdated evt, CancellationToken cancellationToken)
     {
         var startsAt = DateTime.SpecifyKind(evt.StartsAt, DateTimeKind.Utc);
@@ -193,13 +180,12 @@ public sealed class Worker : BackgroundService
             ticket.VenueName = evt.VenueName;
             ticket.City = evt.City;
 
-            // Aynı anahtarın üzerine yazılır, kayıttan önce: kayıt başarısız olursa mesaj yeniden işlenir, PDF yine çizilir.
-            // Kullanılmış biletin PDF'i artık işe yaramaz, dokunulmaz.
+            // Aynı anahtarın üzerine yazılır: kayıt düşerse mesaj yeniden işlenip PDF yine çizilir.
             if (ticket.Status == TicketStatus.Valid)
                 await _ticketStorage.UploadPdfAsync(ticket.PdfKey, _pdfRenderer.Render(ticket), cancellationToken);
         }
 
-        // Kayıt mesaj döngüsünde; bu arada bir aktarım kabul edildiyse biletin sürümü (xmin) değişmiştir, mesaj yeniden denenir.
+        // Bu arada aktarım kabul edildiyse xmin çakışır, mesaj yeniden denenir.
         _logger.LogInformation("Etkinlik güncellendi: {EventId}, {Count} biletin bilgisi ve PDF'i yenilendi.", evt.EventId, tickets.Count);
     }
 
@@ -207,7 +193,6 @@ public sealed class Worker : BackgroundService
         => JsonSerializer.Deserialize<T>(message.Payload, JsonSerializerOptions.Web)
             ?? throw new InvalidOperationException($"{message.Type} gövdesi okunamadı.");
 
-    // Artan bekleme: 2, 4, 8 … saniye, en fazla 5 dakika; sınır aşılınca dead-letter.
     private async Task RecordFailureAsync(InboxWorkerDbContext db, InboxMessage message, Exception exception, CancellationToken cancellationToken)
     {
         db.ChangeTracker.Clear();
@@ -234,7 +219,6 @@ public sealed class Worker : BackgroundService
                 message.Id, message.Type, retryCount, nextAttemptAt);
     }
 
-    // İşlenmiş satırlar bir süre sonra silinir; tablo sonsuza kadar büyümez.
     private async Task CleanupAsync(CancellationToken cancellationToken)
     {
         if (DateTime.UtcNow - _lastCleanupAt < _cleanupInterval)

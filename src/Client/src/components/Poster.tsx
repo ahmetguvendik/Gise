@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { formatDay, formatMonthShort } from '../lib/format'
 
-// Afiş yüklenmemişse etkinliğin adından üretilen renkli blok. Renk ID'den seçilir: her yüklemede aynı.
+// Renk ID'den seçilir: her yüklemede aynı.
 const TONES = ['accent', 'cobalt', 'sun', 'ink'] as const
 
 function toneOf(id: string) {
@@ -28,7 +28,7 @@ interface Props {
   imageSrcset?: string | null
 }
 
-// Yalnızca görsel: başlık ve tarih sayfada ayrıca yazıyor, ekran okuyucu ikinci kez okumasın.
+// Yalnızca görsel: ekran okuyucu ikinci kez okumasın.
 export function Poster({ id, title, startsAt, size = 'md', imageUrl, imageSrcset }: Props) {
   const dateChip = (
     <span className="date-chip">
@@ -40,7 +40,6 @@ export function Poster({ id, title, startsAt, size = 'md', imageUrl, imageSrcset
   if (imageUrl) {
     return (
       <div className={`poster poster--image${size === 'lg' ? ' poster--lg' : ''}`} aria-hidden="true">
-        {/* Tarayıcı gösterilen genişliğe uyan boyu (400/800/1200) seçer. */}
         <img
           className="poster__image"
           src={imageUrl}

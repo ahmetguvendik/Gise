@@ -20,7 +20,7 @@ namespace Gise.Ticket.Api.Controllers;
 [Route("api/tickets")]
 public sealed class TicketsController : ControllerBase
 {
-    // TicketTransferConfiguration'daki FromName sütunuyla aynı; Keycloak ada daha uzununa izin veriyor.
+    // TicketTransferConfiguration'daki FromName sütunuyla aynı.
     private const int MaxNameLength = 200;
 
     private readonly IMediator _mediator;
@@ -30,7 +30,6 @@ public sealed class TicketsController : ControllerBase
         _mediator = mediator;
     }
 
-    // orderId verilirse yalnızca o siparişin biletleri (sipariş sayfası).
     [HttpGet("mine")]
     public async Task<ActionResult<IReadOnlyList<GetMyTicketsResponse>>> GetMine([FromQuery] Guid? orderId, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetMyTicketsQuery
@@ -39,7 +38,7 @@ public sealed class TicketsController : ControllerBase
             OrderId = orderId
         }, cancellationToken));
 
-    // PDF API'den geçmez: kısa süreli imzalı adres döner, tarayıcı dosyayı MinIO'dan indirir.
+    // PDF API'den geçmez: kısa süreli imzalı adres döner.
     [HttpGet("{id:guid}/download")]
     public async Task<ActionResult<GetTicketDownloadUrlResponse>> GetDownloadUrl(Guid id, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetTicketDownloadUrlQuery
@@ -49,14 +48,11 @@ public sealed class TicketsController : ControllerBase
             IsAdmin = User.IsInRole(Roles.Admin)
         }, cancellationToken));
 
-    // Kapı sayfası: şu an okutması açık etkinlikler, bilet ve giriş sayılarıyla.
     [Authorize(Policy = Policies.GateStaff)]
     [HttpGet("gate/events")]
     public async Task<ActionResult<IReadOnlyList<GetGateEventsResponse>>> GetGateEvents(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetGateEventsQuery(), cancellationToken));
 
-    // Kapıda okutma: geçerliyse 200 ve koltuk bilgisi; kullanılmışsa 409; iptal edilmiş, başka etkinliğin ya da okutma
-    // penceresi dışındaysa 422; kod yoksa 404.
     [Authorize(Policy = Policies.GateStaff)]
     [HttpPost("check-in")]
     public async Task<ActionResult<CheckInTicketResponse>> CheckIn([FromBody] CheckInTicketCommand command, CancellationToken cancellationToken)
@@ -67,7 +63,6 @@ public sealed class TicketsController : ControllerBase
         return Ok(await _mediator.Send(command, cancellationToken));
     }
 
-    // Bileti bir e-posta adresine aktarma teklifi; alıcı o adresle giriş yapıp kabul edince bilet ona geçer.
     [HttpPost("{id:guid}/transfer")]
     public async Task<ActionResult<OfferTicketTransferResponse>> OfferTransfer(
         Guid id, [FromBody] OfferTicketTransferCommand command, CancellationToken cancellationToken)
@@ -80,7 +75,6 @@ public sealed class TicketsController : ControllerBase
         return Ok(await _mediator.Send(command, cancellationToken));
     }
 
-    // Alıcı kabul etmeden önce gönderen geri alabilir.
     [HttpPost("{id:guid}/transfer/cancel")]
     public async Task<IActionResult> CancelTransfer(Guid id, CancellationToken cancellationToken)
     {
@@ -88,7 +82,6 @@ public sealed class TicketsController : ControllerBase
         return NoContent();
     }
 
-    // Giriş yapanın doğrulanmış e-postasına gönderilmiş, hâlâ kabul edilebilir aktarımlar.
     [HttpGet("transfers/incoming")]
     public async Task<ActionResult<IReadOnlyList<GetIncomingTransfersResponse>>> GetIncomingTransfers(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetIncomingTransfersQuery
@@ -97,7 +90,6 @@ public sealed class TicketsController : ControllerBase
             EmailVerified = EmailVerified
         }, cancellationToken));
 
-    // Kabul edilince bilet giriş yapana geçer; yeni kod ve PDF verilir, eskisi geçersiz olur.
     [HttpPost("transfers/{transferId:guid}/accept")]
     public async Task<ActionResult<AcceptTicketTransferResponse>> AcceptTransfer(Guid transferId, CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new AcceptTicketTransferCommand
@@ -123,10 +115,9 @@ public sealed class TicketsController : ControllerBase
 
     private string CustomerId => User.FindFirst("sub")?.Value ?? throw UnauthorizedException.MissingClaim("sub");
 
-    // Keycloak e-postayı doğrulamadan giriş izni vermiyor (verifyEmail); yine de token'daki bilgiye bakılır.
+    // Realm doğrulanmamış girişe izin vermiyor; yine de token'a bakılır.
     private bool EmailVerified => string.Equals(User.FindFirst("email_verified")?.Value, "true", StringComparison.OrdinalIgnoreCase);
 
-    // Ad yalnızca e-postalarda ve "kimden" bilgisinde kullanılır; sütuna sığacak kadarı alınır.
     private string Name
     {
         get

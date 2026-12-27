@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# gise-secrets Secret'ını üretir ve kümeye yazar. Parolalar ilk çalıştırmada rastgele üretilir ve deploy/k8s/.secrets.env'de
-# (git'e girmez) saklanır: sonraki çalıştırmalar aynı değerleri kullanır, böylece veri volume'larındaki hesaplar bozulmaz.
-# SMTP ve Slack adresi varsa deploy/.env'den okunur.
-#
-# Kullanım: ./deploy/k8s/secrets.sh
+# Parolalar ilk çalıştırmada üretilip .secrets.env'de saklanır; sonrakiler aynılarını kullanır.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -22,7 +18,7 @@ for k in POSTGRES_PASSWORD KEYCLOAK_ADMIN_PASSWORD DEV_USERS_PASSWORD REDIS_PASS
 done
 [ -n "$(get KIBANA_ENCRYPTION_KEY)" ] || echo "KIBANA_ENCRYPTION_KEY=$(rand 48)" >> "$FILE"
 
-# İsteğe bağlı değerler: deploy/.env'de varsa oradan (boş kalabilir; Keycloak boş SMTP ile açılır).
+# İsteğe bağlı: boş kalabilir (Keycloak boş SMTP ile açılır).
 fromenv() { [ -f ../.env ] && grep -E "^$1=" ../.env | head -1 | cut -d= -f2- || true; }
 args=()
 while IFS='=' read -r k v; do

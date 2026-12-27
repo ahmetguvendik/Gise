@@ -1,6 +1,6 @@
 namespace Gise.Search.Application.Interfaces;
 
-// Afiş anahtarından herkese açık adresler; Catalog'un ürettiğiyle aynı biçim (posters/... -800.webp).
+// Biçim Catalog'un ürettiğiyle aynı olmalı.
 public interface IPosterUrlResolver
 {
     string? ResolveUrl(string? posterKey);

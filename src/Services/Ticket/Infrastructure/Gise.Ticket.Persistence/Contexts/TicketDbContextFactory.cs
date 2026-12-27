@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace Gise.Ticket.Persistence.Contexts;
 
-// Yalnızca `dotnet ef` için: migration üretirken veritabanına bağlanılmaz, Api'nin ayağa kalkması gerekmez.
+// Yalnızca `dotnet ef` için.
 public sealed class TicketDbContextFactory : IDesignTimeDbContextFactory<TicketDbContext>
 {
     public TicketDbContext CreateDbContext(string[] args)

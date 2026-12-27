@@ -10,17 +10,14 @@ using Gise.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Loglar Kafka üzerinden Elasticsearch'e, izler Elastic APM'e (bkz. tasarım 8).
 builder.UseAppLogging("identity-api");
 builder.UseAppApm("identity-api");
 
-// Model bağlama aşamasındaki 400'ler de Türkçe ve aynı biçimde (ErrorHandling/ModelValidationResponses).
 builder.Services.AddControllers().AddTurkishModelValidation();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
 {
-    // Gövdesiz 401/403/404 yanıtları da Türkçe başlıklı ProblemDetails olarak döner.
     context.ProblemDetails.Title = context.ProblemDetails.Status switch
     {
         StatusCodes.Status401Unauthorized => "Bu işlem için giriş yapmalısınız.",
@@ -34,16 +31,14 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 builder.Services.AddKeycloakAuthentication(builder.Configuration).AddIdentityPolicies();
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
-// Rol yönetimi ayrı servis hesabıyla (gise-identity-roles); yalnızca bu API'de.
 builder.Services.AddRoleAdministration(builder.Configuration);
 
-// Veritabanı yok; kullanıcılar ve olaylar Keycloak'ta.
 builder.Services.AddHealthChecks()
     .AddCheck<KeycloakHealthCheck>("keycloak", tags: ["ready"]);
 
 var app = builder.Build();
 
-// Her istek için tek satır (bkz. tasarım 8); en başta: hata yanıtları da yazılır.
+// En başta: hata yanıtları da loglansın.
 app.UseAppRequestLogging();
 
 app.UseExceptionHandler();

@@ -5,9 +5,7 @@ namespace Gise.HealthCheck.Api.Checks;
 
 public static class LogPipelineChecks
 {
-    // Log hattı test satırı: yazıcı (arka plan servisi) ve Elasticsearch'te doğrulayan kontrol. Kontrol hata oranıyla aynı etiketi
-    // taşır: panelde "hata-orani" kaleminin altında görünür, çünkü korudukları şey aynı: hata uyarısının güvenilirliği.
-    // AddInfrastructureChecks'ten sonra çağrılır (aynı HTTP istemcisini kullanır). Ayarlar Alerting:LogPipeline'dan.
+    // AddInfrastructureChecks'ten sonra çağrılmalı: aynı HTTP istemcisini kullanır.
     public static IServiceCollection AddLogPipelineCheck(this IServiceCollection services, IConfiguration configuration)
     {
         var elasticsearch = configuration.GetRequiredSection("Elasticsearch");
@@ -18,7 +16,7 @@ public static class LogPipelineChecks
         var interval = TimeSpan.FromSeconds(logPipeline.GetValue<int>("TestLineIntervalSeconds"));
         var maxAge = TimeSpan.FromSeconds(logPipeline.GetValue<int>("MaxAgeSeconds"));
 
-        // MaxAge, test satırı aralığından büyük olmalı: aksi halde iki test satırı arasında kontrol yanlış alarm verir.
+        // MaxAge aralıktan büyük olmalı, yoksa yanlış alarm verir.
         if (interval <= TimeSpan.Zero || maxAge <= interval)
             throw new InvalidOperationException("Alerting:LogPipeline: MaxAgeSeconds, TestLineIntervalSeconds'tan büyük olmalı (ikisi de sıfırdan büyük).");
 

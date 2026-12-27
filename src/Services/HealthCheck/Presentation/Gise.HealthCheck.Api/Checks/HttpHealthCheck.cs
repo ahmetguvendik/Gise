@@ -2,8 +2,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Gise.HealthCheck.Api.Checks;
 
-// Bileşenin kendi sağlık ucuna GET (Keycloak, MinIO, APISIX, istemci, Kibana, Logstash, APM Server, etcd). Beklenen durum
-// kodları ayarla verilir: Kibana kimliksiz 401 döner ama ayaktadır.
+// Beklenen kodlar ayardan: Kibana kimliksiz 401 döner ama ayaktadır.
 internal sealed class HttpHealthCheck : IHealthCheck
 {
     private readonly IHttpClientFactory _httpClientFactory;

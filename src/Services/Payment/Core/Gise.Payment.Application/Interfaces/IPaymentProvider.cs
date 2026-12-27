@@ -1,7 +1,6 @@
 namespace Gise.Payment.Application.Interfaces;
 
-// Ödeme sağlayıcısı. Şimdilik yalnızca test sağlayıcısı var (bkz. tasarım 3.2). Geçici hatada (sağlayıcıya ulaşılamadı)
-// exception fırlatır; komut yeniden denenir. Deneme kimliği sağlayıcıya idempotency anahtarı olarak gider.
+// Geçici hatada exception fırlatır; deneme kimliği idempotency anahtarıdır.
 public interface IPaymentProvider
 {
     Task<PaymentProviderResult> ChargeAsync(Guid paymentId, decimal amount, string cardLast4, CancellationToken cancellationToken);
@@ -16,6 +15,6 @@ public enum PaymentProviderOutcome
     Approved,
     Declined,
 
-    // Sağlayıcı cevap vermedi; para çekildi mi bilinmiyor.
+    // Para çekildi mi bilinmiyor.
     NoResponse
 }

@@ -40,7 +40,6 @@ public sealed class SetEventPricesCommandHandler : IRequestHandler<SetEventPrice
         var entity = await _eventRepository.GetForUpdateAsync(request.EventId, cancellationToken)
             ?? throw NotFoundException.Event(request.EventId);
 
-        // Taslağı sahibi ve admin, yayındakini yalnızca admin değiştirir; onay bekleyen değişmez.
         if (!request.IsAdmin && entity.OrganizerId != request.UserId)
             throw ForbiddenException.NotEventOwner(entity.Id);
 
@@ -53,11 +52,10 @@ public sealed class SetEventPricesCommandHandler : IRequestHandler<SetEventPrice
         if (entity.Status == EventStatus.Published && !request.IsAdmin)
             throw ForbiddenException.PublishedEventAdminOnly(entity.Id);
 
-        // Yönetici yetkisiyle değişiklik (başkasının etkinliği ya da yayındaki etkinlik) son 5 dakikada 2FA ister.
         if ((entity.OrganizerId != request.UserId || entity.Status == EventStatus.Published) && !request.HasRecentTwoFactor)
             throw ForbiddenException.TwoFactorRequired();
 
-        // Yayındaki etkinliğin fiyatı admin tarafından değişebilir; satılmış biletler sipariş anındaki fiyatı korur.
+        // Satılmış biletler sipariş anındaki fiyatı korur.
         if (entity.StartsAt <= _timeProvider.GetUtcNow().UtcDateTime)
             throw BusinessException.EventStarted(entity.Id);
 
@@ -68,11 +66,8 @@ public sealed class SetEventPricesCommandHandler : IRequestHandler<SetEventPrice
         if (foreignSection is not null)
             throw BusinessException.SectionNotInVenue(foreignSection.SectionId);
 
-        // Liste bütün olarak uygulanır: listede olmayan bölümün fiyatı kalkar, olanınki güncellenir ya da eklenir.
-        // Aynı bölümün iki kez gelmediğini validator garanti eder.
         var requested = request.Prices.ToDictionary(p => p.SectionId, p => p.Price);
 
-        // Yayındaki etkinlikte fiyatsız bölüm kalamaz; o bölümün koltukları satılamaz hale gelirdi.
         if (entity.Status == EventStatus.Published)
         {
             var unpriced = sections.Where(s => !requested.ContainsKey(s.Id)).Select(s => s.Name).ToList();
@@ -92,7 +87,7 @@ public sealed class SetEventPricesCommandHandler : IRequestHandler<SetEventPrice
                 existing.Price = price;
         }
 
-        // Yayındaki etkinlikte en düşük fiyat değişebilir; Search gibi dinleyenler güncel hâli alır.
+        // Search en düşük fiyatı bu olaydan alır.
         if (entity.Status == EventStatus.Published)
         {
             var venue = await _venueRepository.GetByIdAsync(entity.VenueId, cancellationToken)
@@ -114,7 +109,6 @@ public sealed class SetEventPricesCommandHandler : IRequestHandler<SetEventPrice
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Değişen veri önbellekte eski kalmasın (Telgraf gibi: kaydettikten sonra anahtar silinir).
         await _cache.RemoveAsync(CacheKeys.ForEvent(request.EventId), cancellationToken);
 
         return new SetEventPricesResponse

@@ -1,7 +1,6 @@
 namespace Gise.Catalog.Application.Caching;
 
-// Önbellek anahtarları. "catalog:" öneki, aynı Redis'teki koltuk kilitleriyle karışmasın ve "SCAN catalog:*" ile
-// görülebilsin diye. Sorguların anahtarı ile komutların sildiği anahtar aynı yerden gelir.
+// "catalog:" öneki, aynı Redis'teki koltuk kilitleriyle karışmasın diye.
 public static class CacheKeys
 {
     public static string Event(Guid id) => $"catalog:event:{id}";
@@ -12,9 +11,7 @@ public static class CacheKeys
 
     public const string Venues = "catalog:venues";
 
-    // Bir etkinlik değişince silinecek anahtarlar (detay ve özet).
     public static string[] ForEvent(Guid id) => [Event(id), EventSummary(id)];
 
-    // Bir mekân ya da mekândaki etkinlik sayısı değişince silinecek anahtarlar (detay ve liste).
     public static string[] ForVenue(Guid id) => [Venue(id), Venues];
 }

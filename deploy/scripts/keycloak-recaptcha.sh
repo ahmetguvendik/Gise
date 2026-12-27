@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
-# Kayıt formuna Google reCAPTCHA'yı ("Ben robot değilim" kutusu) açar ya da kapatır (bkz. tasarım 5.3). deploy/.env'deki
-# RECAPTCHA_SITE_KEY ve RECAPTCHA_SECRET_KEY doluysa açılır, ikisi de boşsa kapatılır. Realm JSON'u yalnızca ilk kurulumda
-# içe aktarıldığı için her kurulumda bu betik çalıştırılır. Gizli anahtar ekrana yazılmaz. Tekrar çalıştırılabilir.
-# Anahtarlar: https://www.google.com/recaptcha/admin — tür "reCAPTCHA v2, kutucuk"; alan adlarına sitenin adresi
-# (yerelde localhost) eklenir. Kubernetes karşılığı: ../k8s/keycloak-recaptcha.sh
-#
-# Kullanım (repo kökünden):  ./deploy/scripts/keycloak-recaptcha.sh
+# deploy/.env'deki iki reCAPTCHA anahtarı doluysa açar, boşsa kapatır.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

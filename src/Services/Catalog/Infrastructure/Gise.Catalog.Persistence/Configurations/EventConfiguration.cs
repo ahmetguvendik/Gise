@@ -18,12 +18,10 @@ public sealed class EventConfiguration : IEntityTypeConfiguration<Event>
         builder.Property(e => e.CancellationReason).HasMaxLength(500);
         builder.Property(e => e.ReturnReason).HasMaxLength(500);
 
-        // Etkinliği olan mekân silinemez.
         builder.HasOne<Venue>().WithMany().HasForeignKey(e => e.VenueId).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasMany(e => e.PriceCategories).WithOne().HasForeignKey(p => p.EventId).OnDelete(DeleteBehavior.Cascade);
 
-        // Liste sorgusu "yayındaki, başlamamış etkinlikler, tarihe göre" — bu indeksle karşılanır.
         builder.HasIndex(e => new { e.Status, e.StartsAt });
     }
 }

@@ -12,12 +12,11 @@ import { ErrorAlert } from './ErrorAlert'
 interface Props {
   event: EventDetail
   venueName: string
-  /** Yönetici yetkisiyle yapılan değişiklik: 2FA kodu sorulur. */
   needsTwoFactor: boolean
   onSaved: () => void
 }
 
-// Ad ve tarih her zaman değişir; mekân yalnızca taslakta, çünkü yayından sonra koltuk stoğu mekâna bağlıdır.
+// Mekân yalnızca taslakta değişir: yayından sonra koltuk stoğu mekâna bağlı.
 export function EventInfoForm({ event, venueName, needsTwoFactor, onSaved }: Props) {
   const { verify, withTwoFactor } = useTwoFactor()
   const isDraft = event.status === 'Draft'
@@ -26,7 +25,6 @@ export function EventInfoForm({ event, venueName, needsTwoFactor, onSaved }: Pro
   const [startsAt, setStartsAt] = useState(() => toDateTimeLocal(event.startsAt))
   const savedSalesStart = event.salesStartsAt ? toDateTimeLocal(event.salesStartsAt) : ''
   const [salesStartsAt, setSalesStartsAt] = useState(savedSalesStart)
-  // Yayındaki etkinlikte satış açıldıysa (saat verilmemiş ya da geçmişte) satış başlangıcı artık değiştirilemez.
   const [salesOpen] = useState(
     () => event.status === 'Published' && !(event.salesStartsAt && Date.parse(event.salesStartsAt) > Date.now()),
   )
@@ -65,7 +63,7 @@ export function EventInfoForm({ event, venueName, needsTwoFactor, onSaved }: Pro
     setBusy(true)
     setError(null)
     try {
-      // 2FA kodu onay kutularından önce sorulur: sonrasında tarayıcı açılır pencereyi engelleyebilir.
+      // 2FA kodu onay kutularından önce: sonrasında tarayıcı popup'ı engelleyebilir.
       if (needsTwoFactor) await verify()
       if (venueChanged && event.prices.length > 0 && !window.confirm('Mekân değişince girilen fiyatlar silinir. Devam edilsin mi?')) return
       if (
@@ -75,8 +73,7 @@ export function EventInfoForm({ event, venueName, needsTwoFactor, onSaved }: Pro
         !window.confirm('Satış başlangıcı silinirse biletler hemen satışa açılır. Devam edilsin mi?')
       )
         return
-      // datetime-local saat dilimi taşımaz; tarayıcının yerel saati UTC'ye çevrilerek gönderilir.
-      // Dokunulmayan satış başlangıcı olduğu gibi gönderilir; gönderilmezse kaldırılmış sayılır.
+      // Dokunulmayan satış başlangıcı aynen gönderilir: gönderilmezse kaldırılmış sayılır.
       const salesStart = !salesStartChanged
         ? event.salesStartsAt
         : salesStartsAt

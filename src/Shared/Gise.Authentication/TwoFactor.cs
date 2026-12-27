@@ -4,13 +4,11 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace Gise.Authentication;
 
-// Yöneticinin değiştiren işlemleri son 5 dakikada girilmiş 2FA kodu ister. Keycloak token'a "acr" 2 (kritik işlem için kod
-// soruldu) ve "auth_time" (son doğrulama anı) yazar; "acr" token yenilendikçe değişmediği için süreye "auth_time"den bakılır.
-// Keycloak'taki akış aynı süreyi kullanır (deploy/scripts/keycloak-2fa.kcadm.sh, loa-max-age=300).
+// "acr" token yenilenince değişmez: süreye "auth_time"den bakılır (Keycloak'ta loa-max-age=300).
 public static class TwoFactor
 {
     private const string Level = "2";
-    // 300 sn + token doğrulamasındaki saat farkı payı (30 sn).
+    // 300 sn ve saat farkı payı (30 sn).
     private const int MaxAgeSeconds = 330;
 
     public static bool HasRecentTwoFactor(this ClaimsPrincipal user)
@@ -19,8 +17,7 @@ public static class TwoFactor
            && DateTimeOffset.UtcNow.ToUnixTimeSeconds() - authTime <= MaxAgeSeconds;
 }
 
-// Yalnızca yöneticinin yapabildiği uçlara eklenir (rol şartı yine policy'de). Başkasının da kullandığı uçlarda denetim
-// işleyicide yapılır: komut HasRecentTwoFactor alır ve yönetici yetkisine dayanan durumda bakar.
+// Yalnızca yöneticiye özel uçlar için; ortak uçlarda işleyici HasRecentTwoFactor'a bakar.
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class RequireRecentTwoFactorAttribute : Attribute, IAuthorizationFilter
 {

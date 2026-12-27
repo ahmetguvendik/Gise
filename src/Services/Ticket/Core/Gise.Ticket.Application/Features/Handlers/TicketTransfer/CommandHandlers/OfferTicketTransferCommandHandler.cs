@@ -65,7 +65,6 @@ public sealed class OfferTicketTransferCommandHandler : IRequestHandler<OfferTic
         if (toEmail == fromEmail)
             throw BusinessException.TicketTransferToSelf();
 
-        // Veritabanında da tekil indeks var: bir biletin aynı anda tek bekleyen aktarımı olur.
         if (await _transferRepository.GetPendingForTicketAsync(ticket.Id, cancellationToken) is not null)
             throw ConflictException.TicketTransferPending(ticket.Id);
 
@@ -80,7 +79,6 @@ public sealed class OfferTicketTransferCommandHandler : IRequestHandler<OfferTic
         };
         await _transferRepository.AddAsync(transfer, cancellationToken);
 
-        // Alıcıya e-posta Notification'dan gider; aktarımla aynı SaveChanges'te outbox'a yazılır.
         await _outboxMessageRepository.AddTicketEventAsync(ticket.EventId, new TicketTransferOffered
         {
             TransferId = transfer.Id,

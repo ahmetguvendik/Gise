@@ -1,7 +1,7 @@
-# Build context: repo kökü (deploy/docker-compose.yml böyle derler).
+# Build context: repo kökü.
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
-# Compose healthcheck'i sağlık ucuna istek atıyor; aspnet imajında HTTP istemcisi yok.
+# Healthcheck için curl.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
@@ -14,7 +14,6 @@ WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props ./
 COPY src/Shared/ src/Shared/
 COPY src/Services/HealthCheck/ src/Services/HealthCheck/
-# NuGet paketleri build'ler arasında önbellekte kalır; kod değişince restore saniyeler sürer.
 RUN --mount=type=cache,target=/root/.nuget/packages \
     dotnet publish src/Services/HealthCheck/Presentation/Gise.HealthCheck.Api/Gise.HealthCheck.Api.csproj -c Release -o /app/publish
 

@@ -20,13 +20,13 @@ public sealed class SearchUsersQueryHandler : IRequestHandler<SearchUsersQuery, 
     {
         var search = (request.Search ?? string.Empty).Trim();
 
-        // Sayım ve sayfa birlikte istenir. Keycloak listeyi e-postaya göre sıralı verir; sayfalar arasında sıra tutarlı.
+        // Keycloak listeyi e-postaya göre sıralı verir: sayfalama tutarlı.
         var totalTask = _keycloak.CountUsersAsync(search, cancellationToken);
         var usersTask = _keycloak.SearchUsersAsync(search, (request.Page - 1) * request.PageSize, request.PageSize, cancellationToken);
         await Task.WhenAll(totalTask, usersTask);
         var users = usersTask.Result;
 
-        // Keycloak listede rolleri vermez; her kullanıcı için ayrı okunur (sayfa başına en fazla PageSize istek, birlikte).
+        // Keycloak listede rolleri vermez: kullanıcı başına ayrı istek.
         var roles = await Task.WhenAll(users.Select(user => _keycloak.GetRealmRolesAsync(user.Id, cancellationToken)));
 
         return new PagedResult<SearchUsersResponse>

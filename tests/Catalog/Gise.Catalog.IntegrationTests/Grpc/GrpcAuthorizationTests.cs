@@ -14,9 +14,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Gise.Catalog.IntegrationTests.Grpc;
 
-// Catalog'un gRPC uçları gerçek middleware hattında servis token'ı ister. Keycloak yerine test anahtarı kullanılır; ama
-// kitle, issuer ve izin listesi kuralları üretimdeki koddur (KeycloakAuthentication.Configure + GrpcPolicies).
-// Çağrının yetkiyi geçtiği, sonucun yetki hatası olmamasından anlaşılır (örn. olmayan etkinlik için NotFound).
+// Yetkinin geçildiği, yanıtın yetki hatası olmamasından anlaşılır (ör. NotFound).
 public sealed class GrpcAuthorizationTests(CatalogApiFactory factory) : IClassFixture<CatalogApiFactory>
 {
     private const string Issuer = "http://localhost:8000/auth/realms/gise";
@@ -45,7 +43,7 @@ public sealed class GrpcAuthorizationTests(CatalogApiFactory factory) : IClassFi
             builder.UseSetting("Keycloak:RequireHttpsMetadata", "false");
             builder.ConfigureTestServices(services => services.Configure<JwtBearerOptions>(InternalAuthentication.Scheme, options =>
             {
-                // Anahtar Keycloak'tan değil buradan: ağ yok. Kitle ve issuer ayarları uygulamanınkiyle aynen kalır.
+                // Anahtar buradan (ağ yok); kitle ve issuer ayarları uygulamanınki kalır.
                 options.MetadataAddress = string.Empty;
                 options.Configuration = new OpenIdConnectConfiguration();
                 options.TokenValidationParameters.IssuerSigningKey = SigningKey;
@@ -76,7 +74,6 @@ public sealed class GrpcAuthorizationTests(CatalogApiFactory factory) : IClassFi
     [Fact]
     public async Task Kullanici_token_i_gise_api_kitlesiyle_gRPC_de_gecmez()
     {
-        // Kullanıcı token'ı doğru imzalı ve geçerli bile olsa kitle "gise-api": servis şemasına girmez.
         var (client, headers, app) = Connect(Token("gise-api", InternalClients.Order));
         using var _ = app;
 
@@ -99,7 +96,6 @@ public sealed class GrpcAuthorizationTests(CatalogApiFactory factory) : IClassFi
     [Fact]
     public async Task Baska_servisin_hesabi_o_RPC_ye_yetkili_degilse_PermissionDenied()
     {
-        // GetEventSeats yalnızca Reservation'a açık; Order'ın geçerli token'ı bile giremez.
         var (client, headers, app) = Connect(Token("gise-internal", InternalClients.Order));
         using var _ = app;
 
@@ -113,7 +109,6 @@ public sealed class GrpcAuthorizationTests(CatalogApiFactory factory) : IClassFi
     [Fact]
     public async Task Yetkili_servis_RPC_yi_cagirabilir()
     {
-        // Order, GetEventSummary'ye yetkili: yetkiyi geçer, olmayan etkinlik için iş kuralı NotFound döner.
         var (client, headers, app) = Connect(Token("gise-internal", InternalClients.Order));
         using var _ = app;
 

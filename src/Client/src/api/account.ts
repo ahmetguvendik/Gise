@@ -2,9 +2,7 @@ import { accountUrl } from '../auth/oidcConfig'
 import type { AccountProfile, AccountSession, OtpDevice } from '../types'
 import { ApiError } from './http'
 
-// Keycloak'ın hesap API'si (/auth/realms/gise/account). Giriş token'ı bu API için de geçerli (aud "account",
-// manage-account rolü); istek kullanıcının kendi hesabına gider. Hata gövdesi ProblemDetails değil, Keycloak'ın
-// kendi biçimi: { field, errorMessage, params, errors: [...] }.
+// Hata gövdesi ProblemDetails değil, Keycloak'ın kendi biçimi.
 
 interface KeycloakFieldError {
   field?: string
@@ -15,7 +13,7 @@ interface KeycloakError extends KeycloakFieldError {
   errors?: KeycloakFieldError[]
 }
 
-// Keycloak oturumları cihaza göre gruplar; tarayıcı oturumda, işletim sistemi cihazda.
+// Tarayıcı adı oturumda, işletim sistemi cihazda gelir.
 interface DeviceRepresentation {
   os?: string
   osVersion?: string
@@ -51,7 +49,7 @@ function fieldMessage({ field = '', errorMessage }: KeycloakFieldError) {
   }
 }
 
-// Keycloak hesap API'si Accept: application/json olmadan bazı uçlarda 405 döner (ör. oturum kapatma).
+// Accept: application/json olmadan Keycloak bazı uçlarda 405 döner.
 async function call<T>(path: string, token: string, { method, body }: { method?: string; body?: unknown } = {}): Promise<T> {
   let response: Response
   try {
@@ -83,14 +81,12 @@ async function call<T>(path: string, token: string, { method, body }: { method?:
 export const accountApi = {
   profile: (token: string) => call<AccountProfile & Record<string, unknown>>('', token),
 
-  // Keycloak gövdenin tamamını bekler: okunan bilgiler yalnızca ad ve soyad değiştirilerek geri gönderilir.
-  // Alan tanımları (userProfileMetadata) yalnızca okuma için, geri gönderilmez.
+  // Keycloak gövdenin tamamını bekler; userProfileMetadata geri gönderilmez.
   updateName: (current: AccountProfile & Record<string, unknown>, firstName: string, lastName: string, token: string) => {
     const { userProfileMetadata: _metadata, ...profile } = current
     return call<void>('', token, { body: { ...profile, firstName: firstName.trim(), lastName: lastName.trim() } })
   },
 
-  // Açık oturumlar: bu cihaz önce, sonra son etkinliğe göre.
   sessions: async (token: string): Promise<AccountSession[]> => {
     const devices = await call<DeviceRepresentation[]>('/sessions/devices', token)
     return devices
@@ -101,7 +97,6 @@ export const accountApi = {
           started: session.started,
           lastAccess: session.lastAccess,
           expires: session.expires,
-          // "Chrome/142.0.0" → "Chrome"; Keycloak tanıyamazsa "Other".
           browser: (session.browser ?? '').split('/')[0] || 'Bilinmeyen tarayıcı',
           os: [device.os, device.osVersion].filter((part) => part && part !== 'Other' && part !== 'Unknown').join(' ') || 'Bilinmeyen sistem',
           current: session.current === true,
@@ -110,13 +105,11 @@ export const accountApi = {
       .sort((a, b) => Number(b.current) - Number(a.current) || b.lastAccess - a.lastAccess)
   },
 
-  // Keycloak oturumu kapatır; o cihazın elindeki token API'lerde süresi dolana kadar (en fazla 5 dk) geçerli kalır.
+  // O cihazın token'ı süresi dolana kadar (en fazla 5 dk) geçerli kalır.
   signOutSession: (id: string, token: string) => call<void>(`/sessions/${encodeURIComponent(id)}`, token, { method: 'DELETE' }),
 
-  // Bu cihaz dışındaki bütün oturumlar.
   signOutOtherSessions: (token: string) => call<void>('/sessions', token, { method: 'DELETE' }),
 
-  // Kayıtlı doğrulayıcı uygulamalar; boşsa iki aşamalı doğrulama kapalı.
   otpDevices: async (token: string): Promise<OtpDevice[]> => {
     const types = await call<CredentialType[]>('/credentials?type=otp', token)
     return types

@@ -1,6 +1,5 @@
 namespace Gise.Order.Application.Sagas.Messages;
 
-// Sipariş oluşturuldu: saga'yı başlatır. Siparişle aynı transaction'da outbox'a yazılır.
 public sealed class OrderSubmitted
 {
     public Guid OrderId { get; set; }

@@ -4,8 +4,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Gise.Audit.Infrastructure.Elasticsearch;
 
-// Denetim akışı okunabiliyor mu: Elasticsearch açık ve audit_reader parolası doğru. Elasticsearch kapalıyken yalnızca bu
-// servisin sayfası çalışmaz; servis ayakta kalsın diye Degraded döner (ready 200).
+// Elasticsearch kapalıyken servis ayakta kalsın diye Degraded (ready 200).
 public sealed class ElasticsearchHealthCheck : IHealthCheck
 {
     private readonly ElasticsearchClient _client;

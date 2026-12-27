@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# Kayıt formuna Google reCAPTCHA'yı açar ya da kapatır (bkz. tasarım 5.3). Anahtarlar SMTP ayarı gibi deploy/.env'den okunur
-# (RECAPTCHA_SITE_KEY, RECAPTCHA_SECRET_KEY): doluysa açılır, boşsa kapatılır. Gizli anahtar ekrana yazılmaz. Tekrar
-# çalıştırılabilir. Anahtarın alan adlarında sunucunun adresi de olmalı. Compose karşılığı: ../scripts/keycloak-recaptcha.sh
-#
-# Kullanım (deploy/k8s'ten):  ./keycloak-recaptcha.sh
+# Anahtarlar deploy/.env'de doluysa reCAPTCHA açılır, boşsa kapanır.
 set -euo pipefail
 
 cd "$(dirname "$0")"

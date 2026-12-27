@@ -29,7 +29,7 @@ public sealed class GetIncomingTransfersQueryHandler : IRequestHandler<GetIncomi
         var now = _timeProvider.GetUtcNow().UtcDateTime;
         var pending = await _transferRepository.GetPendingForEmailAsync(TicketTransferRules.NormalizeEmail(request.Email), cancellationToken);
 
-        // Süresi dolan, bileti okutulan ya da iptal edilen aktarım listelenmez; kabul edilse de reddedilirdi.
+        // Kabul edilse de reddedilecek aktarımlar listelenmez.
         return pending
             .Where(x => x.Ticket.Status == TicketStatus.Valid
                 && x.Ticket.CustomerId == x.Transfer.FromCustomerId

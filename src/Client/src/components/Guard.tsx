@@ -3,12 +3,7 @@ import { useAuth } from 'react-oidc-context'
 import { ROLE_LABELS, hasAnyRole, rolesOf } from '../auth/roles'
 import { useSessionReady } from '../auth/SilentSignin'
 
-/**
- * Route seviyesinde erişim kontrolü. Bu yalnızca arayüzü gizler —
- * asıl yetkilendirme backend'deki [Authorize(Policy = ...)] ile yapılır.
- *
- * `roles` verilmezse yalnızca giriş yapmış olmak yeterlidir.
- */
+/** Yalnızca arayüzü gizler; asıl yetkilendirme backend'de. */
 export function Guard({ roles, children }: { roles?: string[]; children: ReactNode }) {
   const auth = useAuth()
   const sessionReady = useSessionReady()

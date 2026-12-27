@@ -27,8 +27,7 @@ spec:
             tcpSocket: { port: 8000 }
             periodSeconds: 5
             failureThreshold: 36
-          # /gateway-health rotası apisix-init ile yazılır ve init, yönetim API'sine Service üzerinden (yalnızca hazır pod'a
-          # yönlenir) ulaşır: hazırlık bu rotaya bağlanırsa ikisi birbirini bekler. Bu yüzden yalnızca port açık mı bakılır.
+          # Yalnızca port denenir: gateway-health'e bakılsa apisix-init ile birbirini beklerlerdi.
           readinessProbe:
             tcpSocket: { port: 9180 }
             periodSeconds: 10
@@ -45,7 +44,6 @@ spec:
         - name: config
           configMap: { name: apisix-config }
 ---
-# Küme içi: apisix:8000 (gateway), apisix:9180 (yönetim API'si; dışarı açık değil).
 apiVersion: v1
 kind: Service
 metadata:

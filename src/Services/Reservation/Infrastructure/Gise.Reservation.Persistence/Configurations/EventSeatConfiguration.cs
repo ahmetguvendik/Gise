@@ -19,7 +19,6 @@ public sealed class EventSeatConfiguration : IEntityTypeConfiguration<EventSeat>
 
         builder.HasOne<SeatHold>().WithMany().HasForeignKey(s => s.HoldId).OnDelete(DeleteBehavior.SetNull);
 
-        // Bir etkinlikte her koltuk tek satırdır; çift satışın veritabanı güvencesi.
         builder.HasIndex(s => new { s.EventId, s.SeatId }).IsUnique();
         builder.HasIndex(s => new { s.EventId, s.Status });
     }

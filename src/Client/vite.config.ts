@@ -2,7 +2,7 @@ import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// Geliştirmede (npm run dev) API istekleri Docker'daki gateway'e gider; böylece CORS gerekmez.
+// "npm run dev"de API istekleri Docker'daki gateway'e gider: CORS gerekmez.
 export default defineConfig({
   plugins: [react()],
   build: {

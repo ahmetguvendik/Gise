@@ -7,10 +7,9 @@ public static class ErrorCodes
         public const string ValidationFailed = "VALIDATION_FAILED";
         public const string InternalError = "INTERNAL_SERVER_ERROR";
         public const string ServiceUnavailable = "SERVICE_UNAVAILABLE";
-        // Aynı kaydı aynı anda iki işlem değiştirdi (sürüm çakışması).
         public const string ConcurrentUpdate = "CONCURRENT_UPDATE";
 
-        // Servisler değil APISIX üretir (deploy/apisix/seed.sh): istek sınırı aşıldı, tanımsız API yolu ya da yöntemi.
+        // Servisler değil APISIX üretir (deploy/apisix/seed.sh).
         public const string RateLimitExceeded = "RATE_LIMIT_EXCEEDED";
         public const string RouteNotFound = "ROUTE_NOT_FOUND";
     }
@@ -19,7 +18,7 @@ public static class ErrorCodes
     {
         public const string MissingClaim = "AUTH_MISSING_CLAIM";
         public const string EmailNotVerified = "AUTH_EMAIL_NOT_VERIFIED";
-        // Ön yüz bu kodu görünce 2FA kodunu yeniden sorup isteği tekrarlar (src/Client/src/auth/twoFactor.ts).
+        // Ön yüz bu kodu görünce 2FA kodunu sorup isteği tekrarlar (src/Client/src/auth/twoFactor.ts).
         public const string TwoFactorRequired = "AUTH_TWO_FACTOR_REQUIRED";
     }
 
@@ -90,12 +89,10 @@ public static class ErrorCodes
         public const string SeatTaken = "TICKET_SEAT_TAKEN";
         public const string EventCancelled = "TICKET_EVENT_CANCELLED";
 
-        // Kapıda okutma (bkz. tasarım 3.8).
         public const string WrongEvent = "TICKET_WRONG_EVENT";
         public const string CheckInNotOpen = "TICKET_CHECKIN_NOT_OPEN";
         public const string CheckInClosed = "TICKET_CHECKIN_CLOSED";
 
-        // Aktarım (bkz. tasarım 3.8).
         public const string NotTransferable = "TICKET_NOT_TRANSFERABLE";
         public const string AlreadyTransferred = "TICKET_ALREADY_TRANSFERRED";
         public const string TransferClosed = "TICKET_TRANSFER_CLOSED";

@@ -7,7 +7,6 @@ public sealed class SearchAuditRecordsResponse
     public string Action { get; set; } = string.Empty;
     public string Outcome { get; set; } = string.Empty;
 
-    // Kaydı yazan servis: catalog-api, identity-audit-worker...
     public string Service { get; set; } = string.Empty;
 
     public string? ActorId { get; set; }
@@ -16,9 +15,7 @@ public sealed class SearchAuditRecordsResponse
     public string? Path { get; set; }
     public string? Message { get; set; }
 
-    // Alanda değişenler (varsa): "Event.PosterKey: boş → '...'".
     public string? Changes { get; set; }
 
-    // İşlemin hedefi, düzleştirilmiş: "user.id", "role.name", "order.id"...
     public Dictionary<string, string> Target { get; set; } = [];
 }

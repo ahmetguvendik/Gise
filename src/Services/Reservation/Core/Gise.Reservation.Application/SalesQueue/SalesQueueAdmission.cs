@@ -2,9 +2,7 @@ using Gise.Reservation.Application.Features.Queries.SalesQueue.Response;
 
 namespace Gise.Reservation.Application.SalesQueue;
 
-// Sıradan içeri alma kuralı. Satış açıldığı an ilk dakikanın kontenjanı alınır, sonra aynı hızla sürekli devam edilir;
-// arkada çalışan bir iş yoktur, içeri alınan sayısı her soruluşta satış saatinden hesaplanır. Aynı hesap hem sıra
-// durumunu (reservation-api) hem koltuk tutmayı (reservation-command-worker) belirler: ikisinde QueueAdmitPerMinute aynı olmalı.
+// QueueAdmitPerMinute iki serviste aynı olmalı: sıra durumu da koltuk tutma da bunu kullanır.
 public static class SalesQueueAdmission
 {
     public static long AdmittedCount(int perMinute, DateTime salesStartsAt, DateTime now)
@@ -14,14 +12,12 @@ public static class SalesQueueAdmission
     {
         var status = new SalesQueueStatusResponse { SalesStartsAt = salesStartsAt, ServerTime = now, Joined = rank is not null };
 
-        // Satış saati verilmemiş etkinlikte sıra yoktur.
         if (salesStartsAt is not { } start)
         {
             status.Admitted = true;
             return status;
         }
 
-        // Açılmadan önce sıra gösterilmez; kalan süre satışın açılmasınadır.
         if (now < start)
         {
             status.WaitSeconds = (int)Math.Ceiling((start - now).TotalSeconds);

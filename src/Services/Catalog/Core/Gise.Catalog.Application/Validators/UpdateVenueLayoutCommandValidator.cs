@@ -13,7 +13,7 @@ public sealed class UpdateVenueLayoutCommandValidator : AbstractValidator<Update
 
         RuleFor(x => x.Sections).ValidVenueLayout();
 
-        // Koleksiyonda Stop "ilk hatalı elemanda dur" demek; her bölümün hatası görünsün.
+        // Her bölümün hatası görünsün.
         RuleForEach(x => x.Sections).Cascade(CascadeMode.Continue).SetValidator(new VenueSectionInputValidator());
     }
 }

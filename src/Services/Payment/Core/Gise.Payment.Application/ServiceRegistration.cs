@@ -15,7 +15,6 @@ public static class ServiceRegistration
 
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(ServiceRegistration).Assembly));
 
-        // Denetim kaydı: her command bitince tek satır (bkz. Behaviors/CommandLoggingBehavior).
         services.AddScoped<IChangeAuditCollector, ChangeAuditCollector>();
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(CommandLoggingBehavior<,>));
 

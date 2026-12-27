@@ -29,25 +29,21 @@ public sealed class DeleteEventCommandHandler : IRequestHandler<DeleteEventComma
         if (!request.IsAdmin && entity.OrganizerId != request.UserId)
             throw ForbiddenException.NotEventOwner(entity.Id);
 
-        // Başkasının etkinliğinde işlem yönetici yetkisidir: son 5 dakikada 2FA ister.
         if (entity.OrganizerId != request.UserId && !request.HasRecentTwoFactor)
             throw ForbiddenException.TwoFactorRequired();
 
         if (entity.Status == EventStatus.PendingReview)
             throw BusinessException.EventInReview(entity.Id);
 
-        // Yayındaki etkinliğin satış ve bilet geçmişi kaybolmamalı; o iptal edilir.
         if (entity.Status != EventStatus.Draft)
             throw BusinessException.OnlyDraftCanBeDeleted(entity.Id);
 
-        // Fiyatlar zincirleme silinir. Taslağı başka servis bilmediği için olay gönderilmez.
+        // Taslağı başka servis bilmiyor: olay gönderilmez.
         _eventRepository.Remove(entity);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Değişen veri önbellekte eski kalmasın (Telgraf gibi: kaydettikten sonra anahtar silinir).
         await _cache.RemoveAsync(CacheKeys.ForEvent(request.EventId), cancellationToken);
 
-        // Mekânın "etkinliği var" bilgisi (HasEvents) değişti: mekân yanıtları yeniden okunsun.
         await _cache.RemoveAsync(CacheKeys.ForVenue(entity.VenueId), cancellationToken);
     }
 }

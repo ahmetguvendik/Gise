@@ -3,13 +3,10 @@ using StackExchange.Redis;
 
 namespace Gise.Reservation.Infrastructure.Locking;
 
-// Koltuk başına "hold:{etkinlik}:{koltuk}" anahtarı, değeri siparişin ID'si (bkz. tasarım 5). Müşteri başına
-// "hold-user:{etkinlik}:{müşteri}" anahtarı aynı etkinlikte ikinci siparişi engeller. Hepsi aynı süreyle yazılır.
+// "hold:{etkinlik}:{koltuk}" = siparişin ID'si; "hold-user:..." aynı etkinlikte ikinci siparişi engeller.
 public sealed class RedisSeatLockService : ISeatLockService
 {
-    // Kontrol ve yazma tek betikte: Redis betiği atomik çalıştırır, araya başka istek giremez.
-    // Bir koltuk bile başka bir siparişteyse hiçbiri yazılmaz. Değeri bu siparişin ID'si olan anahtar engel sayılmaz:
-    // komut yeniden geldiğinde aynı sipariş kilidini tekrar alır.
+    // Lua betiği atomik: ya hepsi yazılır ya hiçbiri.
     private const string LockScript = @"
         local owner = redis.call('GET', KEYS[1])
         if owner and owner ~= ARGV[1] then return 2 end
@@ -22,7 +19,6 @@ public sealed class RedisSeatLockService : ISeatLockService
         end
         return 0";
 
-    // Satıştan önce: yalnızca koltuk anahtarlarına bakılır. Boş ya da bu siparişte olanlar yeniden bu sipariş adına yazılır.
     private const string ClaimScript = @"
         for i = 1, #KEYS do
             local holder = redis.call('GET', KEYS[i])
@@ -33,7 +29,7 @@ public sealed class RedisSeatLockService : ISeatLockService
         end
         return 0";
 
-    // Yalnızca değeri bu siparişin ID'si olan anahtarlar silinir: süre dolup başkası tutmuşsa onun kilidi kalır.
+    // Yalnızca bu siparişin kilitleri silinir.
     private const string ReleaseScript = @"
         for i = 1, #KEYS do
             if redis.call('GET', KEYS[i]) == ARGV[1] then redis.call('DEL', KEYS[i]) end

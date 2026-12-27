@@ -6,7 +6,6 @@ using MediatR;
 
 namespace Gise.Ticket.CommandWorker.Messaging;
 
-// Satın alma saga'sının son adımı: siparişin biletlerini çıkarır, sonucu Order'a bildirir.
 public sealed class IssueTicketsConsumer : IConsumer<IssueTickets>
 {
     private readonly IMediator _mediator;
@@ -46,8 +45,7 @@ public sealed class IssueTicketsConsumer : IConsumer<IssueTickets>
         }
         catch (AppException ex)
         {
-            // İş kuralı (etkinlik iptal edildi, koltuğun bileti var): yeniden denemenin anlamı yok; sipariş iptal olur,
-            // ödeme iade edilir. Diğer hatalar (MinIO, veritabanı) yeniden denenir.
+            // İş kuralı hatası yeniden denenmez (iptal ve iade); diğer hatalar denenir.
             await context.Publish(new TicketIssueFailed
             {
                 OrderId = message.OrderId,

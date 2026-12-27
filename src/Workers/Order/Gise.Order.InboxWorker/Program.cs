@@ -10,21 +10,18 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Loglar Kafka üzerinden Elasticsearch'e, izler Elastic APM'e (bkz. tasarım 8).
 builder.UseAppLogging("order-inbox-worker");
 builder.UseAppApm("order-inbox-worker");
 
-// İade MediatR komutuyla yapılır (RefundEventOrdersCommand). Tabloları order-api'nin migration'ları kurar; worker
-// migration çalıştırmaz.
+// Tabloları order-api'nin migration'ları kurar; worker migration çalıştırmaz.
 builder.Services.AddApplicationServices();
 builder.Services.AddPersistenceServices(builder.Configuration);
 
-// order-api gibi: RefundPayment outbox'a yazılır, RabbitMQ'ya order-saga-worker gönderir. Bağlantı, hedef adresleri
-// doğru olsun diye.
+// Mesaj göndermese de RabbitMQ'ya bağlanır: outbox'taki hedef adresler doğru olsun.
 var rabbit = builder.Configuration.GetRequiredSection("RabbitMq");
 builder.Services.AddMassTransit(x =>
 {
-    // MassTransit kullanım verisini kendi sunucusuna gönderiyor (UsageTracker); kapalı.
+    // MassTransit'in kullanım verisi gönderimi kapalı.
     x.DisableUsageTelemetry();
 
     x.AddEntityFrameworkOutbox<OrderDbContext>(outbox =>
@@ -40,17 +37,16 @@ builder.Services.AddMassTransit(x =>
     }));
 });
 
-// Kafka'dan okuyup inbox'a yazar; Worker inbox'ı işler.
 builder.Services.AddHostedService<CatalogEventsConsumer>();
 builder.Services.AddHostedService<Worker>();
 
-// Eşik tarama aralığının 4 katı (en az 30 sn): tek bir yavaş tur yanlış alarm üretmesin.
+// Tarama aralığının 4 katı: tek yavaş tur yanlış alarm üretmesin.
 var pollSeconds = builder.Configuration.GetRequiredSection("Inbox").GetValue<int>("PollIntervalSeconds");
 
 builder.Services.AddHealthChecks()
     .AddWorkerHeartbeat(TimeSpan.FromSeconds(Math.Max(30, pollSeconds * 4)))
     .AddDbContextCheck<OrderDbContext>("postgres", tags: ["ready"])
-    // Dead-letter'a düşmüş olay varsa "Degraded": worker bozuk değil, işlenemeyen bir olay var.
+    // Dead-letter'da olay varsa Degraded: worker bozuk değil.
     .AddDbContextCheck<OrderDbContext>("dead-letters", HealthStatus.Degraded, ["ready"],
         async (db, cancellationToken) => !await db.InboxMessages.AnyAsync(m => m.IsDeadLettered, cancellationToken));
 

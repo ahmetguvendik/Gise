@@ -13,10 +13,9 @@ import { venueTemplate } from '../lib/venueTemplates'
 import { venueTypeInfo } from '../lib/venueTypes'
 import type { SectionZone, VenueSectionInput, VenueType } from '../types'
 
-// Yeni mekân bir örnek yerleşimle açılır: tip seçilir seçilmez 3D önizleme dolu görünür, yönetici üzerinde oynar.
 const DEFAULT_TYPE: VenueType = 'Theater'
 
-// API alan hatalarını "sections[0].rows[1].seatCount" diye döner; kullanıcıya hangi bölüm ve sıra olduğu söylenir.
+// API "sections[0].rows[1].seatCount" diye döner; kullanıcıya bölüm ve sıra söylenir.
 function withLayoutNames(error: ApiError, sections: VenueSectionInput[]) {
   const fieldErrors = Object.fromEntries(
     Object.entries(error.fieldErrors).map(([key, messages]) => {
@@ -32,8 +31,6 @@ function withLayoutNames(error: ApiError, sections: VenueSectionInput[]) {
   return new ApiError(error.status, error.message, fieldErrors, error.detail, error.code)
 }
 
-// Tip değişince yeni tipte olmayan yön ve katlar en yakın geçerli değere çekilir (ör. "sahne arkası" yalnızca arenada;
-// düz salonda çapraz sol sola, sağ sağa gider).
 function fitToType(sections: VenueSectionInput[], type: VenueType): VenueSectionInput[] {
   const info = venueTypeInfo(type)
   const nearest = (zone: SectionZone): SectionZone => {
@@ -45,7 +42,6 @@ function fitToType(sections: VenueSectionInput[], type: VenueType): VenueSection
   return sections.map((section) => ({ ...section, zone: nearest(section.zone), level: Math.min(section.level, info.levels.length - 1) }))
 }
 
-// Guard'ın arkasında: yalnızca admin. /mekan/yeni ve /mekan/:id/duzenle aynı sayfa.
 export function VenueEditorPage() {
   const { id } = useParams()
   const isNew = id === undefined
@@ -93,7 +89,6 @@ export function VenueEditorPage() {
   }, [id, isNew])
 
   const changeType = (next: VenueType) => {
-    // Örnek yerleşime dokunulmadıysa yeni tipin örneğiyle değişir; yönetici düzenlediyse düzeni korunur.
     const untouched = JSON.stringify(sections) === JSON.stringify(venueTemplate(type))
     setSections(untouched ? venueTemplate(next) : fitToType(sections, next))
     setType(next)
@@ -116,7 +111,6 @@ export function VenueEditorPage() {
       }
       await withTwoFactor(async (token) => {
         await venuesApi.update(id, { name, city }, token)
-        // Tip ve düzen yalnızca değiştiyse ve mekânda etkinlik yoksa gönderilir.
         const layout = JSON.stringify({ type, sections })
         if (!hasEvents && layout !== savedLayout) {
           await venuesApi.updateLayout(id, type, sections, token)
@@ -180,7 +174,7 @@ export function VenueEditorPage() {
                   <option value="" disabled>
                     Şehir seçin
                   </option>
-                  {/* Eski bir kayıt listede olmayan bir şehir taşıyorsa görünsün; kaydederken listeden seçilir. */}
+                  {/* Eski kayıttaki listede olmayan şehir görünsün; kaydederken listeden seçilir. */}
                   {city && !CITIES.includes(city) && <option value={city}>{city} (listede yok)</option>}
                   {CITIES.map((name) => (
                     <option key={name} value={name}>

@@ -4,11 +4,7 @@ using Confluent.Kafka;
 
 namespace Gise.HealthCheck.Api.Checks;
 
-// Kafka denetimlerinin ortak bağlantıları: bootstrap adresi başına tek yönetim istemcisi ve tek "okuyucu" tüketici, ilk
-// kullanımda kurulur. Her yoklamada yeniden kurulmaz (30 sn'de bir bağlantı kurup yıkmak gereksiz yük); librdkafka kopan
-// bağlantıyı kendisi yeniler, Kafka geri gelince denetim kendiliğinden yeşile döner. İstemcinin kendi hata ve log
-// çıktıları kasten susturulur: neden denetimin sonucunda (panel ve Slack) yazılı; bağlantı kopukken istemci her yeniden
-// bağlanma denemesinde konteyner çıktısına satır yazar.
+// İstemcinin hata ve logları kasten susturulur: neden denetim sonucunda yazılı.
 internal sealed class KafkaConnections : IDisposable
 {
     private readonly ConcurrentDictionary<string, Lazy<KafkaConnection>> _connections = new();
@@ -37,8 +33,7 @@ internal sealed class KafkaConnection : IDisposable
             .SetErrorHandler((_, _) => { })
             .Build();
 
-        // Yalnızca offset sormak için: bir gruba katılmaz, topic'e abone olmaz, offset onaylamaz. Kütüphane group.id'yi
-        // zorunlu tutar; gruba hiç katılınmadığı için bu ad Kafka'da bir grup oluşturmaz.
+        // group.id zorunlu ama gruba katılınmaz: Kafka'da grup oluşmaz.
         _reader = new ConsumerBuilder<Ignore, Ignore>(new ConsumerConfig
             {
                 BootstrapServers = bootstrapServers,
@@ -54,19 +49,16 @@ internal sealed class KafkaConnection : IDisposable
 
     public IAdminClient Admin { get; }
 
-    // Grup başına son yoklamadan kalan bilgi (takılma tespiti için, bkz. KafkaConsumersHealthCheck).
     public ConcurrentDictionary<string, GroupWatch> Groups { get; } = new();
 
-    // Bölümün en eski ve en yeni offset'i; tutulan mesaj sayısı = yeni - eski. Brokere gidip gelen, engelleyen bir çağrı:
-    // yoklamalar paralel geldiği için sıraya konur.
+    // Engelleyen çağrı; paralel yoklamalar sıraya konur.
     public WatermarkOffsets Watermarks(string topic, int partition, TimeSpan timeout)
     {
         lock (_readerLock)
             return _reader.QueryWatermarkOffsets(new TopicPartition(topic, partition), timeout);
     }
 
-    // Bir yoklamanın süre bütçesinden kalan; bitmişse zaman aşımı hatası. Bölüm bölüm sorgularken takılan bir broker
-    // yoklamayı bölüm sayısı kadar zaman aşımı boyunca bekletmesin, yoklamalar üst üste yığılmasın.
+    // Tek süre bütçesi: takılan broker bölüm sayısı kadar zaman aşımı bekletmesin.
     public static TimeSpan Remaining(TimeSpan budget, Stopwatch clock)
     {
         var remaining = budget - clock.Elapsed;
@@ -80,8 +72,6 @@ internal sealed class KafkaConnection : IDisposable
     }
 }
 
-// Bir tüketici grubunun son yoklamadaki hali: onaylı offset toplamı ve sorunlu görünmeye başladığı an. Yoklamalar
-// (panel ve elle çağrı) paralel gelebilir; erişim kilitle.
 internal sealed class GroupWatch
 {
     public bool Seen { get; set; }

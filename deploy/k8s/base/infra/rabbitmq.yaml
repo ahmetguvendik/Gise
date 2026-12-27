@@ -13,7 +13,7 @@ spec:
       labels: { app.kubernetes.io/name: rabbitmq, app.kubernetes.io/part-of: gise, tier: infra }
     spec:
       enableServiceLinks: false
-      # RabbitMQ veriyi düğüm adına göre saklar; StatefulSet'in pod adı (rabbitmq-0) hep aynı kalır.
+      # RabbitMQ veriyi düğüm adına göre saklar: ad sabit kalmalı.
       hostname: rabbitmq
       containers:
         - name: rabbitmq

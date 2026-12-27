@@ -10,8 +10,6 @@ namespace Gise.Search.Infrastructure;
 
 public static class ServiceRegistration
 {
-    // Elasticsearch: search-api okur, search-sync-worker yazar. Ayarlar appsettings'teki Elasticsearch bölümünden;
-    // parola compose'dan ortam değişkeniyle gelir.
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
         var elastic = configuration.GetRequiredSection("Elasticsearch");
@@ -21,7 +19,6 @@ public static class ServiceRegistration
                 elastic["Password"] ?? throw new InvalidOperationException("Elasticsearch:Password ayarı eksik.")))
             .RequestTimeout(TimeSpan.FromSeconds(elastic.GetValue<int>("RequestTimeoutSeconds")));
 
-        // İstemci thread-safe ve bağlantıları kendisi yönetir; uygulama boyunca tek.
         services.AddSingleton(new ElasticsearchClient(settings));
         services.AddSingleton<IEventIndex, ElasticEventIndex>();
         services.AddSingleton<IPosterUrlResolver, PosterUrlResolver>();

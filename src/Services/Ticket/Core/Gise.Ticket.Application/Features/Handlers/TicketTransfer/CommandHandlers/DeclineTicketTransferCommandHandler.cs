@@ -23,7 +23,7 @@ public sealed class DeclineTicketTransferCommandHandler : IRequestHandler<Declin
 
     public async Task Handle(DeclineTicketTransferCommand request, CancellationToken cancellationToken)
     {
-        // Doğrulanmamış adres başkasınınki olabilir; ona gönderilmiş bilete dokunulmaz.
+        // Doğrulanmamış adres başkasının olabilir.
         if (!request.EmailVerified)
             throw ForbiddenException.EmailNotVerified();
 

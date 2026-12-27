@@ -7,16 +7,7 @@ namespace Gise.HealthCheck.Api.Checks;
 
 internal sealed record KafkaGroupLimit(string Name, long MaxLag, IReadOnlyList<string> Topics);
 
-// Tüketici grupları (inbox işçileri, denetim işçisi, Logstash): üye var mı, bekleyen mesaj ne kadar, tüketici ilerliyor mu.
-// Dışarıdan, tek yerden bakar; işçi kodlarına dokunmaz. Üç kural:
-//  1. Gecikme (en yeni offset - onaylı offset, grubun topic'lerinde toplam) eşiği aşarsa sağlıksız. Eşik grup başına
-//     (Groups:N:MaxLag), yoksa hedefin MaxLag değeri.
-//  2. Grupta üye yoksa (Empty/Dead) kimse okumuyordur: süreç ölmüş ya da gruptan atılmış (denetim tüketicisindeki "boşta
-//     kalan tüketici" durumu). Hata vermez, /health yeşil kalır; en hızlı buradan görünür.
-//  3. Bekleyen mesaj var ama onaylı offset yoklamalar arasında hiç ilerlemiyorsa tüketici takılmış demektir; düşük hacimli
-//     topic'te gecikme eşiğine hiç varmadan da olur.
-// Kural 2 ve 3 StallSeconds boyunca sürerse sağlıksız sayılır: bir işçinin yeniden başlaması (üye birkaç saniye yok) ya da
-// bir mesaj öbeğini işlemesi uyarı üretmesin. Bu süre dolana kadar açıklamada "dikkat" olarak görünür.
+// Üyesizlik ve takılma StallSeconds sürerse sayılır: işçinin yeniden başlaması uyarı üretmesin.
 internal sealed class KafkaConsumersHealthCheck : IHealthCheck
 {
     private readonly KafkaConnection _connection;
@@ -37,7 +28,7 @@ internal sealed class KafkaConsumersHealthCheck : IHealthCheck
         _clock = clock;
     }
 
-    // Ayar açılışta okunur: eksik ya da yanlış ayar ilk yoklamada değil uygulama başlarken hata verir.
+    // Açılışta okunur: eksik ya da yanlış ayar ilk yoklamada değil başlarken hata verir.
     public static IReadOnlyList<KafkaGroupLimit> Limits(IConfigurationSection target)
     {
         var targetName = target["Name"];
@@ -93,12 +84,12 @@ internal sealed class KafkaConsumersHealthCheck : IHealthCheck
         }
         catch (DescribeConsumerGroupsException ex)
         {
-            // Gruplardan biri hatalıysa (hiç oluşmamışsa) çağrı fırlatır; öbürlerinin sonucu istisnanın içinde durur.
+            // Grup hiç oluşmamışsa çağrı fırlatır; öbürlerinin sonucu istisnanın içindedir.
             return ex.Results.ConsumerGroupDescriptions.ToDictionary(description => description.GroupId);
         }
     }
 
-    // Kafka bu çağrıda her seferinde tek grup kabul ediyor; gruplar paralel sorulur.
+    // Kafka bu çağrıda tek grup kabul ediyor; gruplar paralel sorulur.
     private async Task<Dictionary<TopicPartition, long>> CommittedAsync(string group)
     {
         var results = await _connection.Admin.ListConsumerGroupOffsetsAsync(
@@ -125,7 +116,7 @@ internal sealed class KafkaConsumersHealthCheck : IHealthCheck
         {
             var group = _groups[i];
 
-            // Hiç oluşmamış grubu Kafka hata (GroupIdNotFound) ya da Dead olarak bildirir; ikisi de "üye yok".
+            // Hiç oluşmamış grup GroupIdNotFound ya da Dead gelir; ikisi de "üye yok".
             descriptions.TryGetValue(group.Name, out var description);
             if (description is not null && description.Error.IsError && description.Error.Code != ErrorCode.GroupIdNotFound)
             {
@@ -144,7 +135,6 @@ internal sealed class KafkaConsumersHealthCheck : IHealthCheck
             DateTimeOffset? badSince;
             lock (watch)
             {
-                // İlk yoklamada kıyaslanacak önceki değer yok: takıldı sayılmaz.
                 var stuck = lag > 0 && watch.Seen && watch.Committed == commits;
                 badSince = noMembers || stuck ? watch.BadSince ?? now : null;
                 watch.BadSince = badSince;
@@ -186,8 +176,7 @@ internal sealed class KafkaConsumersHealthCheck : IHealthCheck
         return HealthCheckResult.Healthy(pending.Count > 0 ? $"{summary} Dikkat: {string.Join("; ", pending.Take(3))}." : summary, data);
     }
 
-    // Gecikme: grubun topic'lerinin her bölümünde en yeni offset - onaylı offset. Onayı olmayan bölümde tutulan bütün mesajlar
-    // bekliyor sayılır. Onaylı offset toplamı takılma tespitinde ilerleme ölçüsü.
+    // Onayı olmayan bölümde tutulan bütün mesajlar bekliyor sayılır.
     private (long Lag, long Commits) Lag(KafkaGroupLimit group, Metadata metadata, Dictionary<TopicPartition, long> committed, Stopwatch budget)
     {
         long lag = 0, commits = 0;
@@ -196,7 +185,7 @@ internal sealed class KafkaConsumersHealthCheck : IHealthCheck
         {
             var topicMetadata = metadata.Topics.FirstOrDefault(candidate => candidate.Topic == topic);
 
-            // Topic'in yokluğunu kafka-topics bildirir; burada gecikme hesaplanamaz.
+            // Eksik topic'i kafka-topics bildirir.
             if (topicMetadata is null || topicMetadata.Error.IsError)
                 continue;
 

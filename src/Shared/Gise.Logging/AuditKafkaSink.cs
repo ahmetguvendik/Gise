@@ -6,11 +6,7 @@ using Serilog.Events;
 
 namespace Gise.Logging;
 
-// İnsanların yaptığı işlemlerin (denetim satırları) Kafka'ya gidişi. Diğer loglardan ayrı, çünkü kayıp göze alınmıyor
-// (bkz. tasarım 8): onaylı yazma (acks=all, idempotent üretici), Serilog'un 10.000'lik toplu kuyruğundan geçmez (kuyruk
-// dolunca olay düşerdi), iletim uzun denenir (2 dk). Başarısız iletim sessiz kalmaz: satır stderr'e tam metniyle yazılır
-// (konsol sink'i aynı satırı stdout'a zaten yazıyor; kayıt konteyner loglarından kurtarılır). İşlemi bekletmez: Produce
-// librdkafka'nın kendi kuyruğuna ekler. Kalan boşluk: satır Kafka'ya gitmeden process çökerse kaybolur (en fazla birkaç ms).
+// Denetim satırı kaybı göze alınmaz: onaylı yazılır, iletilemezse tam metni stderr'e basılır (tasarım 8).
 internal sealed class AuditKafkaSink : ILogEventSink, IDisposable
 {
     private readonly IProducer<Null, string> _producer;
@@ -25,7 +21,7 @@ internal sealed class AuditKafkaSink : ILogEventSink, IDisposable
         {
             BootstrapServers = bootstrapServers,
             Acks = Acks.All,
-            // Yeniden denemede aynı satır iki kez yazılmaz, sıra bozulmaz.
+            // Yeniden denemede satır iki kez yazılmaz, sıra bozulmaz.
             EnableIdempotence = true,
             MessageTimeoutMs = 120_000,
             QueueBufferingMaxMessages = 100_000,
@@ -72,7 +68,6 @@ internal sealed class AuditKafkaSink : ILogEventSink, IDisposable
     {
         try
         {
-            // Kapanışta kuyrukta bekleyen denetim satırları gönderilsin.
             _producer.Flush(TimeSpan.FromSeconds(10));
         }
         catch (Exception ex)

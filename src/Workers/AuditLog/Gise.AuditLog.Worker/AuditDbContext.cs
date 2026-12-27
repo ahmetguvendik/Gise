@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Gise.AuditLog.Worker;
 
-// Denetim veritabanı (gise_audit). Şemayı bu worker kurar: başka servis bu veritabanına dokunmaz.
 public sealed class AuditDbContext(DbContextOptions<AuditDbContext> options) : DbContext(options)
 {
     public DbSet<AuditRecord> AuditRecords => Set<AuditRecord>();
@@ -25,10 +24,9 @@ public sealed class AuditDbContext(DbContextOptions<AuditDbContext> options) : D
             entity.Property(r => r.Targets).HasColumnType("jsonb");
             entity.Property(r => r.Payload).HasColumnType("jsonb");
 
-            // Aynı Kafka mesajı ikinci kez yazılmaz (bkz. AuditConsumer: ON CONFLICT DO NOTHING).
+            // ON CONFLICT DO NOTHING bu tekil indekse dayanır.
             entity.HasIndex(r => new { r.KafkaTopic, r.KafkaPartition, r.KafkaOffset }).IsUnique();
 
-            // "Bu kullanıcı ne yaptı", "bu zaman aralığında ne oldu", "bu işlem kaç kez yapıldı", saklama temizliği.
             entity.HasIndex(r => new { r.ActorId, r.OccurredAt });
             entity.HasIndex(r => r.OccurredAt);
             entity.HasIndex(r => new { r.Action, r.OccurredAt });

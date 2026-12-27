@@ -15,9 +15,7 @@ spec:
       enableServiceLinks: false
       securityContext: { fsGroup: 1000 }
       initContainers:
-        # ConfigMap anahtarlarında "/" olamaz: tema dosyaları "login__css__gise.css" gibi düzleştirilmiş adlarla gelir,
-        # burada klasör yapısına geri kurulur. Realm'deki localhost:8000 adresi ev ağı adresiyle değiştirilir
-        # (yalnızca ilk kurulumda içe aktarılır).
+        # ConfigMap anahtarında "/" olamaz: tema dosyalarının klasörleri burada geri kurulur.
         - name: prepare
           image: busybox:1.37
           env:
@@ -68,8 +66,7 @@ spec:
               valueFrom: { secretKeyRef: { name: gise-secrets, key: IDENTITY_CLIENT_SECRET } }
             - name: IDENTITY_ROLES_CLIENT_SECRET
               valueFrom: { secretKeyRef: { name: gise-secrets, key: IDENTITY_ROLES_CLIENT_SECRET } }
-            # Servisler arası gRPC çağıranların servis hesapları (gise-svc-*); realm JSON'undaki yer tutucular ilk kurulumda dolar.
-            # Var olan kümede:  ./keycloak-internal-clients.sh
+            # Yalnızca ilk kurulumda yazılır; var olan kümede ./keycloak-internal-clients.sh
             - name: SVC_ORDER_CLIENT_SECRET
               valueFrom: { secretKeyRef: { name: gise-secrets, key: SVC_ORDER_CLIENT_SECRET } }
             - name: SVC_RESERVATION_CLIENT_SECRET

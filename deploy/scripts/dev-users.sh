@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
-# Yerel geliştirme için Keycloak'ta test kullanıcıları oluşturur:
-#   organizer@gise.local  (organizer rolü)
-#   customer@gise.local   (yalnızca varsayılan customer rolü)
-#   admin@gise.local      (admin rolü)
-# Parola deploy/.env'deki DEV_USERS_PASSWORD; ekrana yazılmaz. Tekrar çalıştırılabilir.
-#
-# Kullanım (repo kökünden):  ./deploy/scripts/dev-users.sh
+# Test kullanıcıları (organizer@, customer@, admin@gise.local); parola deploy/.env'deki DEV_USERS_PASSWORD.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

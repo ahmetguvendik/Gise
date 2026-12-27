@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
-# gRPC çağıran servislerin Keycloak servis hesaplarını (gise-svc-order, gise-svc-reservation, gise-svc-search) oluşturur ya da
-# gizli anahtarlarını .secrets.env'dekiyle eşitler (bkz. tasarım 6 ve 14). Realm JSON'u yalnızca ilk kurulumda içe aktarıldığı
-# için var olan kümede bu betik çalıştırılır; anahtarlar yoksa önce ./secrets.sh (deploy.sh onu çağırır) üretir. Anahtarlar
-# ekrana yazılmaz. Tekrar çalıştırılabilir. Compose karşılığı: ../scripts/keycloak-internal-clients.sh
-#
-# Kullanım (deploy/k8s'ten):  ./keycloak-internal-clients.sh
+# Var olan kümede gRPC servis hesaplarını kurar (realm JSON yalnızca ilk kurulumda okunur).
 set -euo pipefail
 cd "$(dirname "$0")"
 get() { grep -E "^$1=" .secrets.env | head -1 | cut -d= -f2-; }

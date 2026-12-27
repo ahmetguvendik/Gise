@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Loglar Kafka üzerinden Elasticsearch'e, izler Elastic APM'e (bkz. tasarım 8).
 builder.UseAppLogging("audit-log-worker");
 builder.UseAppApm("audit-log-worker");
 
@@ -24,8 +23,7 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
-// Denetim veritabanının şemasını bu worker kurar (başka servis dokunmaz). Aynı anda açılan kopyalar için EF Core
-// veritabanında kilit alır; migration'lar sırayla ve bir kez uygulanır.
+// Aynı anda açılan kopyalarda migration'ı EF kilitle tek kez uygular.
 await using (var scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider.GetRequiredService<AuditDbContext>().Database.MigrateAsync();

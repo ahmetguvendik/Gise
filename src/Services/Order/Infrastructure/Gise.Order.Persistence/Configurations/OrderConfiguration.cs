@@ -22,9 +22,7 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Domain.Entitie
 
         builder.HasMany(o => o.Items).WithOne().HasForeignKey(i => i.OrderId).OnDelete(DeleteBehavior.Cascade);
 
-        // "Siparişlerim" sorgusu için.
         builder.HasIndex(o => new { o.CustomerId, o.CreatedAt });
-        // Etkinlik iptal edilince tamamlanmış siparişleri bulmak için.
         builder.HasIndex(o => new { o.EventId, o.Status });
     }
 }

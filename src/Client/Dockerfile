@@ -6,8 +6,7 @@ COPY . .
 RUN npm run build
 
 FROM nginx:1.27-alpine
-# Şablonlar: nginx imajı açılışta tanımlı ortam değişkenlerini yerine koyar ve conf.d'ye yazar. Güvenlik
-# başlıklarındaki (CSP) MinIO adresi; varsayılan yerel geliştirme, canlıda compose'dan verilir.
+# CSP'deki MinIO adresi; canlıda compose'dan verilir.
 ENV MINIO_ORIGIN=http://localhost:9000
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY security-headers.conf /etc/nginx/templates/security-headers.inc.template

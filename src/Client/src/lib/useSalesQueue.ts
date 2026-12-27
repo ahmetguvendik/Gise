@@ -4,26 +4,23 @@ import { reservationApi } from '../api/reservation'
 import type { SalesQueueStatus } from '../types'
 
 export interface SalesQueue {
-  /** Sunucunun son yanıtı; giriş yapılmadıysa ya da henüz gelmediyse boş. */
   status: SalesQueueStatus | null
   error: ApiError | null
   /** Sunucu saati eksi tarayıcı saati (ms): geri sayım tarayıcının saatine güvenmesin. */
   clockOffset: number
-  /** Bu ziyarette beklendi: sıra gelince "sıranız geldi" denir. */
   waited: boolean
 }
 
 const EMPTY: SalesQueue = { status: null, error: null, clockOffset: 0, waited: false }
 const RETRY_MS = 15_000
 
-// Uzak sıra seyrek, yaklaşan sıra sık yoklanır. Satış açılışında herkes aynı saniyede sormasın diye rastgele pay eklenir.
+// Satış açılışında herkes aynı saniyede sormasın diye rastgele pay eklenir.
 function nextPollMs(status: SalesQueueStatus): number {
   const beforeStart = !!status.salesStartsAt && Date.parse(status.salesStartsAt) > Date.parse(status.serverTime)
   const seconds = beforeStart ? Math.min(status.waitSeconds, 30) : Math.min(Math.max(status.waitSeconds / 2, 5), 30)
   return (seconds + Math.random() * 3) * 1000
 }
 
-/** Satış saati olan etkinlikte sıraya girer ve sırası gelene kadar durumu yoklar. */
 export function useSalesQueue(eventId: string, token: string | undefined, enabled: boolean): SalesQueue {
   const [queue, setQueue] = useState<SalesQueue>(EMPTY)
 
@@ -34,7 +31,7 @@ export function useSalesQueue(eventId: string, token: string | undefined, enable
     const poll = async () => {
       try {
         let status = await reservationApi.queueStatus(eventId, token)
-        // Sıraya giriş bir komuttur (denetime yazılır): yalnızca henüz sırada değilken gönderilir.
+        // Sıraya giriş bir komuttur (denetime yazılır): yalnızca sırada değilken gönderilir.
         if (status.salesStartsAt && !status.joined) status = await reservationApi.joinQueue(eventId, token)
         if (stopped) return
         setQueue((current) => ({

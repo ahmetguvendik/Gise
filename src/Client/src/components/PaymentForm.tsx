@@ -18,20 +18,18 @@ interface Props {
   onSubmit: (card: PaymentRequest) => Promise<unknown>
 }
 
-// "4242424242420000" → "4242 4242 4242 0000"
 const groupDigits = (value: string) =>
   value
     .replace(/\D/g, '')
     .slice(0, 16)
     .replace(/(\d{4})(?=\d)/g, '$1 ')
 
-// "1230" → "12/30"
 const formatExpiry = (value: string) => {
   const digits = value.replace(/\D/g, '').slice(0, 4)
   return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits
 }
 
-// Kart bilgisi yalnızca bu bileşende durur; gönderildikten sonra sipariş sayfası formu kapatır.
+// Kart bilgisi yalnızca bu bileşende durur.
 export function PaymentForm({ amount, onSubmit }: Props) {
   const [cardNumber, setCardNumber] = useState('')
   const [expiry, setExpiry] = useState('')

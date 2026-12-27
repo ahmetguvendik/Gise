@@ -8,15 +8,12 @@ import { IncomingTransfers } from '../components/IncomingTransfers'
 import { TicketList } from '../components/TicketList'
 import type { IncomingTransfer, TicketItem } from '../types'
 
-// Guard'ın arkasında: kullanıcı giriş yapmış. Üstte e-postasına gönderilmiş biletler, altta kendi biletleri (en yakın
-// etkinlik önce).
 export function MyTicketsPage() {
   const auth = useAuth()
   const token = auth.user?.access_token ?? ''
   const [tickets, setTickets] = useState<TicketItem[] | null>(null)
   const [incoming, setIncoming] = useState<IncomingTransfer[]>([])
   const [error, setError] = useState<ApiError | null>(null)
-  // Aktarım, kabul ya da ret sonrası iki liste birlikte yenilenir.
   const [version, setVersion] = useState(0)
 
   useEffect(() => {

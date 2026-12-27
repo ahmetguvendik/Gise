@@ -39,11 +39,10 @@ public sealed class IssueTicketsCommandHandler : IRequestHandler<IssueTicketsCom
         if (await _ticketRepository.AnyForOrderAsync(request.OrderId, cancellationToken))
             return;
 
-        // Etkinlik ödeme sürerken iptal edildiyse bilet çıkmaz; sipariş iptal olur, ödeme iade edilir.
+        // Ödeme sürerken iptal edildiyse bilet çıkmaz; ödeme iade edilir.
         if (await _cancelledEventRepository.ExistsAsync(request.EventId, cancellationToken))
             throw BusinessException.TicketEventCancelled(request.EventId);
 
-        // Koltuğun geçerli bileti varsa ikincisi çıkmaz; veritabanında da tekil indeks var.
         if (await _ticketRepository.AnyActiveForSeatsAsync(request.EventId, request.Seats.Select(s => s.SeatId).ToList(), cancellationToken))
             throw ConflictException.TicketSeatTaken();
 
@@ -70,14 +69,12 @@ public sealed class IssueTicketsCommandHandler : IRequestHandler<IssueTicketsCom
             };
         }).ToList();
 
-        // PDF'ler kayıttan önce yüklenir. Kayıt başarısız olursa komut yeniden denenir; yüklenen dosya sahipsiz kalır
-        // ama herkese açık değildir.
+        // PDF kayıttan önce yüklenir: kayıt düşerse dosya sahipsiz kalır ama herkese açık değildir.
         foreach (var ticket in tickets)
             await _ticketStorage.UploadPdfAsync(ticket.PdfKey, _pdfRenderer.Render(ticket), cancellationToken);
 
         await _ticketRepository.AddRangeAsync(tickets, cancellationToken);
 
-        // Notification'ın e-postası için; biletlerle aynı SaveChanges'te outbox'a yazılır.
         await _outboxMessageRepository.AddTicketEventAsync(request.EventId, new TicketsIssued
         {
             OrderId = request.OrderId,

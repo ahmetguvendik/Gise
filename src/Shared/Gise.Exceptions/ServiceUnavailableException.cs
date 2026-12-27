@@ -1,6 +1,5 @@
 namespace Gise.Exceptions;
 
-// İsteğin bağlı olduğu başka bir servise şu an ulaşılamıyor; istek doğru, biraz sonra tekrar denenebilir. → 503
 public class ServiceUnavailableException : AppException
 {
     public ServiceUnavailableException(string errorCode, string message, string description)

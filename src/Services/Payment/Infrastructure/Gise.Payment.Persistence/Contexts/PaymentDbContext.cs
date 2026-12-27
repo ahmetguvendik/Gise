@@ -14,7 +14,7 @@ public sealed class PaymentDbContext(DbContextOptions<PaymentDbContext> options)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PaymentDbContext).Assembly);
 
-        // Saga komutları MassTransit'in hazır inbox/outbox'ını kullanır (bkz. tasarım 2.2); tabloları "mt_" önekli.
+        // MassTransit tabloları "mt_" önekli.
         modelBuilder.AddInboxStateEntity(e => e.ToTable("mt_inbox_state"));
         modelBuilder.AddOutboxMessageEntity(e => e.ToTable("mt_outbox_message"));
         modelBuilder.AddOutboxStateEntity(e => e.ToTable("mt_outbox_state"));

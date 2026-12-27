@@ -38,11 +38,10 @@ public sealed class ConfirmHoldCommandHandler : IRequestHandler<ConfirmHoldComma
     {
         var hold = await _seatHoldRepository.GetByOrderIdForUpdateAsync(request.OrderId, cancellationToken);
 
-        // Aynı komut ikinci kez gelirse koltuklar zaten satılmıştır.
         if (hold?.Status == HoldStatus.Confirmed)
             return;
 
-        // Tutma bırakıldıysa (süre doldu, etkinlik iptal edildi) satış yapılmaz; sipariş iptal olur, ödeme iade edilir.
+        // Bırakılmış tutmada satış yok: sipariş iptal olur, ödeme iade edilir.
         if (hold is null || hold.Status != HoldStatus.Active)
             throw BusinessException.HoldNotActive(request.OrderId);
 
@@ -50,8 +49,7 @@ public sealed class ConfirmHoldCommandHandler : IRequestHandler<ConfirmHoldComma
         if (seats.Count != hold.SeatIds.Count || seats.Any(s => s.Status == SeatStatus.Sold))
             throw ConflictException.SeatsUnavailable();
 
-        // Ödeme süre dolmadan alınmış ama komut süre dolduktan sonra gelmiş olabilir: kilit bu siparişteyse ya da kimse
-        // almadıysa satılır. Koltuğu bu arada başka bir sipariş tuttuysa o kazanır.
+        // Komut süre dolduktan sonra gelebilir: kilit bu siparişteyse ya da boşsa satılır.
         if (!await _seatLockService.TryClaimAsync(hold.EventId, hold.SeatIds, hold.OrderId, _holdDuration))
             throw ConflictException.SeatsUnavailable();
 
@@ -62,13 +60,11 @@ public sealed class ConfirmHoldCommandHandler : IRequestHandler<ConfirmHoldComma
         }
         hold.Status = HoldStatus.Confirmed;
 
-        // Koltuğun sürümü (xmin): aynı koltuğu aynı anda satan ikinci işlem çakışma alır; yeniden denenince koltuğu dolu görür.
+        // xmin: aynı koltuğu aynı anda satan ikinci işlem çakışma alır.
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Koltuğun kalıcı durumu artık veritabanında. Kilitler kaldırılır; müşteri aynı etkinlikte yeniden sipariş açabilir.
         await _seatLockService.ReleaseAsync(hold.EventId, hold.CustomerId, hold.SeatIds, hold.OrderId);
 
-        // Haritada sepetteki koltuklar satılmış görünür.
         await _seatUpdatePublisher.PublishAsync(hold.EventId, hold.SeatIds, SeatState.Sold);
     }
 }

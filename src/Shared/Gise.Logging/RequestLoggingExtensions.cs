@@ -9,10 +9,7 @@ namespace Gise.Logging;
 
 public static class RequestLoggingExtensions
 {
-    // İstek logu (bkz. tasarım 8): API'ye gelen her istek için tek satır; kim ve nereden (actor.*, client.ip) UserEnricher'dan.
-    // ASP.NET Core'un kendi istek logları Warning'de kalır: istek başına birkaç satır yazarlar. Adres sorgu dizesiz yazılır:
-    // koltuk haritası websocket'inde token sorgu dizesinde. Sağlık yoklamaları yazılmaz. Pipeline'ın başında çağrılır.
-    // Seviye: 4xx ve 5xx Error (401 ve 404 dahil; kullanıcı kararı, 2026-12-13), hata oranı kontrolü bunları sayar.
+    // Sorgu dizesi yazılmaz (websocket token'ı orada); 4xx ve 5xx Error (kullanıcı kararı, 2026-12-13).
     public static IApplicationBuilder UseAppRequestLogging(this IApplicationBuilder app)
     {
         app.UseSerilogRequestLogging(options =>
@@ -25,9 +22,7 @@ public static class RequestLoggingExtensions
                 : LogEventLevel.Information;
         });
 
-        // Hangi uç: yoldaki kimlikler yerine şablon ("api/orders/{id:guid}"); Kibana'da uca göre gruplanır. İstek bitince
-        // değil başında yazılır: hata yanıtında UseExceptionHandler seçilen ucu temizliyor. Uç, WebApplication'ın en başa
-        // koyduğu routing'de seçilmiş olur.
+        // İstek başında okunur: hata yanıtında UseExceptionHandler seçilen ucu temizliyor.
         var diagnosticContext = app.ApplicationServices.GetRequiredService<IDiagnosticContext>();
         return app.Use((context, next) =>
         {

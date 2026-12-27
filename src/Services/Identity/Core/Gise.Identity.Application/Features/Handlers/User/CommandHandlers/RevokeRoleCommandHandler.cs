@@ -17,7 +17,7 @@ public sealed class RevokeRoleCommandHandler : IRequestHandler<RevokeRoleCommand
 
     public Task Handle(RevokeRoleCommand request, CancellationToken cancellationToken)
     {
-        // İşlemi yapan hep admin olduğundan sistem hiçbir an adminsiz kalmaz.
+        // İşlemi yapan hep admin: sistem hiçbir an adminsiz kalmaz.
         if (request.Role == AssignableRoles.Admin && request.UserId == request.RequestedBy)
             throw BusinessException.CannotRevokeOwnAdmin();
 

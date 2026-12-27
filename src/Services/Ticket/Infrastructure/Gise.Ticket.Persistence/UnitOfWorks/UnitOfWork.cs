@@ -14,7 +14,7 @@ public sealed class UnitOfWork : IUnitOfWork
         _context = context;
     }
 
-    // Sürümü (xmin) izlenen bir satır bu arada değiştiyse 409: ör. aktarım kabul edilirken bilet okutuldu.
+    // xmin değiştiyse 409 (ör. aktarım kabul edilirken bilet okutuldu).
     public async Task SaveChangesAsync(CancellationToken cancellationToken)
     {
         try

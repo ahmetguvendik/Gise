@@ -6,7 +6,6 @@ using Microsoft.Extensions.Options;
 
 namespace Gise.Catalog.IntegrationTests.Fixtures;
 
-// Keycloak yerine: istek başlıklarından kullanıcı ve rol üretir. Başlık yoksa anonim sayılır.
 public sealed class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {

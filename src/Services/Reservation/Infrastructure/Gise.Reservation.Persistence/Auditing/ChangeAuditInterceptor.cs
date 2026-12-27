@@ -6,17 +6,14 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Gise.Reservation.Persistence.Auditing;
 
-// Denetim satırının "Değişenler" kısmı (bkz. CommandLoggingBehavior; Telgraf'taki ChangeAuditInterceptor). SavingChanges'te
-// çalışır: kayıttan sonra eski değerler kaybolur. Yalnızca güncellenen kayıtlar yazılır; eklenen ve silinen kaydı satırın
-// kendisi (command ve target.*) söyler.
+// SavingChanges'te: kayıttan sonra eski değerler kaybolur.
 internal sealed class ChangeAuditInterceptor : SaveChangesInterceptor
 {
     private const int MaxValueLength = 120;
 
-    // Satır sürümü ve zaman damgaları her güncellemede değişir, bir şey anlatmaz.
     private static readonly HashSet<string> IgnoredProperties = ["Version", "CreatedAt", "UpdatedAt"];
 
-    // Kişisel ya da gizli: yalnızca değiştiği yazılır, değeri yazılmaz. Adı "Email" ile biten alanlar da öyle.
+    // Kişisel ya da gizli: değiştiği yazılır, değeri yazılmaz.
     private static readonly HashSet<string> HiddenProperties = [];
 
     private readonly IChangeAuditCollector _collector;
@@ -57,7 +54,7 @@ internal sealed class ChangeAuditInterceptor : SaveChangesInterceptor
         }
     }
 
-    // Outbox ve inbox satırları olayın tamamını taşır; kendi worker'ları ayrıca loglar. MassTransit'in tabloları da öyle.
+    // Outbox, inbox ve MassTransit tabloları olayın tamamını taşır: atlanır.
     private static bool IsInfrastructure(EntityEntry entry)
     {
         var type = entry.Metadata.ClrType;
@@ -74,7 +71,7 @@ internal sealed class ChangeAuditInterceptor : SaveChangesInterceptor
         var before = property.OriginalValue;
         var after = property.CurrentValue;
 
-        // EF, kaydın tamamı Update ile işaretlendiğinde değeri değişmeyen alanları da "modified" sayar.
+        // Update() değişmeyen alanları da "modified" sayar.
         if (Equals(before, after))
             return;
 

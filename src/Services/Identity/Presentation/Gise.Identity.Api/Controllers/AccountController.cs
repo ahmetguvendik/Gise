@@ -7,8 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Gise.Identity.Api.Controllers;
 
-// Giriş yapmış kullanıcının kendi hesabı. Ad, soyad ve oturumları tarayıcı Keycloak'ın hesap API'sinden kendi token'ıyla
-// okur; burada yalnızca o token'la okunamayanlar var.
+// Ad ve oturumları tarayıcı Keycloak'tan kendisi okur; burada yalnızca okuyamadıkları.
 [ApiController]
 [Authorize]
 [Route("api/account")]
@@ -21,7 +20,6 @@ public sealed class AccountController : ControllerBase
         _mediator = mediator;
     }
 
-    // Son girişler (hatalı denemeler dahil) ve parola, e-posta, iki aşamalı doğrulama değişiklikleri; yeniden eskiye.
     [HttpGet("activity")]
     public async Task<ActionResult<IReadOnlyList<GetMyActivityResponse>>> GetActivity(CancellationToken cancellationToken)
         => Ok(await _mediator.Send(new GetMyActivityQuery

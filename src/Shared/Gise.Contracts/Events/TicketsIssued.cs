@@ -1,15 +1,12 @@
 namespace Gise.Contracts.Events;
 
-// Ticket → ticket.events: siparişin biletleri çıktı. Notification müşteriye e-posta gönderir ve etkinliğin bilet
-// sahiplerini kendi tarafında tutar (iptal ve tarih değişikliği bildirimleri için). RabbitMQ'daki aynı adlı cevaptan
-// (Gise.Contracts.Commands.TicketsIssued) ayrıdır: o yalnızca Order'a gider.
+// Commands.TicketsIssued'dan ayrı: o yalnızca Order'a giden cevaptır.
 public sealed class TicketsIssued
 {
     public Guid OrderId { get; set; }
     public Guid EventId { get; set; }
     public string CustomerId { get; set; } = string.Empty;
 
-    // Sipariş açılırken token'dan alınır (bkz. tasarım 3.9); boşsa e-posta gönderilmez.
     public string CustomerEmail { get; set; } = string.Empty;
     public string CustomerName { get; set; } = string.Empty;
 

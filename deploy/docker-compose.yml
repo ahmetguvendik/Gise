@@ -1,7 +1,4 @@
-# Çalıştırma (repo kökünden):  docker compose -f deploy/docker-compose.yml up -d --build
-# Dışarıya yalnızca gateway (8000) açılır; Keycloak da onun arkasında (/auth). Redis, Kafka ve RabbitMQ
-# portları kapalı. Geliştirme araçları (PostgreSQL 5432, RabbitMQ 15672, MinIO konsolu 9001, Keycloak yönetim
-# konsolu 8180, Grafana 3000, Prometheus 9090) yalnızca 127.0.0.1'e açılır; ağdaki başka makineler erişemez.
+# Dışarıya yalnızca gateway (8000) açık; geliştirme araçları yalnızca 127.0.0.1'de.
 name: gise
 
 services:
@@ -14,7 +11,6 @@ services:
       POSTGRES_DB: gise_catalog
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    # Rider/DBeaver gibi araçlarla bağlanmak için; yalnızca bu makineden erişilebilir.
     ports:
       - "127.0.0.1:5432:5432"
     healthcheck:
@@ -31,44 +27,37 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?deploy/.env içinde KEYCLOAK_ADMIN_PASSWORD tanımlı olmalı}
       KC_HEALTH_ENABLED: "true"
-      # Tarayıcı Keycloak'a gateway'den, /auth altından ulaşır (bkz. tasarım 6 ve 7). Dışarıya verilen adres sabit:
-      # parola sıfırlama bağlantısı gibi adresler isteğin Host başlığından üretilmez.
+      # Adres sabit: parola sıfırlama bağlantısı gibi adresler Host başlığından üretilmesin.
       KC_HTTP_RELATIVE_PATH: /auth
       KC_HOSTNAME: http://localhost:8000/auth
-      # Yönetim konsolu gateway'den yayınlanmaz; yalnızca bu makineden, doğrudan porttan.
       KC_HOSTNAME_ADMIN: http://localhost:8180/auth
-      # API'ler anahtarları ve token ucunu konteyner ağından (keycloak:8080) ister; o istekler kendi adresiyle yanıtlanır.
+      # Konteyner ağından gelen token ve anahtar istekleri kendi adresiyle yanıtlanır.
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
-      # APISIX X-Forwarded-For/Proto/Host ekler: Keycloak gerçek istemci adresini görür.
       KC_PROXY_HEADERS: xforwarded
       # Sağlık uçları yönetim portunda /auth olmadan kalsın (healthcheck).
       KC_HTTP_MANAGEMENT_RELATIVE_PATH: /
-      # Realm JSON'undaki ${SMTP_...} yer tutucuları ilk kurulumda bunlarla dolar (Gmail SMTP).
+      # Realm JSON'daki yer tutucular yalnızca ilk kurulumda bunlarla dolar.
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      # Identity servislerinin servis hesabı (gise-identity); realm JSON'undaki yer tutucu ilk kurulumda bununla dolar.
+      # Yalnızca ilk kurulumda realm JSON'daki yer tutucuya yazılır.
       IDENTITY_CLIENT_SECRET: ${IDENTITY_CLIENT_SECRET:?deploy/.env içinde IDENTITY_CLIENT_SECRET tanımlı olmalı}
       IDENTITY_ROLES_CLIENT_SECRET: ${IDENTITY_ROLES_CLIENT_SECRET:?deploy/.env içinde IDENTITY_ROLES_CLIENT_SECRET tanımlı olmalı}
-      # Servisler arası gRPC çağıranların servis hesapları (gise-svc-*, bkz. tasarım 6); yer tutucular ilk kurulumda dolar.
-      # Var olan kurulumda:  ./deploy/scripts/keycloak-internal-clients.sh
+      # Yalnızca ilk kurulumda yazılır; var olan kurulumda ./deploy/scripts/keycloak-internal-clients.sh
       SVC_ORDER_CLIENT_SECRET: ${SVC_ORDER_CLIENT_SECRET:?deploy/.env içinde SVC_ORDER_CLIENT_SECRET tanımlı olmalı}
       SVC_RESERVATION_CLIENT_SECRET: ${SVC_RESERVATION_CLIENT_SECRET:?deploy/.env içinde SVC_RESERVATION_CLIENT_SECRET tanımlı olmalı}
       SVC_SEARCH_CLIENT_SECRET: ${SVC_SEARCH_CLIENT_SECRET:?deploy/.env içinde SVC_SEARCH_CLIENT_SECRET tanımlı olmalı}
-    # Yalnızca yönetim konsolu için ve yalnızca bu makineden (http://localhost:8180/auth/admin); uygulama trafiği
-    # gateway'den. Canlıda bu port açılmaz.
+    # Yalnızca yönetim konsolu için; canlıda bu port açılmaz.
     ports:
       - "127.0.0.1:8180:8080"
     volumes:
       - keycloak_data:/opt/keycloak/data
-      # Realm yalnızca ilk açılışta içe aktarılır; sonraki değişiklikler mevcut kurulumu etkilemez.
+      # Realm yalnızca ilk açılışta içe aktarılır; sonraki değişiklikler var olan kurulumu etkilemez.
       - ./keycloak/gise-realm.json:/opt/keycloak/data/import/gise-realm.json:ro
-      # Gişe teması: giriş ekranları ve e-postalar (realm'de loginTheme, emailTheme). start-dev'de tema önbelleği kapalı,
-      # CSS ve metin değişiklikleri sayfa yenilenince görünür.
+      # start-dev'de tema önbelleği kapalı: değişiklik sayfa yenilenince görünür.
       - ./keycloak/themes/gise:/opt/keycloak/themes/gise:ro
-      # Parola kuralındaki yaygın parola listesi (passwordBlacklist); Keycloak'ın varsayılan liste klasörü.
       - ./keycloak/password-blacklists:/opt/keycloak/data/password-blacklists:ro
     healthcheck:
-      # Keycloak 25+ sağlık uçları yönetim portunda (9000); imajda curl yok.
+      # Keycloak 25+ sağlık uçları 9000'de; imajda curl yok.
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
       interval: 10s
       timeout: 5s
@@ -85,7 +74,6 @@ services:
     volumes:
       - redis_data:/data
     ports:
-      # Yalnızca bu bilgisayardan (RedisInsight gibi araçlarla) bağlanmak için; kullanıcı "default", şifre .env'deki REDIS_PASSWORD.
       - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -93,8 +81,7 @@ services:
       timeout: 5s
       retries: 10
 
-  # Tek düğümlü Kafka, KRaft modunda (Zookeeper yok). Veri volume'da: konteyner silinse de
-  # topic'ler ve bekleyen olaylar kaybolmaz (Telgraf'ta volume yoktu).
+  # Veri volume'da: konteyner silinse de topic'ler ve bekleyen olaylar kaybolmaz.
   kafka:
     image: apache/kafka:4.3.1
     restart: unless-stopped
@@ -109,7 +96,7 @@ services:
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
       KAFKA_LOG_DIRS: /var/lib/kafka/data
       KAFKA_NUM_PARTITIONS: 3
-      # Topic'ler kodda/kurulumda açıkça tanımlanır; yanlış yazılmış bir ad sessizce yeni topic açmasın.
+      # Yanlış yazılmış bir ad sessizce yeni topic açmasın.
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       # Tek düğüm: iç topic'lerin kopya sayısı 1 olmak zorunda.
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
@@ -130,8 +117,7 @@ services:
   rabbitmq:
     image: rabbitmq:4.3.6-management-alpine
     restart: unless-stopped
-    # Sabit hostname: RabbitMQ veriyi düğüm adına (hostname) göre saklar; değişirse volume'daki
-    # kuyruklar yeni düğümde görünmez.
+    # RabbitMQ veriyi hostname'e göre saklar: değişirse volume'daki kuyruklar görünmez.
     hostname: rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: gise
@@ -154,14 +140,11 @@ services:
     environment:
       MINIO_ROOT_USER: gise
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?deploy/.env içinde MINIO_ROOT_PASSWORD tanımlı olmalı}
-      # Tarayıcı imzalı adrese PUT atarken çapraz origin istek ve preflight gerekir. MinIO'nun varsayılanı
-      # her origin'e izin vermek; yalnızca uygulamanın sunulduğu adrese izin verilir.
-      # Görsellerin <img> ile okunmasını etkilemez, o istekler CORS'a tabi değil.
+      # MinIO varsayılanı her origin'e izin verir; imzalı PUT için yalnızca uygulamanın adresi.
       MINIO_API_CORS_ALLOW_ORIGIN: http://localhost:8000
     volumes:
       - minio_data:/data
     ports:
-      # 9000 API: tarayıcı afişi imzalı adresle doğrudan buraya yükler ve buradan okur. 9001 web konsolu.
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001"
     healthcheck:
@@ -170,9 +153,7 @@ services:
       timeout: 5s
       retries: 15
 
-  # Bucket'ı kurar, posters/'u herkese açık okunur yapar, staging/'e 1 günlük ömür koyar. Tekrar çalıştırılabilir.
-  # Ayarlar minio_data volume'unda kalıcı; yalnızca ilk kurulumda ya da betik değişince:
-  #   docker compose -f deploy/docker-compose.yml --profile setup up minio-init
+  # Yalnızca ilk kurulumda ya da betik değişince: --profile setup up minio-init
   minio-init:
     profiles: ["setup"]
     image: minio/mc:RELEASE.2025-04-16T18-13-26Z
@@ -193,7 +174,7 @@ services:
     restart: unless-stopped
     environment:
       discovery.type: single-node
-      # Kimlik doğrulama açık; trafik compose ağının içinde kaldığı için TLS kapalı.
+      # Trafik compose ağının içinde kaldığı için TLS kapalı.
       xpack.security.enabled: "true"
       xpack.security.http.ssl.enabled: "false"
       ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?deploy/.env içinde ELASTIC_PASSWORD tanımlı olmalı}
@@ -207,14 +188,12 @@ services:
       retries: 30
       start_period: 30s
 
-  # Gözlemlenebilirlik (bkz. tasarım 8): loglar Kafka'nın "logs" topic'inden Logstash'le Elasticsearch'e, izler .NET
-  # ajanlarından APM Server'la Elasticsearch'e gider; Kibana ikisini gösterir. Hesaplar ve saklama süresi elastic-init ile.
   logstash:
     image: logstash:9.5.5
     restart: unless-stopped
     environment:
       LS_JAVA_OPTS: -Xms256m -Xmx256m
-      # Pipeline bu değişkenleri okur; hesap yalnızca logs-gise-* üzerine yazabilir.
+      # Hesap yalnızca logs-gise-* üzerine yazabilir.
       LOGSTASH_USERNAME: logstash_writer
       LOGSTASH_PASSWORD: ${LOGSTASH_PASSWORD:?deploy/.env içinde LOGSTASH_PASSWORD tanımlı olmalı}
     volumes:
@@ -240,7 +219,7 @@ services:
     volumes:
       - ./apm-server/apm-server.yml:/usr/share/apm-server/apm-server.yml:ro
     healthcheck:
-      # İmajda curl, wget ve grep yok; bash'in /dev/tcp'siyle kök uca istek atılır, ilk satırda 200 aranır.
+      # İmajda curl, wget ve grep yok: bash'in /dev/tcp'siyle denenir.
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8200 && printf 'GET / HTTP/1.0\\r\\n\\r\\n' >&3 && read -r status <&3 && [[ $$status == *' 200 '* ]]"]
       interval: 15s
       timeout: 5s
@@ -254,17 +233,16 @@ services:
     image: kibana:9.5.5
     restart: unless-stopped
     ports:
-      # Yalnızca bu makineden; giriş elastic kullanıcısıyla (parola deploy/.env'deki ELASTIC_PASSWORD).
       - "127.0.0.1:5601:5601"
     environment:
       ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
-      # Kibana'nın kendi kimliği, elastic süper kullanıcısı değil; parolasını elastic-init atar.
+      # elastic süper kullanıcısı değil; parolasını elastic-init atar.
       ELASTICSEARCH_USERNAME: kibana_system
       ELASTICSEARCH_PASSWORD: ${KIBANA_PASSWORD:?deploy/.env içinde KIBANA_PASSWORD tanımlı olmalı}
-      # Kayıtlı nesneleri şifreler; sabit olmalı, değişirse mevcut şifreli kayıtlar okunamaz.
+      # Sabit olmalı: değişirse şifreli kayıtlar okunamaz.
       XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY:?deploy/.env içinde KIBANA_ENCRYPTION_KEY tanımlı olmalı}
     healthcheck:
-      # Güvenlik açık: girişsiz istek 401 alır, yine de Kibana'nın ayakta olduğunu gösterir.
+      # 401 de Kibana'nın ayakta olduğunu gösterir.
       test: ["CMD-SHELL", "curl -s -o /dev/null -w '%{http_code}' http://localhost:5601/api/status | grep -qE '200|401'"]
       interval: 15s
       timeout: 5s
@@ -274,8 +252,6 @@ services:
       elasticsearch:
         condition: service_healthy
 
-  # Elasticsearch hesapları (Kibana, Logstash, APM Server, sağlık paneli, denetim sayfası, Grafana), saklama süreleri ve
-  # Kibana'daki log görünümü (bkz. deploy/elasticsearch/setup.sh).
   elastic-init:
     profiles: ["setup"]
     image: curlimages/curl:8.11.1
@@ -298,23 +274,19 @@ services:
       - ./elasticsearch/setup.sh:/setup.sh:ro
     restart: "no"
 
-  # Altyapı ölçümleri ve panolar (bkz. tasarım 8). Prometheus, RabbitMQ'nun kendi ölçüm ucunu ve iki ölçüm toplayıcıyı
-  # (kminion: Kafka, redis-exporter: Redis) 15 sn'de bir yoklar; Grafana bunları ve Elasticsearch'teki hata loglarını
-  # gösterir. Yalnızca pano: uyarı kuralı yok, uyarılar yalnızca healthcheck-api'den çıkar. Üçü de yalnızca bu makineye açık.
+  # Yalnızca pano: uyarılar healthcheck-api'den çıkar.
   prometheus:
     image: prom/prometheus:v3.17.0
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
-      # Yerelde disk dolmasın: 7 gün ya da 1 GB, hangisi önce dolarsa.
       - --storage.tsdb.retention.time=7d
       - --storage.tsdb.retention.size=1GB
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus
     ports:
-      # http://127.0.0.1:9090: ölçümleri sorgulamak ve hedeflerin durumuna (Status → Targets) bakmak için; girişsiz.
       - "127.0.0.1:9090:9090"
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
@@ -323,8 +295,7 @@ services:
       retries: 10
       start_period: 10s
 
-  # Kafka ölçümleri (deploy/kminion/config.yaml). İmajda kabuk yok, sağlık denetimi tanımlanamıyor: ayakta olduğunu
-  # Prometheus'ta up{job="kafka"} gösterir.
+  # İmajda kabuk yok, sağlık denetimi tanımlanamıyor: Prometheus'ta up{job="kafka"}.
   kminion:
     image: redpandadata/kminion:v2.7.0
     restart: unless-stopped
@@ -350,21 +321,18 @@ services:
     image: grafana/grafana:13.4.0
     restart: unless-stopped
     ports:
-      # http://127.0.0.1:3000: kullanıcı admin, parola deploy/.env'deki GRAFANA_ADMIN_PASSWORD.
       - "127.0.0.1:3000:3000"
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?deploy/.env içinde GRAFANA_ADMIN_PASSWORD tanımlı olmalı}
       GF_SERVER_ROOT_URL: http://localhost:3000
       GF_USERS_ALLOW_SIGN_UP: "false"
-      # Dışarıya haber yok: sürüm kontrolü, kullanım istatistiği ve haber akışı kapalı.
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
       GF_NEWS_NEWS_FEED_ENABLED: "false"
-      # Uyarılar yalnızca healthcheck-api'den çıkar: Grafana'da uyarı kuralı kurulmaz.
       GF_UNIFIED_ALERTING_ENABLED: "false"
-      # provisioning/datasources/datasources.yml bu değişkeni okur (Elasticsearch hesabı grafana_reader, bkz. setup.sh).
+      # provisioning/datasources/datasources.yml bunu okur.
       GRAFANA_PASSWORD: ${GRAFANA_PASSWORD:?deploy/.env içinde GRAFANA_PASSWORD tanımlı olmalı}
     volumes:
       - grafana_data:/var/lib/grafana
@@ -388,19 +356,17 @@ services:
       context: ..
       dockerfile: src/Services/Catalog/Presentation/Gise.Catalog.Api/Dockerfile
     restart: unless-stopped
-    # .NET süreci PID 1 olunca yakalanmamış bir hatada kapanamıyor (çekirdek PID 1'e gelen SIGABRT'yi yok sayar),
-    # asılı kalıyor ve yeniden başlatılmıyor. init: true başa küçük bir init süreci koyar.
+    # .NET PID 1 olunca çöktüğünde kapanamayıp asılı kalıyor: küçük bir init süreci eklenir.
     init: true
     environment:
       ConnectionStrings__Catalog: Host=postgres;Database=gise_catalog;Username=gise;Password=${POSTGRES_PASSWORD}
       Keycloak__InternalAuthority: http://keycloak:8080/auth/realms/gise
       Keycloak__PublicAuthority: http://localhost:8000/auth/realms/gise
       Keycloak__RequireHttpsMetadata: "false"
-      # Afişler: Endpoint konteyner ağı içindir; imzalı adresler tarayıcının eriştiği appsettings'teki PublicEndpoint ile üretilir.
+      # İmzalı adresler appsettings'teki PublicEndpoint ile üretilir.
       Storage__AccessKey: gise
       Storage__SecretKey: ${MINIO_ROOT_PASSWORD}
-      # Önbellek (etkinlik detayı, mekânlar, etkinlik özeti): koltuk kilitleriyle aynı Redis, anahtarlar "catalog:" önekli.
-      # Redis düşerse API çalışır, istekler veritabanından döner; bu yüzden depends_on'da beklenmez.
+      # Redis düşse de API çalışır: depends_on'da beklenmez.
       Redis__Connection: redis:6379,password=${REDIS_PASSWORD}
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
@@ -412,7 +378,6 @@ services:
       postgres:
         condition: service_healthy
 
-  # Catalog'un outbox'ındaki olayları Kafka'ya gönderir; catalog-api'den ayrı process.
   catalog-outbox-worker:
     image: gise/catalog-outbox-worker:dev
     build:
@@ -423,7 +388,6 @@ services:
     environment:
       ConnectionStrings__Catalog: Host=postgres;Database=gise_catalog;Username=gise;Password=${POSTGRES_PASSWORD}
     healthcheck:
-      # Döngü asılı kalırsa (heartbeat eskirse) ready kontrolü düşer.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
       interval: 15s
       timeout: 3s
@@ -447,9 +411,7 @@ services:
     init: true
     environment:
       ConnectionStrings__Reservation: Host=postgres;Database=gise_reservation;Username=gise;Password=${POSTGRES_PASSWORD}
-      # Koltuk haritası tutulan koltukları Redis'ten okur.
       Redis__Connection: redis:6379,password=${REDIS_PASSWORD}
-      # gRPC ucu (8081) servisler arası token ister; anahtarlar Keycloak'tan, bu adresten alınır.
       Keycloak__InternalAuthority: http://keycloak:8080/auth/realms/gise
       Keycloak__PublicAuthority: http://localhost:8000/auth/realms/gise
       Keycloak__RequireHttpsMetadata: "false"
@@ -465,7 +427,6 @@ services:
       redis:
         condition: service_healthy
 
-  # Catalog'un olaylarını Kafka'dan okuyup inbox'a yazar ve işler (koltuk stoğu); reservation-api'den ayrı process.
   reservation-inbox-worker:
     image: gise/reservation-inbox-worker:dev
     build:
@@ -475,10 +436,8 @@ services:
     init: true
     environment:
       ConnectionStrings__Reservation: Host=postgres;Database=gise_reservation;Username=gise;Password=${POSTGRES_PASSWORD}
-      # Catalog'un gRPC ucunu çağırırken kimlik: servis hesabı gise-svc-reservation (hesap adı ve token adresi appsettings'te).
       Keycloak__ServiceAuth__ClientSecret: ${SVC_RESERVATION_CLIENT_SECRET:?deploy/.env içinde SVC_RESERVATION_CLIENT_SECRET tanımlı olmalı}
     healthcheck:
-      # Döngü asılı kalırsa (heartbeat eskirse) ready kontrolü düşer.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
       interval: 15s
       timeout: 3s
@@ -496,7 +455,6 @@ services:
       keycloak:
         condition: service_healthy
 
-  # Order saga'sının RabbitMQ komutları (ReserveSeats, ReleaseSeats, ConfirmSeats): koltukları tutar, bırakır ve satar.
   reservation-command-worker:
     image: gise/reservation-command-worker:dev
     build:
@@ -509,7 +467,6 @@ services:
       Redis__Connection: redis:6379,password=${REDIS_PASSWORD}
       RabbitMq__Password: ${RABBITMQ_PASSWORD}
     healthcheck:
-      # RabbitMQ bağlantısı kopuksa ready kontrolü düşer.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
       interval: 15s
       timeout: 3s
@@ -536,9 +493,8 @@ services:
       Keycloak__InternalAuthority: http://keycloak:8080/auth/realms/gise
       Keycloak__PublicAuthority: http://localhost:8000/auth/realms/gise
       Keycloak__RequireHttpsMetadata: "false"
-      # Catalog'un gRPC ucunu çağırırken kimlik: servis hesabı gise-svc-order (hesap adı ve token adresi appsettings'te).
       Keycloak__ServiceAuth__ClientSecret: ${SVC_ORDER_CLIENT_SECRET:?deploy/.env içinde SVC_ORDER_CLIENT_SECRET tanımlı olmalı}
-      # Yalnızca outbox'a yazar; RabbitMQ'ya order-saga-worker gönderir. Bağlantı, hedef adresleri doğru olsun diye.
+      # Mesaj göndermez; outbox'taki hedef adresler doğru olsun diye bağlanır.
       RabbitMq__Password: ${RABBITMQ_PASSWORD}
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
@@ -552,7 +508,6 @@ services:
       rabbitmq:
         condition: service_healthy
 
-  # Catalog'un olaylarını Kafka'dan okur; iptal edilen etkinliğin tamamlanmış siparişlerini iade eder.
   order-inbox-worker:
     image: gise/order-inbox-worker:dev
     build:
@@ -562,10 +517,9 @@ services:
     init: true
     environment:
       ConnectionStrings__Order: Host=postgres;Database=gise_order;Username=gise;Password=${POSTGRES_PASSWORD}
-      # İade komutunu outbox'a yazar; RabbitMQ'ya order-saga-worker gönderir. Bağlantı, hedef adresleri doğru olsun diye.
+      # Mesaj göndermez; outbox'taki hedef adresler doğru olsun diye bağlanır.
       RabbitMq__Password: ${RABBITMQ_PASSWORD}
     healthcheck:
-      # Döngü asılı kalırsa (heartbeat eskirse) ready kontrolü düşer.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
       interval: 15s
       timeout: 3s
@@ -580,7 +534,6 @@ services:
       order-api:
         condition: service_healthy
 
-  # Satın alma saga'sı, zaman aşımları (Quartz) ve Order outbox'ından RabbitMQ'ya gönderim; order-api'den ayrı process.
   order-saga-worker:
     image: gise/order-saga-worker:dev
     build:
@@ -592,7 +545,6 @@ services:
       ConnectionStrings__Order: Host=postgres;Database=gise_order;Username=gise;Password=${POSTGRES_PASSWORD}
       RabbitMq__Password: ${RABBITMQ_PASSWORD}
     healthcheck:
-      # RabbitMQ bağlantısı kopuksa ready kontrolü düşer.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
       interval: 15s
       timeout: 3s
@@ -624,7 +576,6 @@ services:
       postgres:
         condition: service_healthy
 
-  # Saga'nın ödeme komutları (ProcessPayment, RefundPayment); test sağlayıcısıyla para çeker ve iade eder.
   payment-command-worker:
     image: gise/payment-command-worker:dev
     build:
@@ -636,7 +587,6 @@ services:
       ConnectionStrings__Payment: Host=postgres;Database=gise_payment;Username=gise;Password=${POSTGRES_PASSWORD}
       RabbitMq__Password: ${RABBITMQ_PASSWORD}
     healthcheck:
-      # RabbitMQ bağlantısı kopuksa ready kontrolü düşer.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
       interval: 15s
       timeout: 3s
@@ -661,7 +611,6 @@ services:
       Keycloak__InternalAuthority: http://keycloak:8080/auth/realms/gise
       Keycloak__PublicAuthority: http://localhost:8000/auth/realms/gise
       Keycloak__RequireHttpsMetadata: "false"
-      # PDF indirme adresleri appsettings'teki PublicEndpoint ile imzalanır.
       Storage__AccessKey: gise
       Storage__SecretKey: ${MINIO_ROOT_PASSWORD}
     healthcheck:
@@ -674,7 +623,6 @@ services:
       postgres:
         condition: service_healthy
 
-  # Saga'nın IssueTickets komutu: biletleri ve PDF'lerini çıkarır, PDF'i MinIO'ya yükler.
   ticket-command-worker:
     image: gise/ticket-command-worker:dev
     build:
@@ -688,7 +636,6 @@ services:
       Storage__AccessKey: gise
       Storage__SecretKey: ${MINIO_ROOT_PASSWORD}
     healthcheck:
-      # RabbitMQ bağlantısı kopuksa ready kontrolü düşer.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
       interval: 15s
       timeout: 3s
@@ -703,7 +650,6 @@ services:
       ticket-api:
         condition: service_healthy
 
-  # Ticket'ın outbox'ındaki olayları (TicketsIssued) Kafka'ya gönderir.
   ticket-outbox-worker:
     image: gise/ticket-outbox-worker:dev
     build:
@@ -714,7 +660,6 @@ services:
     environment:
       ConnectionStrings__Ticket: Host=postgres;Database=gise_ticket;Username=gise;Password=${POSTGRES_PASSWORD}
     healthcheck:
-      # Döngü asılı kalırsa (heartbeat eskirse) ready kontrolü düşer.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
       interval: 15s
       timeout: 3s
@@ -727,7 +672,6 @@ services:
       ticket-api:
         condition: service_healthy
 
-  # Catalog'un olaylarını Kafka'dan okur; iptalde biletleri geçersiz yapar, güncellemede bilgi ve PDF'leri yeniler.
   ticket-inbox-worker:
     image: gise/ticket-inbox-worker:dev
     build:
@@ -741,7 +685,6 @@ services:
       Storage__AccessKey: gise
       Storage__SecretKey: ${MINIO_ROOT_PASSWORD}
     healthcheck:
-      # Döngü asılı kalırsa (heartbeat eskirse) ready kontrolü düşer.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
       interval: 15s
       timeout: 3s
@@ -773,7 +716,6 @@ services:
       postgres:
         condition: service_healthy
 
-  # Catalog'un ve Ticket'ın olaylarını Kafka'dan okur; bilet, iptal ve tarih değişikliği e-postalarını gönderir.
   notification-inbox-worker:
     image: gise/notification-inbox-worker:dev
     build:
@@ -787,7 +729,6 @@ services:
       Smtp__Username: ${SMTP_USERNAME:-}
       Smtp__Password: ${SMTP_PASSWORD:-}
     healthcheck:
-      # Döngü asılı kalırsa (heartbeat eskirse) ready kontrolü düşer.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
       interval: 15s
       timeout: 3s
@@ -800,7 +741,6 @@ services:
       notification-api:
         condition: service_healthy
 
-  # Veritabanı yok; arama kayıtları Elasticsearch'te.
   search-api:
     image: gise/search-api:dev
     build:
@@ -820,7 +760,6 @@ services:
       elasticsearch:
         condition: service_healthy
 
-  # Arama dizinini Catalog'dan (etkinlikler) ve Reservation'dan (koltuk durumu) gRPC ile dakikada bir baştan kurar.
   search-sync-worker:
     image: gise/search-sync-worker:dev
     build:
@@ -830,10 +769,8 @@ services:
     init: true
     environment:
       Elasticsearch__Password: ${ELASTIC_PASSWORD}
-      # Catalog ve Reservation'ın gRPC uçlarını çağırırken kimlik: servis hesabı gise-svc-search (hesap adı ve token adresi appsettings'te).
       Keycloak__ServiceAuth__ClientSecret: ${SVC_SEARCH_CLIENT_SECRET:?deploy/.env içinde SVC_SEARCH_CLIENT_SECRET tanımlı olmalı}
     healthcheck:
-      # Döngü asılı kalırsa (heartbeat eskirse) ya da Elasticsearch'e ulaşılamazsa ready kontrolü düşer.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
       interval: 15s
       timeout: 3s
@@ -851,9 +788,6 @@ services:
       keycloak:
         condition: service_healthy
 
-  # Hesap ve kullanıcılar: giriş geçmişi (Keycloak olayları) ve admin'in rol verme/alma işleri. Veritabanı yok. Keycloak
-  # yönetim API'sini iki ayrı servis hesabıyla çağırır: gise-identity (yalnızca olay okuma) ve gise-identity-roles
-  # (kullanıcı arama, rol verme).
   identity-api:
     image: gise/identity-api:dev
     build:
@@ -877,7 +811,6 @@ services:
       keycloak:
         condition: service_healthy
 
-  # Denetim kayıtları sayfası (admin): logs-gise.audit akışını Elasticsearch'ten okur, yalnızca okuma hesabıyla (audit_reader).
   audit-api:
     image: gise/audit-api:dev
     build:
@@ -900,8 +833,6 @@ services:
       keycloak:
         condition: service_healthy
 
-  # Keycloak'ın giriş ve hesap güvenliği olaylarını (giriş, hatalı giriş, parola, e-posta, iki aşamalı doğrulama) 30 sn'de
-  # bir okuyup denetim loguna (logs-gise.audit) yazar.
   identity-audit-worker:
     image: gise/identity-audit-worker:dev
     build:
@@ -913,7 +844,6 @@ services:
       Keycloak__InternalAuthority: http://keycloak:8080/auth/realms/gise
       Keycloak__ServiceClientSecret: ${IDENTITY_CLIENT_SECRET}
     healthcheck:
-      # Döngü asılı kalırsa (heartbeat eskirse) ya da servis hesabıyla token alınamazsa ready kontrolü düşer.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
       interval: 15s
       timeout: 3s
@@ -923,11 +853,7 @@ services:
       keycloak:
         condition: service_healthy
 
-  # Sağlık paneli (Telgraf'taki healthcheck-api, bkz. tasarım 8): bütün servislerin /health ucunu 30 sn'de bir yoklar, altyapıyı
-  # (PostgreSQL, Kafka, RabbitMQ, Redis, MinIO, Keycloak, APISIX, Elasticsearch...) kendisi yoklar, Elasticsearch'te son 5
-  # dakikanın hata sayısını izler. Düşen ya da düzelen kalem Slack'e yazılır; admin sayfası (Yönetim → Sistem durumu) durumu
-  # buradan alır. Bağımsız konteyner: izlediği servisler çökünce kendisi de gitmesin. Bilerek depends_on yok: izlenenler
-  # sağlıksızken de açık olmalı, sağlıklı olmalarını beklerse tam gerektiği anda açılmaz.
+  # Bilerek depends_on yok: izlenenler sağlıksızken de açılmalı.
   healthcheck-api:
     image: gise/healthcheck-api:dev
     build:
@@ -936,19 +862,17 @@ services:
     restart: unless-stopped
     init: true
     ports:
-      # Panelin kendi arayüzü: yalnızca bu makineden (http://127.0.0.1:9095). Gateway'de rotası yok; admin sayfası yetkili
-      # /api/system/health ucunu kullanır.
+      # Panel arayüzü yalnızca 127.0.0.1'de; gateway'de rotası yok.
       - "127.0.0.1:9095:8080"
     environment:
       Keycloak__InternalAuthority: http://keycloak:8080/auth/realms/gise
       Keycloak__PublicAuthority: http://localhost:8000/auth/realms/gise
       Keycloak__RequireHttpsMetadata: "false"
-      # Salt okunur hesap (setup.sh: health_reader). Parola yanlışsa hata oranı kontrolü sağlıksız olur: sessizce körleşmez.
+      # Parola yanlışsa hata oranı kontrolü sağlıksız olur: sessizce körleşmez.
       Elasticsearch__Password: ${HEALTH_PASSWORD}
       Alerting__ErrorRate__WindowMinutes: 5
       Alerting__ErrorRate__Threshold: 10
-      # Slack: düştü ve düzeldi mesajları (SlackHealthNotifier). HEALTH_WEBHOOK_URL deploy/.env'de (gizli bilgi, repoya girmez);
-      # boşsa uyarı gitmez. Mesaj hangi ortamdan geldiğini söyler, kontrolün nedenini yazar ve paneli açacak bağlantıyı verir.
+      # Webhook gizli bilgi (deploy/.env); boşsa uyarı gitmez.
       Alerting__Slack__WebhookUrl: ${HEALTH_WEBHOOK_URL:-}
       Alerting__Environment: ${ALERT_ENVIRONMENT:-Development}
       Alerting__PanelUrl: ${HEALTH_PANEL_URL:-http://localhost:9095}
@@ -960,8 +884,6 @@ services:
       retries: 5
       start_period: 15s
 
-  # Denetim satırlarını (logs.audit, kim ne yaptı) kalıcı denetim veritabanına (gise_audit) yazar. Elasticsearch'e giden akışla
-  # (Logstash) aynı topic'i ayrı tüketici grubuyla okur. Veritabanının şemasını kendisi kurur (açılışta migration).
   audit-log-worker:
     image: gise/audit-log-worker:dev
     build:
@@ -972,7 +894,6 @@ services:
     environment:
       ConnectionStrings__Audit: Host=postgres;Database=gise_audit;Username=gise;Password=${POSTGRES_PASSWORD}
     healthcheck:
-      # Döngü asılı kalırsa (heartbeat eskirse) ya da veritabanına ulaşılamazsa ready kontrolü düşer.
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/health/ready"]
       interval: 15s
       timeout: 3s
@@ -984,7 +905,6 @@ services:
       kafka:
         condition: service_healthy
 
-  # Koltuk haritasının anlık güncellenmesi: Reservation'ın Redis yayınlarını SignalR'la tarayıcılara iletir. Kalıcı verisi yok.
   seatmap-api:
     image: gise/seatmap-api:dev
     build:
@@ -1017,7 +937,6 @@ services:
       retries: 5
       start_period: 5s
 
-  # APISIX'in route ve ayar deposu; dashboard'dan yapılan değişiklikler burada durur. Dışarıya açık değil.
   etcd:
     image: quay.io/coreos/etcd:v3.5.21
     restart: unless-stopped
@@ -1041,15 +960,13 @@ services:
     environment:
       APISIX_ADMIN_KEY: ${APISIX_ADMIN_KEY:?deploy/.env içinde APISIX_ADMIN_KEY tanımlı olmalı}
     ports:
-      # İçeride de 8000 (config.yaml node_listen): Keycloak'a doğru X-Forwarded-Port gitsin.
+      # Keycloak'a doğru X-Forwarded-Port gitsin diye içeride de 8000.
       - "8000:8000"
-      # Yönetim API'si ve dashboard (/ui/): yalnızca bu makineden.
       - "127.0.0.1:9180:9180"
     volumes:
       - ./apisix/config.yaml:/usr/local/apisix/conf/config.yaml:ro
     healthcheck:
-      # İmajda curl ve wget yok; bash'in /dev/tcp'siyle gateway'in kendi sağlık rotasına (seed.sh: gateway-health) GET. Rota
-      # etcd'den yüklendiği için bu aynı zamanda "APISIX ayakta ve route'ları görüyor" demek.
+      # İmajda curl yok: /dev/tcp ile gateway-health rotası denenir (etcd'yi de doğrular).
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000 && printf 'GET /gateway-health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && read -r status <&3 && [[ $$status == *' 200 '* ]]"]
       interval: 10s
       timeout: 3s
@@ -1063,7 +980,6 @@ services:
       client:
         condition: service_healthy
 
-  # Başlangıç route'larını etcd'ye yazar; sonrası dashboard'dan yönetilir (bkz. deploy/apisix/seed.sh).
   apisix-init:
     profiles: ["setup"]
     image: curlimages/curl:8.11.1

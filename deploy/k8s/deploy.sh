@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# Gişe'yi k3s kümesine kurar ya da günceller. Tekrar çalıştırılabilir; veri volume'larına dokunmaz.
-#
-# Kullanım:  ./deploy/k8s/deploy.sh <makinenin ev ağı IP'si>     (ilk kurulumda IP verilir, sonra yazılı kalır)
-# Ortam:     KUBECONFIG kümeyi göstermeli (README). İmajlar özel pakette ise GHCR_USER ve GHCR_TOKEN (read:packages) verilir.
+# Kullanım: ./deploy/k8s/deploy.sh <ev ağı IP'si> (IP yalnızca ilk kurulumda). Volume'lara dokunmaz.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -24,7 +21,7 @@ if [ -n "${GHCR_TOKEN:-}" ]; then
     --docker-username="${GHCR_USER:?GHCR_USER gerekli}" --docker-password="$GHCR_TOKEN" --dry-run=client -o yaml | kubectl apply -f -
 fi
 
-# İşler değişmez nesnelerdir: eskiler silinip yenisi çalıştırılır (tekrar çalıştırılabilir betikler).
+# Job'lar değiştirilemez: eskisi silinip yenisi çalıştırılır.
 kubectl -n gise delete job minio-init elastic-init apisix-init --ignore-not-found --wait=true
 
 kubectl kustomize --load-restrictor LoadRestrictionsNone $OVERLAY | kubectl apply -f -
@@ -42,7 +39,7 @@ kubectl -n gise wait --for=condition=complete job/minio-init job/elastic-init jo
 echo "Uygulamalar bekleniyor (ilk açılışta veritabanı şemaları kurulur, birkaç dakika sürebilir)..."
 kubectl -n gise rollout status deployment --timeout=900s || true
 
-# Yöneticilerde 2FA: API'ler şart koşar. Var olan kurulumda realm dosyası yeniden okunmadığı için burada kurulur.
+# API'ler 2FA şart koşar; var olan kurulumda realm dosyası yeniden okunmadığı için burada kurulur.
 ./keycloak-2fa.sh
 kubectl -n gise get pods
 echo

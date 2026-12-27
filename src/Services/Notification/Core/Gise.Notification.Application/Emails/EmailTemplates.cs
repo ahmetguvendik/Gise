@@ -4,8 +4,7 @@ using System.Text;
 
 namespace Gise.Notification.Application.Emails;
 
-// Bildirim e-postaları. Olaylardan gelen her değer HTML'e kodlanarak yazılır. Saatler etkinliğin yerel saatiyle
-// (Notification:TimeZone).
+// Olaylardan gelen her değer HTML'e kodlanır.
 public static class EmailTemplates
 {
     private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
@@ -88,7 +87,6 @@ public static class EmailTemplates
     private static string EventLine(DateTime startsAt, string venueName, string city, TimeZoneInfo timeZone)
         => $"<p>{FormatDate(startsAt, timeZone)}<br />{Encode(venueName)}, {Encode(city)}</p>";
 
-    // "20 Aralık 2026 Pazar, 20:00"
     private static string FormatDate(DateTime utc, TimeZoneInfo timeZone)
         => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), timeZone).ToString("d MMMM yyyy dddd, HH:mm", Turkish);
 

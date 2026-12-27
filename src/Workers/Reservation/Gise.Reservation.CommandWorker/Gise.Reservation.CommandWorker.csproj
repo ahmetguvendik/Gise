@@ -1,6 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <!-- Ayrı process: Order saga'sının RabbitMQ komutları (ReserveSeats, ReleaseSeats, ConfirmSeats). Koltukları Redis'te
-       tutar, bırakır ve satar; cevabı outbox'tan gönderir. Web host yalnızca sağlık ucu için. -->
   <ItemGroup>
     <ProjectReference Include="..\..\..\Shared\Gise.HealthChecks\Gise.HealthChecks.csproj" />
     <ProjectReference Include="..\..\..\Shared\Gise.Logging\Gise.Logging.csproj" />
@@ -12,7 +10,7 @@
   <ItemGroup>
     <PackageReference Include="MassTransit.EntityFrameworkCore" />
     <PackageReference Include="MassTransit.RabbitMQ" />
-    <!-- MassTransit.EntityFrameworkCore eski Relational sürümünü getiriyor; projenin kalanıyla aynı sürüme sabitlenir. -->
+    <!-- MassTransit eski Relational sürümünü getiriyor; sürüm sabitlenir. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
   </ItemGroup>

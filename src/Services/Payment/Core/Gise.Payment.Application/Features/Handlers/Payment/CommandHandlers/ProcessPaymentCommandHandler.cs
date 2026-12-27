@@ -32,8 +32,7 @@ public sealed class ProcessPaymentCommandHandler : IRequestHandler<ProcessPaymen
 
     public async Task<ProcessPaymentResponse> Handle(ProcessPaymentCommand request, CancellationToken cancellationToken)
     {
-        // Aynı deneme ikinci kez gelirse sağlayıcıya yeniden gidilmez, ilk sonuç döner. Cevabı gelmemiş deneme (Pending)
-        // sağlayıcıya aynı kimlikle yeniden sorulur.
+        // Tekrar gelen deneme ilk sonucu döner; Pending olan aynı kimlikle yeniden sorulur.
         var payment = await _paymentRepository.GetForUpdateAsync(request.PaymentId, cancellationToken);
         if (payment is not null && payment.Status != PaymentStatus.Pending)
             return ToResponse(payment);
@@ -53,7 +52,7 @@ public sealed class ProcessPaymentCommandHandler : IRequestHandler<ProcessPaymen
         var now = _timeProvider.GetUtcNow().UtcDateTime;
         var orderPayment = await _orderPaymentRepository.GetForUpdateAsync(request.OrderId, cancellationToken);
 
-        // Sipariş bu arada kapandıysa (RefundPayment önce işlendiyse) para çekilmez.
+        // RefundPayment önce işlendiyse para çekilmez.
         if (orderPayment?.ClosedAt is not null)
         {
             payment.Status = PaymentStatus.Cancelled;
@@ -69,7 +68,7 @@ public sealed class ProcessPaymentCommandHandler : IRequestHandler<ProcessPaymen
             case PaymentProviderOutcome.Approved:
                 payment.Status = PaymentStatus.Succeeded;
                 payment.CompletedAt = now;
-                // İade aynı anda işleniyorsa ikisi bu satırda çakışır; yeniden denenen taraf diğerinin sonucunu görür.
+                // Aynı anda iade işlenirse bu satırda çakışır; yeniden deneyen sonucu görür.
                 if (orderPayment is null)
                     await _orderPaymentRepository.AddAsync(new OrderPayment { Id = request.OrderId, PaidPaymentId = payment.Id }, cancellationToken);
                 else
@@ -82,7 +81,7 @@ public sealed class ProcessPaymentCommandHandler : IRequestHandler<ProcessPaymen
                 payment.CompletedAt = now;
                 break;
 
-            // Cevap gelmedi: deneme Pending kalır, Order'a cevap gitmez; sonucu saga'nın zaman aşımı belirler.
+            // Cevap yok: deneme Pending kalır, sonucu saga'nın zaman aşımı belirler.
             case PaymentProviderOutcome.NoResponse:
                 break;
         }

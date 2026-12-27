@@ -67,7 +67,6 @@ public sealed class VenueRepository : IVenueRepository
         => _context.Venues
             .AsNoTracking()
             .Include(v => v.Sections).ThenInclude(s => s.Seats)
-            // Tek sorguda bölümler × koltuklar kartezyen çarpımı oluşmasın.
             .AsSplitQuery()
             .FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
 }

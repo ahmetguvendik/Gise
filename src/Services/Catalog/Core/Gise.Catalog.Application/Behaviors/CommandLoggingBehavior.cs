@@ -10,12 +10,7 @@ using Serilog.Events;
 
 namespace Gise.Catalog.Application.Behaviors;
 
-// "Kim ne yaptı" kaydı (bkz. tasarım 8; Telgraf'taki CommandLoggingBehavior). Her command bitince tek satır: kim (actor.id
-// ve actor.roles istekten gelir; worker'daki sistem adımlarında boştur, Logstash "system" yazar), ne (event.action), hangi
-// kayıt (komut ve yanıttaki kimlikler, target.*), ne değişti (ChangeAuditInterceptor) ve sonuç. Telgraf'tan farkı:
-// başarısız denemeler de yazılır (event.outcome failure, error.code). event.dataset "gise.audit": Logstash bu satırları
-// 1 yıl saklanan ayrı akışa yazar. Query'ler yazılmaz. ValidationBehavior'dan önce kayıtlı: doğrulamaya takılan deneme de
-// görünür.
+// Her command için tek denetim satırı, başarısızlar dahil (bkz. tasarım 8).
 public sealed partial class CommandLoggingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
@@ -57,7 +52,7 @@ public sealed partial class CommandLoggingBehavior<TRequest, TResponse> : IPipel
                 ? (appException.ErrorCode, appException.StatusCode)
                 : (ErrorCodes.General.InternalError, 500);
 
-            // StatusCode: istemcinin aldığı yanıt (Logstash http.response.status_code yapar; worker'da kaldırır).
+            // StatusCode'u Logstash http.response.status_code yapar.
             using (LogContext.Push(new AuditFieldsEnricher(action, request, response: null, errorCode)))
             {
                 _logger.LogWarning("{Command:l} başarısız: {ErrorCode:l} ({StatusCode}, {ElapsedMs} ms).",
@@ -86,7 +81,6 @@ public sealed partial class CommandLoggingBehavior<TRequest, TResponse> : IPipel
         return response;
     }
 
-    // Aynı değişiklik birden çok satırda olabilir (bir siparişin koltukları): bir kez, adediyle yazılır.
     private static string Summarize(IReadOnlyList<string> changes) => string.Join(" | ", changes
         .GroupBy(change => change)
         .Select(group => group.Count() == 1 ? group.Key : $"{group.Key} (×{group.Count()})"));
@@ -117,7 +111,6 @@ public sealed partial class CommandLoggingBehavior<TRequest, TResponse> : IPipel
 
             foreach (var source in _sources)
             {
-                // Bazı command'lar yalnızca yeni kaydın kimliğini döner.
                 if (source is Guid id)
                 {
                     logEvent.AddPropertyIfAbsent(factory.CreateProperty($"target.{_entity}.id", id));
@@ -137,14 +130,13 @@ public sealed partial class CommandLoggingBehavior<TRequest, TResponse> : IPipel
                     if (value is null)
                         continue;
 
-                    // Command önce geliyor: aynı alan için command'daki değer kazanır.
+                    // Command'daki değer kazanır.
                     logEvent.AddPropertyIfAbsent(factory.CreateProperty(fieldName, value));
                 }
             }
         }
 
-        // Yalnızca kimlikler, etkinlik başlığı ve mekân adı: e-posta, kişi adı, kart ve bilet kodu hiç eşlenmez. "Name"
-        // yalnızca mekânda; bilet aktarımındaki "Name" yeni sahibin adı.
+        // Yalnızca kimlikler, başlık ve mekân adı eşlenir; kişisel veri ve bilet kodu asla.
         private string? MapName(string propertyName) => propertyName switch
         {
             "Id" => $"target.{_entity}.id",
@@ -160,7 +152,6 @@ public sealed partial class CommandLoggingBehavior<TRequest, TResponse> : IPipel
             _ => null
         };
 
-        // Fiilden sonraki ilk sözcük: "SetEventPoster" → "event", "UpdateVenueLayout" → "venue", "CheckInTicket" → "ticket".
         private static string EntityOf(string action)
         {
             var words = PascalCaseWord().Matches(action).Select(match => match.Value).ToArray();

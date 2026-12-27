@@ -26,13 +26,12 @@ public sealed class TicketConfiguration : IEntityTypeConfiguration<Domain.Entiti
 
         builder.HasIndex(t => t.Code).IsUnique();
 
-        // Aynı etkinlikte aynı koltuğa iptal edilmemiş ikinci bir bilet çıkamaz.
+        // Çift biletin veritabanı güvencesi.
         builder.HasIndex(t => new { t.EventId, t.SeatId })
             .IsUnique()
             .HasFilter($"status <> '{TicketStatus.Cancelled}'");
 
         builder.HasIndex(t => t.OrderId);
-        // "Biletlerim" sorgusu için.
         builder.HasIndex(t => new { t.CustomerId, t.EventStartsAt });
     }
 }

@@ -3,8 +3,7 @@ using Gise.AuditLog.Worker;
 
 namespace Gise.AuditLog.UnitTests;
 
-// Kafka'daki gerçek ECS satırlarının (Elastic.CommonSchema.Serilog) kolonlara çevrilmesi. Örnekler canlı akıştan alınıp
-// kısaltıldı: bilinen alanlar iç içe, diğerleri labels/metadata altında düz anahtarla.
+// Örnekler canlı akıştan alınıp kısaltıldı.
 public sealed class AuditRecordMapperTests
 {
     private static readonly DateTime KafkaTime = new(2026, 11, 12, 18, 0, 0, DateTimeKind.Utc);

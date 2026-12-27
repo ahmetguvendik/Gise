@@ -1,4 +1,4 @@
-# tier=app olan tüm Deployment'lara uygulanır (kustomization.yaml'daki hedef seçici).
+# tier=app olan tüm Deployment'lara uygulanır (kustomization.yaml).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -8,15 +8,14 @@ spec:
     spec:
       # Kubernetes'in KAFKA_PORT, POSTGRES_PORT gibi servis ortam değişkenleri uygulama ayarlarıyla karışmasın.
       enableServiceLinks: false
-      # Compose'ta olduğu gibi tek süreç görünümü; uygulama süreçleri birbirini görmez ama pod içi araçlar çalışır.
+      # Compose'taki init: true karşılığı: .NET PID 1 olmaz, çökünce asılı kalmaz.
       shareProcessNamespace: true
       imagePullSecrets:
         - name: ghcr-pull
       containers:
         - name: app
           imagePullPolicy: Always
-          # Bu küme staging ortamı: appsettings.Staging.json yüklenir (dış adresler orada). Web uygulamaları
-          # ASPNETCORE_ENVIRONMENT'ı, işçi servisler DOTNET_ENVIRONMENT'ı okur.
+          # Staging: appsettings.Staging.json; web ASPNETCORE_, worker DOTNET_ENVIRONMENT okur.
           env:
             - { name: ASPNETCORE_ENVIRONMENT, value: Staging }
             - { name: DOTNET_ENVIRONMENT, value: Staging }

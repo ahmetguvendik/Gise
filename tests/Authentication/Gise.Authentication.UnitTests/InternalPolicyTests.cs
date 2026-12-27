@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Gise.Authentication.UnitTests;
 
-// Sunucu tarafındaki izin listesi: RPC yalnızca adı verilen servis hesaplarına açık; çağıran token'daki "azp"den tanınır.
 public sealed class InternalPolicyTests
 {
     private static IAuthorizationService Service()

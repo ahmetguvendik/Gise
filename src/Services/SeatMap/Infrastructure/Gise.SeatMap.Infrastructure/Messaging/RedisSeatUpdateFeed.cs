@@ -6,9 +6,7 @@ using StackExchange.Redis;
 
 namespace Gise.SeatMap.Infrastructure.Messaging;
 
-// Redis kanalı SeatsChanged.Channel. Her seatmap-api kopyası kendisi abone olur ve mesajı yalnızca kendi bağlantılarına
-// iletir; kanal mesajı bütün kopyalara dağıttığı için SignalR backplane'i gerekmez. Bağlantı koparsa StackExchange.Redis
-// yeniden bağlanıp aboneliği yeniler; aradaki mesajlar kaybolur (tarayıcı haritayı yeniden yükleyince düzelir).
+// Kanal mesajı her kopyaya dağıtır: SignalR backplane'i gerekmez.
 public sealed class RedisSeatUpdateFeed : ISeatUpdateFeed
 {
     private readonly IConnectionMultiplexer _redis;

@@ -5,7 +5,7 @@ namespace Gise.Audit.Application.Validators;
 
 public sealed class SearchAuditRecordsQueryValidator : AbstractValidator<SearchAuditRecordsQuery>
 {
-    // Elasticsearch ilk 10.000 kaydın ötesine sayfalamaz; süzgeçle daraltmak gerekir.
+    // Elasticsearch ilk 10.000 kaydın ötesine sayfalamaz.
     private const int MaxWindow = 10_000;
 
     public SearchAuditRecordsQueryValidator()

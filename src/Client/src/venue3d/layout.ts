@@ -1,15 +1,7 @@
 import { compareRows } from '../lib/rows'
 import type { SectionZone, VenueType } from '../types'
 
-// 3D salonun yerleşim hesabı: koltukların, basamakların (teraslar) ve katların yeri. Saf matematik; three.js'e dokunmaz.
-//
-// Eksenler (metre): sahnenin ön kenarının ortası (0, 0, 0). Sahne -z yönünde uzanır; seyirci +z tarafında oturur ve -z'ye
-// bakar. x seyircinin sağı, y yukarı. Açı 0 sahnenin tam karşısıdır (+z); artan açı seyircinin sağına döner.
-//
-// Bölümler "yay" üzerinde dizilir: her sıra bir odak noktasının çevresinde, sıra arttıkça büyüyen yarıçapta durur. Odak çok
-// uzakta olursa sıralar düz (konser salonu), yakınsa kavisli (amfi) olur; arenada üst katlar sahanın etrafını tam saran
-// bir halkadır. Aynı kattaki bölümler yön sırasına göre (sol dış → sol çapraz → orta → sağ çapraz → sağ dış) yan yana
-// dizilir, aralarına koridor kalır; yay sığmazsa yarıçap büyür.
+// Metre; sahne ön kenarının ortası (0,0,0), seyirci +z'de, x seyircinin sağı, açı 0 sahnenin karşısı.
 
 export type RGB = readonly [number, number, number]
 type V3 = [number, number, number]
@@ -46,11 +38,8 @@ export interface PlacedSeat {
 }
 
 export interface SectionSpot {
-  /** Etiketin duracağı yer: bölümün üstü. */
   anchor: V3
-  /** Kameranın bakacağı yer: bölümün ortası. */
   center: V3
-  /** Bölümü ekrana sığdırmak için gereken açıklığın yarıçapı. */
   radius: number
 }
 
@@ -60,7 +49,6 @@ export interface TerraceMesh {
   colors: number[]
 }
 
-/** Salonun dış kabuğu: duvarlar ya da tribün halkasının sınırı. */
 export interface Shell {
   kind: 'box' | 'ring'
   halfWidth: number
@@ -88,15 +76,11 @@ export const STAGES: Record<VenueType, { width: number; depth: number; height: n
 }
 
 interface Style {
-  /** Aynı sıradaki iki koltuğun arası. */
   seatPitch: number
-  /** İki sıranın arası. */
   rowPitch: number
-  /** Yan yana bloklar arasındaki koridor. */
   aisle: number
-  /** Koltukların baktığı noktanın sahnenin arkasındaki uzaklığı: büyüdükçe sıralar daha düz bakar. */
+  /** Büyüdükçe sıralar daha düz bakar. */
   faceDepth: number
-  /** Sahnenin önünden ilk sıraya uzaklık (orkestra çukuru, önlük). */
   firstRow: number
 }
 
@@ -112,14 +96,14 @@ const SEAT_WIDTH = 0.5
 const EDGE_PAD = 0.18
 const MAX_LEVEL = 2
 
-// Doğrusal renk uzayında: koyu, sıcak betonlar. Bölüm rengi yalnızca sahneye bakan yüze karışır.
+// Doğrusal renk uzayında.
 const COLOR_TOP: RGB = [0.06, 0.045, 0.035]
 const COLOR_SIDE: RGB = [0.025, 0.019, 0.015]
 const COLOR_COLUMN: RGB = [0.05, 0.04, 0.034]
 
 const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 
-/** Üçgen ağı biriktirici; yüzler verilen dışa bakış yönüne göre sarılır. */
+/** Yüzler verilen dışa bakış yönüne göre sarılır. */
 class MeshBuilder {
   readonly positions: number[] = []
   readonly normals: number[] = []
@@ -152,7 +136,6 @@ class MeshBuilder {
     }
   }
 
-  /** Bir odağın çevresindeki yay biçimli basamak: üst yüzey, sahneye bakan yüz, arka yüz ve iki uç. */
   arcStep(fz: number, r0: number, r1: number, a0: number, a1: number, yBottom: number, yTop: number, front: RGB) {
     const segments = Math.max(1, Math.ceil(((a1 - a0) * (r0 + r1)) / 2 / 2.2))
     const at = (r: number, a: number, y: number): V3 => [r * Math.sin(a), y, fz + r * Math.cos(a)]
@@ -172,7 +155,6 @@ class MeshBuilder {
     this.quad(at(r0, a1, yBottom), at(r1, a1, yBottom), at(r1, a1, yTop), at(r0, a1, yTop), tangent(a1), COLOR_SIDE)
   }
 
-  /** Yükseltilmiş plakayı taşıyan kare kolon (yerden `yTop`a). */
   column(x: number, z: number, yTop: number) {
     const h = 0.28
     const p = (dx: number, dz: number, y: number): V3 => [x + dx, y, z + dz]
@@ -182,7 +164,7 @@ class MeshBuilder {
     this.quad(p(h, -h, 0), p(h, h, 0), p(h, h, yTop), p(h, -h, yTop), [1, 0, 0], COLOR_COLUMN)
   }
 
-  /** Eksenlere hizalı basamak: düz salon sırası (wallSide 0, ön yüz sahneye) ya da yan loca (±1: duvarın yönü, ön yüz odaya). */
+  /** wallSide 0: düz salon sırası; ±1: yan loca (duvarın yönü). */
   boxStep(cx: number, cz: number, sx: number, sz: number, yBottom: number, yTop: number, front: RGB, wallSide: number) {
     const hx = sx / 2
     const hz = sz / 2
@@ -211,27 +193,20 @@ interface Context {
   tints: RGB[]
   seats: PlacedSeat[]
   mesh: MeshBuilder
-  /** Amfi ve arenada tribün halkasının merkezinin z'si (kabuk için). */
   ringZ: number
 }
 
 interface LevelPlan {
   level: number
-  /** Yayların odağının z'si. */
   focusZ: number
-  /** İlk sıranın yarıçapı. */
   r0: number
-  /** İlk sıranın yüksekliği. */
   baseY: number
-  /** Her sıranın bir öncekinden ne kadar yüksekte durduğu. */
   rise: number
-  /** Bu kattaki bölümlerin kaplayabileceği en geniş açı. */
   maxSpan: number
   rows: number
   depth: number
-  /** Basamaklar yere kadar dolu mu (tribün, amfi), yoksa kolonlar üstünde mi duruyor (balkon). */
   solid: boolean
-  /** Bölgelerin olması gereken açıları: üst katlar alt katlarla hizalı kalsın. Yoksa bloklar yan yana dizilir. */
+  /** Üst katlar alt katlarla hizalı kalsın diye bölge açıları. */
   anchors?: Partial<Record<SectionZone, number>>
 }
 
@@ -250,7 +225,6 @@ const rowWidth = (count: number, style: Style) => (count - 1) * style.seatPitch 
 const heightAt = (plan: LevelPlan, radius: number, style: Style) =>
   plan.baseY + plan.rise * Math.max(0, Math.min((radius - plan.r0) / style.rowPitch, plan.rows - 1))
 
-/** Tiyatro ve konser salonunda yan bölümler yan duvar boyunca localara, kat üstüne konur. */
 const hasBoxes = (type: VenueType) => type === 'Theater' || type === 'ConcertHall'
 
 /** Arka bölgeler yalnızca arenada vardır; diğer tiplerde en yakın yana, ortaya katılır. */
@@ -291,12 +265,9 @@ function addSeat(ctx: Context, section: number, row: string, seat: SceneSeatInpu
 const tintOf = (ctx: Context, section: number): RGB => ctx.tints[section % Math.max(1, ctx.tints.length)] ?? [0.5, 0.5, 0.5]
 const frontColor = (ctx: Context, section: number) => mix(COLOR_SIDE, tintOf(ctx, section), 0.4)
 
-// --- Düz salon ---------------------------------------------------------------------------------------------------------
-
 type Column = 'Left' | 'Center' | 'Right'
 const COLUMNS: Column[] = ['Left', 'Center', 'Right']
 
-// Bölümler sol, orta ve sağ sütunlara girer; her sütunda sahneden arkaya sıralanır, sütunlar arasında koridor kalır.
 function layoutHall(ctx: Context) {
   const { style, mesh } = ctx
   const columns: Record<Column, number[]> = { Left: [], Center: [], Right: [] }
@@ -305,7 +276,6 @@ function layoutHall(ctx: Context) {
     Math.max(0, ...indices.flatMap((si) => ctx.sections[si].rows.map((row) => rowWidth(row.seats.length, style) + 0.4)))
   const width = { Left: widthOf(columns.Left), Center: widthOf(columns.Center), Right: widthOf(columns.Right) }
   const used = COLUMNS.filter((column) => columns[column].length > 0)
-  // Orta sütun yoksa sol ve sağ, tek bir koridorun iki yanına oturur; tek sütun varsa ortada durur.
   const middle = width.Center > 0 ? width.Center / 2 + style.aisle : style.aisle / 2
   const centers: Record<Column, number> =
     used.length === 1 ? { Left: 0, Center: 0, Right: 0 } : { Left: -(middle + width.Left / 2), Center: 0, Right: middle + width.Right / 2 }
@@ -329,8 +299,6 @@ function layoutHall(ctx: Context) {
   }
 }
 
-// --- Katlı salonlar -------------------------------------------------------------------------------------------------------
-
 interface Floor {
   zEnd: number
   halfWidth: number
@@ -352,7 +320,6 @@ function makePlan(ctx: Context, level: number, rows: number, prev: LevelPlan | u
   }
   if (type === 'Amphitheater') {
     if (!prev) return { level, focusZ: -3, r0: 3 + style.firstRow, baseY: 0.3, rise: 0.32, maxSpan: 3.5, rows, depth, solid: true, anchors: AMPHITHEATER_ANCHORS }
-    // Üst sıralar alttakilerin devamıdır; arada dolaşma yolu kalır.
     return {
       level,
       focusZ: prev.focusZ,
@@ -366,7 +333,7 @@ function makePlan(ctx: Context, level: number, rows: number, prev: LevelPlan | u
       anchors: AMPHITHEATER_ANCHORS,
     }
   }
-  // Arena: 0. kat saha (sahnenin önünde düz), üst katlar sahayı ve sahneyi saran halka.
+  // Arena: 0. kat saha, üst katlar sahayı ve sahneyi saran halka.
   if (!prev) return { level, focusZ: -30, r0: 30 + style.firstRow, baseY: 0.05, rise: 0, maxSpan: 1.9, rows, depth, solid: true }
   if (prev.level === 0) {
     const stageDepth = STAGES.Arena.depth
@@ -402,11 +369,7 @@ interface Item {
 const LEFT_ORDER: SectionZone[] = ['CenterLeft', 'Left', 'BehindLeft']
 const RIGHT_ORDER: SectionZone[] = ['CenterRight', 'Right', 'BehindRight']
 
-/**
- * Blokları orta etrafında dizer: orta ortada, sol ve sağ kollar dışa doğru, arka bölge tam karşıda. `anchors` verilirse
- * her bölge o açıya yerleşir (üst katlar alttakilerin hizasında durur), sığmayan bölge dışa itilir; verilmezse bloklar
- * aralarında yalnızca koridor bırakarak yan yana dizilir.
- */
+/** anchors verilirse bölgeler o açılara yerleşir, sığmayan dışa itilir. */
 function pack(items: Item[], gap: number, anchors?: Partial<Record<SectionZone, number>>) {
   const angles = new Map<number, number>()
   const inZone = (zone: SectionZone) => items.filter((item) => item.zone === zone)
@@ -420,7 +383,7 @@ function pack(items: Item[], gap: number, anchors?: Partial<Record<SectionZone, 
     cursor += 2 * item.half + gap
   }
 
-  // sign -1: sol kol, +1: sağ kol. Gruplar içten dışa dizilir; edge en dış kenarın açısıdır (işaretli).
+  // sign -1: sol kol, +1: sağ kol.
   const sweep = (order: SectionZone[], sign: -1 | 1) => {
     let edge = sign * (middle.length > 0 ? middleWidth / 2 : 0)
     let first = middle.length === 0
@@ -462,7 +425,7 @@ function placeFan(ctx: Context, plan: LevelPlan, indices: number[]) {
       0,
     )
 
-  // Bloklar sığmıyorsa yarıçap büyütülür; açılar yarıçapla ters orantılı olduğundan birkaç adımda oturur.
+  // Açılar yarıçapla ters orantılı: sığmazsa yarıçap birkaç adımda büyütülür.
   let packed = pack([], 0)
   for (let attempt = 0; ; attempt++) {
     const gap = style.aisle / (plan.r0 + plan.depth / 2)
@@ -490,7 +453,6 @@ function placeFan(ctx: Context, plan: LevelPlan, indices: number[]) {
       const half = (rowWidth(count, style) / 2 + EDGE_PAD) / radius
       const bottom = plan.solid ? 0 : y - 0.6
       mesh.arcStep(plan.focusZ, radius - style.rowPitch / 2, radius + style.rowPitch / 2, center - half, center + half, bottom, y, front)
-      // Balkonu taşıyan kolonlar: ilk ve son sıranın kenarında, yaklaşık 5 m arayla.
       if (!plan.solid && (r === 0 || r === section.rows.length - 1)) {
         const edge = r === 0 ? radius - style.rowPitch / 2 - 0.35 : radius + style.rowPitch / 2 + 0.35
         const columns = Math.max(2, Math.ceil((2 * half * edge) / 5))
@@ -503,7 +465,6 @@ function placeFan(ctx: Context, plan: LevelPlan, indices: number[]) {
   }
 }
 
-/** Yan localar: yan duvar boyunca, sahneye yakın uçtan başlayıp geriye doğru dizilir; sıralar duvara doğru yükselir. */
 function placeBoxes(ctx: Context, plan: LevelPlan, indices: number[], wallX: number) {
   const { sections, mesh } = ctx
   const boxPitch = 0.62
@@ -558,8 +519,6 @@ function layoutTiered(ctx: Context) {
   }
 }
 
-// --- Sonuç ---------------------------------------------------------------------------------------------------------------------
-
 function shellOf(ctx: Context): Shell {
   const { type, seats } = ctx
   const reach = (list: PlacedSeat[], center: number) => Math.max(0, ...list.map((seat) => Math.hypot(seat.x, seat.z - center)))
@@ -567,7 +526,6 @@ function shellOf(ctx: Context): Shell {
   const halfWidth = Math.max(11, Math.max(0, ...seats.map((seat) => Math.abs(seat.x))) + 2.5)
   if (type === 'Amphitheater') return { kind: 'ring', halfWidth, zBack, ringZ: ctx.ringZ, ringRadius: reach(seats, ctx.ringZ) + 3 }
   if (type === 'Arena') {
-    // Halka üst katların odağında; yarıçap, o katlardaki en uzak koltuğa göre (kat yoksa tüm koltuklara göre).
     const upper = seats.filter((seat) => ctx.sections[seat.section].level > 0)
     return { kind: 'ring', halfWidth, zBack, ringZ: ctx.ringZ, ringRadius: reach(upper.length > 0 ? upper : seats, ctx.ringZ) + 2.5 }
   }
@@ -588,7 +546,6 @@ function spotsOf(ctx: Context): SectionSpot[] {
   })
 }
 
-/** `tints` bölümlerin renkleri (sırayla); basamakların ön yüzü bu renge boyanır. */
 export function layoutVenue(type: VenueType, input: SceneSectionInput[], tints: RGB[]): VenueLayout {
   const ctx: Context = {
     type,

@@ -10,14 +10,12 @@ import { Poster } from './Poster'
 
 interface Props {
   event: EventDetail
-  /** Yönetici yetkisiyle yapılan değişiklik: 2FA kodu sorulur. */
   needsTwoFactor: boolean
   onSaved: () => void
 }
 
 const typeLabel = (contentType: string) => contentType.replace('image/', '').toUpperCase()
 
-// Dosya seçilince hemen yüklenir ve etkinliğe bağlanır; ayrı bir kaydet düğmesi yok.
 export function PosterForm({ event, needsTwoFactor, onSaved }: Props) {
   const { verify, isVerified, withTwoFactor } = useTwoFactor()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -79,7 +77,6 @@ export function PosterForm({ event, needsTwoFactor, onSaved }: Props) {
     )
   }
 
-  // Kod gerekiyorsa sorar; tamamlanmazsa hatayı gösterir.
   const verified = async () => {
     setError(null)
     setNotice(null)
@@ -92,8 +89,7 @@ export function PosterForm({ event, needsTwoFactor, onSaved }: Props) {
     }
   }
 
-  // Kod dosya penceresinden önce sorulur: dosya seçildikten sonra tarayıcı 2FA penceresini engelleyebilir. Doğrulamadan
-  // sonra dosya penceresi kendiliğinden açılamaz (tıklamanın süresi geçer); düğmeye yeniden basılır.
+  // Kod dosya penceresinden önce sorulur; sonrasında pencere kendiliğinden açılamaz.
   const pick = async () => {
     if (!needsTwoFactor || isVerified()) inputRef.current?.click()
     else if (await verified()) setNotice('Doğrulandı. Şimdi dosyayı seçebilirsiniz.')

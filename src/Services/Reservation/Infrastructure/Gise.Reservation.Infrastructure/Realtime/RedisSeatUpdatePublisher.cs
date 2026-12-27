@@ -6,7 +6,6 @@ using StackExchange.Redis;
 
 namespace Gise.Reservation.Infrastructure.Realtime;
 
-// Koltuk kilitleriyle aynı Redis bağlantısı; kanal SeatsChanged.Channel, gövde JSON.
 public sealed class RedisSeatUpdatePublisher : ISeatUpdatePublisher
 {
     private readonly IConnectionMultiplexer _redis;

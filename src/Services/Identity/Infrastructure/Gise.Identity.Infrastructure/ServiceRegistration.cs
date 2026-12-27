@@ -10,12 +10,9 @@ public static class ServiceRegistration
 {
     public const string HttpClientName = "keycloak";
 
-    // Servis hesapları (KeycloakServiceToken örnekleri, anahtarlı kayıt).
     public const string EventsAccount = "events";
     public const string RolesAccount = "roles";
 
-    // Keycloak'ın olay kaydı: identity-api (giriş geçmişi) ve identity-audit-worker (denetim logu) okur, gise-identity
-    // hesabıyla (yalnızca view-events). Ayarlar appsettings'teki Keycloak bölümünden; gizli anahtar compose'dan gelir.
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
         var keycloak = configuration.GetRequiredSection("Keycloak");
@@ -29,8 +26,7 @@ public static class ServiceRegistration
         return services;
     }
 
-    // Rol yönetimi: yalnızca identity-api, ayrı gise-identity-roles hesabıyla (kullanıcı arama ve manage-users). Worker
-    // bunu çağırmaz; anahtar ona hiç verilmez.
+    // Yalnızca identity-api: worker'a bu hesabın anahtarı verilmez.
     public static IServiceCollection AddRoleAdministration(this IServiceCollection services, IConfiguration configuration)
     {
         var keycloak = configuration.GetRequiredSection("Keycloak");

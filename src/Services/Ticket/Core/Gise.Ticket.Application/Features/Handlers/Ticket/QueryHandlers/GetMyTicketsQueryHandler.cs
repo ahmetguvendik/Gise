@@ -10,10 +10,10 @@ namespace Gise.Ticket.Application.Features.Handlers.Ticket.QueryHandlers;
 
 public sealed class GetMyTicketsQueryHandler : IRequestHandler<GetMyTicketsQuery, IReadOnlyList<GetMyTicketsResponse>>
 {
-    // Biletin kendi durumu değil: gönderenin gözünden "başkasına aktarıldı".
+    // Biletin durumu değil, gönderenin gördüğü.
     private const string TransferredStatus = "Transferred";
 
-    // Biletin kendi durumu değil: okutulmamış ama kapı kapandı (etkinlik geçti); bilet artık kullanılamaz.
+    // Biletin durumu değil: kapı kapanmış, bilet artık kullanılamaz.
     private const string ExpiredStatus = "Expired";
 
     private readonly ITicketRepository _ticketRepository;
@@ -46,9 +46,8 @@ public sealed class GetMyTicketsQueryHandler : IRequestHandler<GetMyTicketsQuery
         {
             var deadline = TicketTransferRules.Deadline(t, _cutoffHours);
             var open = t.Status == TicketStatus.Valid && now < deadline;
-            // Süresi dolan aktarım düşmüş sayılır; bilet sahibinde kalır.
             var transfer = open ? pending.GetValueOrDefault(t.Id) : null;
-            // Kapıdaki kuralla aynı an: okutma penceresi kapandıysa geçerli bilet artık kullanılamaz.
+            // Kapıdaki okutma penceresiyle aynı kural.
             var expired = t.Status == TicketStatus.Valid && now >= _window.ClosesAt(t.EventStartsAt);
 
             return new GetMyTicketsResponse
@@ -76,7 +75,7 @@ public sealed class GetMyTicketsQueryHandler : IRequestHandler<GetMyTicketsQuery
             };
         });
 
-        // Başkasına aktardığı biletler de listede kalır (sipariş sayfasında da); kodu verilmez, kapıdan girmek alıcının hakkı.
+        // Aktarılan bilet listede kalır ama kodu verilmez.
         var given = (await _transferRepository.GetAcceptedFromCustomerAsync(request.CustomerId, request.OrderId, cancellationToken))
             .Select(x => new GetMyTicketsResponse
             {
@@ -97,7 +96,7 @@ public sealed class GetMyTicketsQueryHandler : IRequestHandler<GetMyTicketsQuery
                 TransferDeadline = TicketTransferRules.Deadline(x.Ticket, _cutoffHours)
             });
 
-        // Repository'nin sırası: en yakın etkinlik önce, sonra bölüm, sıra ve koltuk.
+        // Birleşince repository'nin sırası yeniden kurulur.
         return owned.Concat(given)
             .OrderBy(t => t.EventStartsAt)
             .ThenBy(t => t.SectionName)

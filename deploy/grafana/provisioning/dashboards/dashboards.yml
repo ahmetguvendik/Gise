@@ -1,5 +1,4 @@
-# Panolar depoda dosya olarak durur (deploy/grafana/dashboards/*.json), Grafana'ya salt okunur bağlanır: "pano kod olarak".
-# Değiştirmek için JSON'u düzenleyin; arayüzde "Farklı kaydet" ile kopyası alınıp denenebilir.
+# Pano değişikliği deploy/grafana/dashboards/*.json dosyalarında yapılır.
 apiVersion: 1
 
 providers:

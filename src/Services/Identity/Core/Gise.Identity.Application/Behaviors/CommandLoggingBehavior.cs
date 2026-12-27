@@ -8,11 +8,7 @@ using Serilog.Events;
 
 namespace Gise.Identity.Application.Behaviors;
 
-// "Kim ne yaptı" kaydı (bkz. tasarım 8; diğer servislerdeki CommandLoggingBehavior'ın veritabanısız hâli). Her command
-// bitince tek satır: kim (actor.id ve actor.roles istekten), ne (event.action, ör. "GrantRole"), kime (target.user.id),
-// hangi rol (target.role.name) ve sonuç. Başarısız denemeler de yazılır (event.outcome failure, error.code).
-// event.dataset "gise.audit": satır 1 yıl saklanan denetim akışına gider. Query'ler yazılmaz. ValidationBehavior'dan önce
-// kayıtlı: doğrulamaya takılan deneme de görünür.
+// Her command için tek denetim satırı, başarısızlar dahil (bkz. tasarım 8).
 public sealed class CommandLoggingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
@@ -47,7 +43,7 @@ public sealed class CommandLoggingBehavior<TRequest, TResponse> : IPipelineBehav
                 ? (appException.ErrorCode, appException.StatusCode)
                 : (ErrorCodes.General.InternalError, 500);
 
-            // StatusCode: istemcinin aldığı yanıt (Logstash http.response.status_code yapar).
+            // StatusCode'u Logstash http.response.status_code yapar.
             using (LogContext.Push(new AuditFieldsEnricher(action, request, errorCode)))
                 _logger.LogWarning("{Command:l} başarısız: {ErrorCode:l} ({StatusCode}, {ElapsedMs} ms).",
                     action, errorCode, statusCode, stopwatch.ElapsedMilliseconds);
@@ -78,8 +74,7 @@ public sealed class CommandLoggingBehavior<TRequest, TResponse> : IPipelineBehav
             if (_errorCode is not null)
                 logEvent.AddPropertyIfAbsent(factory.CreateProperty("error.code", _errorCode));
 
-            // Kimlik, rol adı ve admin'in yazdığı sebep (event.reason; hesap devre dışı bırakırken, en fazla 100 karakter):
-            // e-posta ve ad command'da yok, loga da girmez. İşlemi yapan (RequestedBy) zaten actor.id'de.
+            // Loga yalnızca kimlik, rol adı ve sebep girer; e-posta ve ad girmez.
             foreach (var property in _request.GetType().GetProperties())
             {
                 var field = property.Name switch

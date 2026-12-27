@@ -30,16 +30,15 @@ public sealed class CheckInTicketCommandHandler : IRequestHandler<CheckInTicketC
 
     public async Task<CheckInTicketResponse> Handle(CheckInTicketCommand request, CancellationToken cancellationToken)
     {
-        // Biçimi CheckInTicketCommandValidator doğruladı.
+        // Biçimi validator doğruladı.
         var code = TicketCode.Normalize(request.Code)!;
         var ticket = await _ticketRepository.GetByCodeAsync(code, cancellationToken)
             ?? throw NotFoundException.TicketCode();
 
-        // Aynı saatte başka bir mekândaki etkinliğin bileti bu kapıdan geçmez.
         if (ticket.EventId != request.EventId)
             throw BusinessException.TicketWrongEvent(ticket.EventTitle, ticket.VenueName);
 
-        // Erken okutulan bilet "kullanıldı" olur ve sahibi kapıda kalırdı; geçmiş etkinliğin bileti de okutulmaz.
+        // Erken okutulan bilet "kullanıldı" olur, sahibi kapıda kalırdı.
         var now = _timeProvider.GetUtcNow().UtcDateTime;
         if (now < _window.OpensAt(ticket.EventStartsAt))
             throw BusinessException.CheckInNotOpen(_window.OpensHoursBefore);
@@ -53,8 +52,7 @@ public sealed class CheckInTicketCommandHandler : IRequestHandler<CheckInTicketC
         if (ticket.Status == TicketStatus.Used)
             throw ConflictException.TicketAlreadyUsed(ticket.CheckedInAt!.Value);
 
-        // Etkinlik iptali biletleri inbox worker'da iptal eder; iptalle aynı anda çıkan bir bilet geçerli kalmış olabilir.
-        // Kapı son kontrol noktası: böyle bir bilet burada iptal edilir.
+        // İptalle aynı anda çıkan bilet geçerli kalmış olabilir: kapıda iptal edilir.
         if (await _cancelledEventRepository.ExistsAsync(ticket.EventId, cancellationToken))
         {
             await _ticketRepository.CancelAsync(ticket.Id, cancellationToken);

@@ -3,8 +3,7 @@ using System.Text;
 
 namespace Gise.Ticket.Application.Tickets;
 
-// Bilet kodu: 16 karakter Crockford base32, 80 bit rastgele; tahmin edilemez. QR'ın içeriği budur. Kapıda okuyucu ya da
-// elle girilir: elle girişte tire, boşluk, küçük harf ve karıştırılan harfler (O → 0, I ve L → 1) tolere edilir.
+// 80 bit rastgele, tahmin edilemez; elle girişte O → 0, I ve L → 1 kabul edilir.
 public static class TicketCode
 {
     private const string Alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -12,7 +11,6 @@ public static class TicketCode
 
     public static string Generate() => new(RandomNumberGenerator.GetItems<char>(Alphabet, Length));
 
-    // "abcd-efgh ijkl mnop" → "ABCDEFGH1JK1MN0P"; bilet kodu olamayacak girişte null.
     public static string? Normalize(string? input)
     {
         if (string.IsNullOrWhiteSpace(input))
@@ -39,6 +37,5 @@ public static class TicketCode
         return code.Length == Length ? code.ToString() : null;
     }
 
-    // Bilette ve ekranda okunaklı: "ABCD-EFGH-JKMN-PQRS".
     public static string Format(string code) => string.Join('-', code.Chunk(4).Select(part => new string(part)));
 }

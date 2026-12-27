@@ -1,6 +1,4 @@
-// Doğrulama kodu ekranında 2 dakikalık geri sayım (login-otp.ftl). Süre bitince giriş baştan başlar (Keycloak'ın restart
-// adresi) ve giriş sayfasında "süre doldu" yazar. Yanlış kodla sayfa yenilense de süre baştan başlamaz: bitiş anı bu
-// sekmenin giriş oturumuna (tab_id) göre sessionStorage'da tutulur. Süre yalnızca ekranda; kodu Keycloak doğrular.
+// Sayfa yenilense de süre baştan başlamaz: bitiş anı tab_id'ye göre sessionStorage'da tutulur.
 (function () {
   var PREFIX = 'gise.otpDeadline:';
   var EXPIRED = 'gise.otpExpired';
@@ -56,7 +54,7 @@
     tick();
   }
 
-  // Giriş sayfasında: süre dolduysa bir kez bilgi ver; eski bitiş anları silinir (yeniden girişte süre baştan başlar).
+  // Eski bitiş anları silinir: yeniden girişte süre baştan başlar.
   function onLoginPage() {
     var store = storage();
     clearDeadlines(store);

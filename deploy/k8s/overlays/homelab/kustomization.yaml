@@ -1,5 +1,4 @@
-# Ev ağındaki k3s makinesi. Adresler public.env'den gelir (deploy.sh yazar, git'e girmez).
-# Sunucudaki imajlar GitHub Actions ile derlenip ghcr.io'ya gider (.github/workflows/images.yml).
+# Adresler public.env'den gelir (deploy.sh yazar, git'e girmez).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 

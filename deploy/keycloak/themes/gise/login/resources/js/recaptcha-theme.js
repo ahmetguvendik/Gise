@@ -1,5 +1,4 @@
-// Kayıt formundaki "Ben robot değilim" kutusu: Keycloak onu küçük (kare) boyda ve her zaman açık renkli basar. Google kutuyu
-// çizmeden önce sayfanın rengine (sistemin açık/koyu ayarı, tema gibi) ve geniş boya çevrilir; dar ekranda küçük kalır.
+// Google kutuyu çizmeden önce çalışmalı: renk sayfaya göre, boy geniş (dar ekranda küçük).
 (function () {
   var NORMAL_WIDTH_PX = 360;
 

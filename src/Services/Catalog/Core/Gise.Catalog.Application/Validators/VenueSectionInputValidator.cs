@@ -3,7 +3,6 @@ using Gise.Catalog.Application.Features.Commands.Venue.Request;
 
 namespace Gise.Catalog.Application.Validators;
 
-// Tek bir bölüm ve sıraları; mekân oluşturma ve düzen güncelleme aynı kuralları kullanır.
 public sealed class VenueSectionInputValidator : AbstractValidator<VenueSectionInput>
 {
     public VenueSectionInputValidator()
@@ -16,7 +15,6 @@ public sealed class VenueSectionInputValidator : AbstractValidator<VenueSectionI
 
         RuleFor(s => s.Zone).IsInEnum().WithMessage("Geçersiz bölüm yeri.");
 
-        // Zemin kat 0; balkon ve üst tribünler için en çok iki kat daha.
         RuleFor(s => s.Level).InclusiveBetween(0, 2).WithMessage("Kat 0 (zemin) ile 2 arasında olmalıdır.");
 
         RuleFor(s => s.Rows)
@@ -24,7 +22,7 @@ public sealed class VenueSectionInputValidator : AbstractValidator<VenueSectionI
             .Must(rows => rows.Select(r => (r.Row ?? string.Empty).Trim().ToLowerInvariant()).Distinct().Count() == rows.Count)
             .WithMessage("Bir bölümde aynı sıra iki kez tanımlanamaz.");
 
-        // Koleksiyonda Stop "ilk hatalı elemanda dur" demek; her sıranın hatası görünsün.
+        // Her sıranın hatası görünsün.
         RuleForEach(s => s.Rows).Cascade(CascadeMode.Continue).ChildRules(row =>
         {
             row.RuleFor(r => r.Row)
@@ -40,7 +38,6 @@ public sealed class VenueSectionInputValidator : AbstractValidator<VenueSectionI
 
 public static class VenueLayoutRuleExtensions
 {
-    // Bölüm listesinin bütünü: en az bir bölüm, tekrarsız adlar, mekân başına koltuk sınırı.
     public static IRuleBuilderOptions<T, List<VenueSectionInput>> ValidVenueLayout<T>(
         this IRuleBuilder<T, List<VenueSectionInput>> rule)
     {

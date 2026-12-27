@@ -18,7 +18,6 @@ public sealed class TicketHolderConfiguration : IEntityTypeConfiguration<TicketH
         builder.Property(h => h.VenueName).HasMaxLength(200).IsRequired();
         builder.Property(h => h.City).HasMaxLength(100).IsRequired();
 
-        // İptal ve tarih değişikliğinde etkinliğin bilet sahipleri.
         builder.HasIndex(h => h.EventId);
     }
 }

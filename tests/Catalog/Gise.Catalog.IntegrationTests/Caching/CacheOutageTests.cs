@@ -7,7 +7,6 @@ using Gise.Catalog.IntegrationTests.Fixtures;
 
 namespace Gise.Catalog.IntegrationTests.Caching;
 
-// Redis düşünce API çalışmaya devam eder: okuma veritabanından, komutlar silemese de kaydeder (Telgraf'taki devre kesici).
 public sealed class CacheOutageTests(CatalogApiFactory factory) : IClassFixture<CatalogApiFactory>
 {
     [Fact]
@@ -36,8 +35,7 @@ public sealed class CacheOutageTests(CatalogApiFactory factory) : IClassFixture<
         var list = await anonymous.GetFromJsonAsync<List<GetAllVenuesResponse>>("/api/venues", ct);
         Assert.Contains(list!, v => v.Id == newId);
 
-        // Redis'i beklemeden: bağlantı yokken komut kuyruğa alınmadan düşer, devre kesici de ilk hatadan sonra önbelleği atlar.
-        // (Kuyruk beklemesi varken ilk istek 5 sn sürmüştü.)
+        // Kuyrukta bekleme olsaydı ilk istek 5 sn sürerdi: süre sınırı bunu yakalar.
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(3), $"Redis kapalıyken istekler {stopwatch.Elapsed.TotalSeconds:F1} sn sürdü.");
     }
 }

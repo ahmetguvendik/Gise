@@ -14,15 +14,12 @@ import { SeatGrid } from './SeatGrid'
 interface Props {
   venue: VenueDetail
   map: SeatMap
-  /** Panelin üstünde yazan etkinlik bilgisi: ad, tarih, mekân, fiyat. */
   info: ReactNode
   selected: string[]
   maxSeats: number
-  /** Anlık güncelleme bağlı. */
   live: boolean
   busy: boolean
   authenticated: boolean
-  /** Doluysa satın alma kapalıdır ve düğmede bu yazar (bekleme sırası). */
   waitLabel: string | null
   error: ApiError | null
   notice: string | null
@@ -33,7 +30,6 @@ interface Props {
 
 const STATE_TEXT: Record<SeatState, string> = { Available: 'Boş', Held: 'Başkasının sepetinde', Sold: 'Dolu' }
 
-// Koltuk haritasını mekânın düzeniyle birleştirir: koltuklar ve numaraları haritadan, bölümün yönü ve katı mekândan gelir.
 function toScene(venue: VenueDetail, map: SeatMap): SceneSectionInput[] {
   const places = new Map(venue.sections.map((section) => [section.id, section]))
   return map.sections.map((section) => {
@@ -55,17 +51,15 @@ function toScene(venue: VenueDetail, map: SeatMap): SceneSectionInput[] {
   })
 }
 
-// Etkinlik sayfasının asıl görünümü: solda mekânın tipine göre kurulmuş 3D salon, sağda etkinlik bilgisi, bölümler,
-// seçim ve satın alma. Seçim ve satın alma durumu SeatPicker'da kalır; burası aynı durumu 3D yüzle gösterir.
+// Seçim durumu SeatPicker'da kalır; burası yalnızca 3D gösterir.
 export function SeatMap3D({ venue, map, info, selected, maxSeats, live, busy, authenticated, waitLabel, error, notice, onToggle, onClear, onBuy }: Props) {
   const handle = useRef<VenueScene3DHandle>(null)
   const [seatView, setSeatView] = useState(false)
   const [hint, setHint] = useState<string | null>(null)
-  // WebGL açılamazsa salon yerine sıra sıra koltuk listesi gösterilir; kamera düğmeleri anlamsızlaşır.
   const [unsupported, setUnsupported] = useState(false)
   const typeInfo = venueTypeInfo(venue.type)
 
-  // Harita her anlık değişimde yenilenir; salonun yapısı (bölümler ve koltuk sayıları) ise nadiren değişir.
+  // Harita her anlık değişimde yenilenir, salonun yapısı ise nadiren değişir.
   const structure = map.sections.map((section) => `${section.sectionId}:${section.seats.length}`).join('|')
   // eslint-disable-next-line
   const sections = useMemo(() => toScene(venue, map), [venue, structure])
@@ -94,7 +88,6 @@ export function SeatMap3D({ venue, map, info, selected, maxSeats, live, busy, au
     else onToggle(seatId)
   }
 
-  // Kat (tek katlıda yok) ve yön: "Üst tribün · Sol yan".
   const placeOf = (index: number) => {
     const section = sections[index]
     const parts = [typeInfo.levels.length > 1 ? levelLabel(venue.type, section.level) : null, zoneLabel(venue.type, section.zone)]

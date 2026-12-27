@@ -1,4 +1,3 @@
-# Bucket'ı kurar, posters/'u herkese açık okunur yapar, staging/'e 1 günlük ömür koyar. Tekrar çalıştırılabilir (deploy.sh).
 apiVersion: batch/v1
 kind: Job
 metadata:

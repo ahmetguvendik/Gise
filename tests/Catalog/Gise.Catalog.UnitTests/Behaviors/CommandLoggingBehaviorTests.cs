@@ -9,14 +9,12 @@ using Serilog.Extensions.Logging;
 
 namespace Gise.Catalog.UnitTests.Behaviors;
 
-// Denetim satırı (kim ne yaptı): alanlar, başarısız deneme ve kişisel verinin loga girmemesi.
 public sealed class CommandLoggingBehaviorTests
 {
     private sealed record UpdateVenueCommand(Guid Id, string Name, string City);
 
     private sealed record UpdateVenueResponse(Guid Id);
 
-    // Bilet aktarımındaki gibi: Name yeni sahibin adı, Email adresi.
     private sealed record AcceptTicketTransferCommand(Guid TransferId, string Name, string Email);
 
     private sealed record GetVenueQuery(Guid Id);

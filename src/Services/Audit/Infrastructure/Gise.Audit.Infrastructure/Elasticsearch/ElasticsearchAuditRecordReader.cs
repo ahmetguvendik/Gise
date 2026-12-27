@@ -93,7 +93,7 @@ public sealed class ElasticsearchAuditRecordReader : IAuditRecordReader
         return record;
     }
 
-    // "event.action" hem iç içe ({"event":{"action":..}}) hem düz anahtar ("event.action") olarak gelebilir.
+    // "event.action" hem iç içe hem düz anahtar olarak gelebilir.
     private static JsonElement? Find(JsonElement element, string path)
     {
         if (element.ValueKind == JsonValueKind.Object && element.TryGetProperty(path, out var direct))
@@ -111,7 +111,6 @@ public sealed class ElasticsearchAuditRecordReader : IAuditRecordReader
     private static string? Text(JsonElement element, string path)
         => Find(element, path) is { ValueKind: JsonValueKind.String or JsonValueKind.Number } value ? value.ToString() : null;
 
-    // {"role":{"name":"admin"}} → "role.name": "admin"; diziler virgülle birleşir.
     private static void Flatten(JsonElement element, string prefix, Dictionary<string, string> result)
     {
         foreach (var property in element.EnumerateObject())

@@ -6,13 +6,12 @@ internal static class Probe
 {
     public const string HttpClientName = "probe";
 
-    // Binlik ayracı nokta (157.807). Kültürden bağımsız: konteynerde kültür verisi olmayabilir.
+    // Konteynerde kültür verisi olmayabilir: binlik ayracı elle verilir.
     private static readonly NumberFormatInfo TurkishNumbers = new() { NumberGroupSeparator = "." };
 
-    // Slack mesajı bu açıklamayı 300 karaktere kırpıyor; çok sorun varsa ilk üçü ve sayısı yazılır.
+    // Slack bu açıklamayı 300 karakterde kırpar.
     private const int MaxListedProblems = 3;
 
-    // Açıklamada adres yeterli; şema ve sorgu dizesi gürültü.
     public static string Display(string url)
         => Uri.TryCreate(url, UriKind.Absolute, out var uri) ? $"{uri.Host}:{uri.Port}{uri.AbsolutePath}" : url;
 

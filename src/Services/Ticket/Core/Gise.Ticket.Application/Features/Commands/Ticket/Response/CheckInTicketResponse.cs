@@ -1,6 +1,5 @@
 namespace Gise.Ticket.Application.Features.Commands.Ticket.Response;
 
-// Görevlinin ekranında gösterilir: doğru etkinlik ve koltuk mu.
 public sealed class CheckInTicketResponse
 {
     public Guid TicketId { get; set; }

@@ -3,7 +3,6 @@ using StackExchange.Redis;
 
 namespace Gise.SeatMap.Infrastructure;
 
-// Koltuk değişiklikleri Redis'ten gelir; ulaşılamıyorsa harita anlık güncellenmez.
 public sealed class RedisHealthCheck : IHealthCheck
 {
     private readonly IConnectionMultiplexer _redis;

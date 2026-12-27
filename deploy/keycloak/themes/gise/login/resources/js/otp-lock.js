@@ -1,8 +1,4 @@
-// Kaba kuvvet koruması (realm: 5 yanlış denemede 5 dakika kilit) kilidi ancak sonraki gönderimde söyler; sayfa yenilenince
-// ya da pencere yeniden açılınca da kod kutusu yine gelir. Kilit bu yüzden tarayıcıda hatırlanır ve süre dolana kadar kod
-// istenmez. Bir kez kilitlenen hesapta Keycloak, başarılı girişe kadar her yeni yanlışta yeniden kilitler.
-// Yalnızca görünüm: kilitliyken Keycloak doğru kodu da kabul etmez.
-// Diğer kod betiklerinden önce yüklenir (theme.properties): formu onlar kurmadan kaldırır.
+// Yalnızca görünüm, kilidi Keycloak uygular: yenilenen sayfada kod kutusu yine gelmesin diye.
 (function () {
   var PREFIX = 'gise.otpLock:';
 
@@ -36,21 +32,19 @@
 
     var state = {};
     try { state = JSON.parse(window.localStorage.getItem(key)) || {}; } catch (e) { /* depo kapalı */ }
-    // Gönderilen koda hata sayfası gelmediyse giriş başarılı olmuştur: Keycloak sayacı sıfırladı, tarayıcı da unutur.
-    // Son yanlıştan sonra 12 saat geçince de öyle.
+    // Hata dönmediyse giriş başarılıdır: Keycloak gibi sayaç sıfırlanır (12 saat sonra da).
     if ((state.sent && !wrong && !locked) || now - state.wrong >= forget) state = {};
     delete state.sent;
 
     if (wrong) {
-      // Aynı giriş denemesinde (sekme) art arda yanlışlar: arada başarılı giriş olamayacağından sayı Keycloak'ınkini
-      // geçmez. Sınıra gelince, hesap daha önce kilitlendiyse de ilk yanlışta, Keycloak kilitlemiştir.
+      // Aynı sekmedeki art arda yanlışlar Keycloak'ın sayısını geçmez; daha önce kilitlendiyse ilk yanlış yeter.
       var again = tab && state.tab === tab && now - state.wrong < length;
       state.count = again ? state.count + 1 : 1;
       state.tab = tab;
       state.wrong = now;
       if (state.wasLocked || state.count >= attempts) state.until = now + length;
     } else if (locked && !(state.until > now)) {
-      // Kilit, kilitleyen (son yanlış) denemeden başlar; bu tarayıcıda o an bilinmiyorsa şimdiden sayılır.
+      // Kilit son yanlış denemeden sayılır; o an bilinmiyorsa şimdiden.
       if (!(now - state.wrong < length)) state.wrong = now;
       state.until = state.wrong + length;
     }
@@ -58,15 +52,12 @@
     write(state);
 
     if (!(state.until > now)) {
-      // Gönderim işaretlenir; hatırlanacak bir yanlış yoksa gerek yok.
       if (form && state.wrong) form.addEventListener('submit', function () { state.sent = true; write(state); });
       return;
     }
 
-    // Kilit bitince kod süresi baştan başlar: otp-timer.js'in bu sekme için tuttuğu eski bitiş anı silinir. Kalsaydı
-    // kilit açılır açılmaz "süre doldu" sayılır, kritik işlem penceresi kapanırdı.
+    // otp-timer'ın eski bitiş anı silinir: yoksa kilit açılınca "süre doldu" sayılıp pencere kapanırdı.
     try { window.sessionStorage.removeItem('gise.otpDeadline:' + tab); } catch (e) { /* depo kapalı */ }
-    // Form ve "kodu yazın" açıklaması kalkar.
     document.querySelectorAll('#kc-otp-login-form, .gise-otp-hint').forEach(function (el) { el.remove(); });
     if (locked) box.querySelector('[data-lock-alert]').remove(); // sunucunun sayfası uyarıyı üstte zaten gösteriyor
     box.hidden = false;

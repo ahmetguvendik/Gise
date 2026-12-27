@@ -1,6 +1,5 @@
 namespace Gise.Contracts.Commands;
 
-// Komutlar belirli bir kuyruğa gönderilir (RabbitMQ, bkz. tasarım 2.1); gönderen ve alan taraf adı buradan alır.
 public static class Queues
 {
     public const string ReserveSeats = "reserve-seats";

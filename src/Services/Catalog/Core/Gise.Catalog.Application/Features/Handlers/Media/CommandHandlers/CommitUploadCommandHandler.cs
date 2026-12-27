@@ -16,8 +16,6 @@ public sealed class CommitUploadCommandHandler : IRequestHandler<CommitUploadCom
 
     public async Task<CommitUploadResponse> Handle(CommitUploadCommand request, CancellationToken cancellationToken)
     {
-        // Anahtarın biçimi CommitUploadCommandValidator'da doğrulandı; dosyanın kendisi (gerçek tür, boyut, içerik)
-        // depoda kontrol edilir.
         var key = await _storageService.CommitAsync(request.Key, cancellationToken);
 
         return new CommitUploadResponse

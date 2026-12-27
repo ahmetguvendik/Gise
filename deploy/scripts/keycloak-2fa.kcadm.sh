@@ -1,16 +1,4 @@
-# Keycloak konteynerinin içinde çalışır; doğrudan çağrılmaz (compose: ./keycloak-2fa.sh, k8s: ../k8s/keycloak-2fa.sh).
-#
-# Keycloak'ın hazır giriş ve parola sıfırlama akışlarını kopyalar, kopyaya şunları ekler ve realm'e bağlar:
-#   - yönetici (admin rolü) paroladan sonra 2FA kodu girer; kurulu değilse ilk girişte kurar. Diğerleri eskisi gibi:
-#     kendi açtıysa sorulur.
-#   - 2. seviye (acr_values=2): yöneticinin değiştiren işlemlerinden önce ön yüz ister, kod yeniden sorulur ve 300 sn
-#     geçerlidir. API'ler aynı süreye bakar (src/Shared/Gise.Authentication/TwoFactor.cs).
-#   - parolasını sıfırlayan yönetici mevcut 2FA kodunu girer. Keycloak'ın varsayılanı doğrulayıcıyı yeniden kurdurur:
-#     e-postayı ele geçiren 2FA'yı da ele geçirirdi.
-# Akış ilk kez bağlanınca yöneticilerin açık oturumları kapatılır. Tekrar çalıştırılabilir.
-#
-# Telefonunu kaybeden yöneticinin doğrulayıcısını Keycloak yönetim konsolundan silin (Users → kişi → Credentials);
-# sonraki girişinde yenisini kurar.
+# Parola sıfırlayan yönetici 2FA kodunu da girer: yoksa e-postayı ele geçiren 2FA'yı da alırdı.
 set -euo pipefail
 
 kc=/opt/keycloak/bin/kcadm.sh
@@ -26,7 +14,6 @@ q() { $kc "$@" -r gise --config $cfg; }
 
 flow_id() { q get authentication/flows --fields id,alias --format csv --noquotes | grep -E ",$1\$" | cut -d, -f1 || true; }
 
-# Akışın doğrudan altındaki adımın kimliği (ada göre).
 step_id() { q get "authentication/flows/$1/executions" --fields id,level,displayName --format csv --noquotes | grep -E ",0,$2\$" | cut -d, -f1; }
 
 # Gereklilik yazılırken sıra da gönderilir; gönderilmezse Keycloak sırayı 0 yapar.

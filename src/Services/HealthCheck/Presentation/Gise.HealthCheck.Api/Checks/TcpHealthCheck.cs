@@ -3,9 +3,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Gise.HealthCheck.Api.Checks;
 
-// Bileşen bağlantı kabul ediyor mu (Kafka, RabbitMQ, Redis, PostgreSQL). Kimlik bilgisi gerekmez: altyapı hesapları panele
-// verilmez. Protokol doğrulanmaz; "kapalı mı açık mı" sorusunun cevabı bu. Servislerin kendi /health'leri (veritabanı
-// sorgusu, nabız) daha derin kontrol yapıyor.
+// Yalnızca bağlantı denenir: altyapı parolaları panele verilmez.
 internal sealed class TcpHealthCheck : IHealthCheck
 {
     private readonly string _host;

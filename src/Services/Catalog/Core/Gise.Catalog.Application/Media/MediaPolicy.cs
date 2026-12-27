@@ -1,6 +1,5 @@
 namespace Gise.Catalog.Application.Media;
 
-// Yüklenebilen görsel türleri ve her türün dosya imzası. Boyut sınırı appsettings'te (Storage).
 public static class MediaPolicy
 {
     private static readonly Dictionary<string, string> Extensions = new(StringComparer.OrdinalIgnoreCase)
@@ -28,11 +27,11 @@ public static class MediaPolicy
             "image/png" => head.Length >= 8
                 && head[0] == 0x89 && head[1] == 0x50 && head[2] == 0x4E && head[3] == 0x47,
 
-            // RIFF....WEBP: boyut alanı 4-8 arasında olduğu için atlanır.
+            // RIFF....WEBP: aradaki boyut alanı atlanır.
             "image/webp" => head.Length >= 12
                 && head[..4].SequenceEqual("RIFF"u8) && head[8..12].SequenceEqual("WEBP"u8),
 
-            // ISO-BMFF kutusu: 4 bayt uzunluk + "ftyp" + marka.
+            // ISO-BMFF: 4 bayt uzunluk + "ftyp" + marka.
             "image/avif" => head.Length >= 12
                 && head[4..8].SequenceEqual("ftyp"u8),
 

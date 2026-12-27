@@ -1,4 +1,4 @@
-# Tarayıcının gördüğü adresler. Taban değerler yerel geliştirme içindir; ev ağı adresi overlays/homelab'da yazılır.
+# Tarayıcının gördüğü adresler; ev ağı adresi overlays/homelab'da yazılır.
 apiVersion: v1
 kind: ConfigMap
 metadata:

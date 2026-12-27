@@ -5,8 +5,6 @@ using Microsoft.Extensions.Configuration;
 
 namespace Gise.Notification.Infrastructure.Email;
 
-// Telgraf'taki gibi System.Net.Mail ile SMTP (Gmail). Kullanıcı adı ve parola compose'dan ortam değişkeniyle gelir
-// (deploy/.env: SMTP_USERNAME, SMTP_PASSWORD; Keycloak'ın kullandığı hesap). Ayarlar appsettings'teki Smtp bölümünden.
 public sealed class SmtpEmailSender : IEmailSender
 {
     private readonly IConfiguration _configuration;
@@ -26,7 +24,7 @@ public sealed class SmtpEmailSender : IEmailSender
         using var client = new SmtpClient(smtp["Host"], smtp.GetValue<int>("Port"))
         {
             Credentials = new NetworkCredential(username, smtp["Password"]),
-            // Gmail STARTTLS ister; yerel bir test sunucusu için kapatılabilir.
+            // Gmail STARTTLS ister; yerel test sunucusu için kapatılabilir.
             EnableSsl = smtp.GetValue("EnableSsl", true)
         };
 

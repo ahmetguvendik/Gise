@@ -39,7 +39,6 @@ public sealed class UpdateEventCommandHandler : IRequestHandler<UpdateEventComma
         var entity = await _eventRepository.GetForUpdateAsync(request.EventId, cancellationToken)
             ?? throw NotFoundException.Event(request.EventId);
 
-        // Taslağı sahibi ve admin, yayındakini yalnızca admin değiştirir; onay bekleyen değişmez.
         if (!request.IsAdmin && entity.OrganizerId != request.UserId)
             throw ForbiddenException.NotEventOwner(entity.Id);
 
@@ -52,7 +51,6 @@ public sealed class UpdateEventCommandHandler : IRequestHandler<UpdateEventComma
         if (entity.Status == EventStatus.Published && !request.IsAdmin)
             throw ForbiddenException.PublishedEventAdminOnly(entity.Id);
 
-        // Yönetici yetkisiyle değişiklik (başkasının etkinliği ya da yayındaki etkinlik) son 5 dakikada 2FA ister.
         if ((entity.OrganizerId != request.UserId || entity.Status == EventStatus.Published) && !request.HasRecentTwoFactor)
             throw ForbiddenException.TwoFactorRequired();
 
@@ -64,7 +62,7 @@ public sealed class UpdateEventCommandHandler : IRequestHandler<UpdateEventComma
         if (salesStartsAt != previousSalesStartsAt)
         {
             var now = _timeProvider.GetUtcNow().UtcDateTime;
-            // Yayındaki etkinlikte satış açıldıktan sonra saat değişmez: bilet alınmış, bekleme sırası işlemiştir.
+            // Satış açıldıysa saat değişmez: bekleme sırası işlemiştir.
             if (entity.Status == EventStatus.Published && !(previousSalesStartsAt > now))
                 throw BusinessException.SalesAlreadyStarted(entity.Id);
             if (salesStartsAt <= now)
@@ -75,14 +73,13 @@ public sealed class UpdateEventCommandHandler : IRequestHandler<UpdateEventComma
 
         if (request.VenueId != entity.VenueId)
         {
-            // Reservation koltuk stoğunu mekânın koltuklarıyla kurar: yayından sonra mekân değişmez.
+            // Reservation koltuk stoğunu mekândan kurar: yayından sonra mekân değişmez.
             if (entity.Status == EventStatus.Published)
                 throw BusinessException.VenueLocked(entity.Id);
 
             if (!await _venueRepository.ExistsAsync(request.VenueId, cancellationToken))
                 throw NotFoundException.Venue(request.VenueId);
 
-            // Fiyatlar eski mekânın bölümlerine bağlıydı; yeni mekân için yeniden girilir.
             entity.PriceCategories.Clear();
             entity.VenueId = request.VenueId;
         }
@@ -93,7 +90,6 @@ public sealed class UpdateEventCommandHandler : IRequestHandler<UpdateEventComma
         entity.StartsAt = request.StartsAt.UtcDateTime;
         entity.SalesStartsAt = salesStartsAt;
 
-        // Taslağı başka servis bilmiyor; yalnızca yayındaki etkinliğin değişikliği duyurulur.
         if (entity.Status == EventStatus.Published
             && (entity.Title != previousTitle || entity.StartsAt != previousStartsAt || entity.SalesStartsAt != previousSalesStartsAt))
         {
@@ -116,10 +112,8 @@ public sealed class UpdateEventCommandHandler : IRequestHandler<UpdateEventComma
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Değişen veri önbellekte eski kalmasın (Telgraf gibi: kaydettikten sonra anahtar silinir).
         await _cache.RemoveAsync(CacheKeys.ForEvent(request.EventId), cancellationToken);
 
-        // Taslak başka bir mekâna taşındıysa iki mekânın "etkinliği var" (HasEvents) bilgisi de değişti.
         if (previousVenueId != entity.VenueId)
             await _cache.RemoveAsync(CacheKeys.ForVenue(previousVenueId).Concat(CacheKeys.ForVenue(entity.VenueId)).ToArray(), cancellationToken);
 

@@ -3,9 +3,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Gise.HealthCheck.Api.Checks;
 
-// Kafka brokeri: TCP bağlantısı değil gerçek bir metadata isteği (Kafka'nın kendi hazırlık probu da broker API'sine soruyor)
-// ve hiçbir bölümün liderinin eksik olmaması. Port açıkken broker işlevsiz olabilir (açılışta, kontrolcü sorununda); TCP
-// kontrolü o durumda yeşil kalırdı. Lider atanmamış bölüme yazılamaz ve oradan okunamaz.
+// Port açıkken broker işlevsiz olabilir: gerçek metadata isteği ve lider kontrolü.
 internal sealed class KafkaHealthCheck : IHealthCheck
 {
     private readonly KafkaConnection _connection;

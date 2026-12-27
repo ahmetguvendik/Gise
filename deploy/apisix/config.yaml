@@ -1,18 +1,15 @@
-# Route'lar, upstream'ler ve eklentiler etcd'de durur; yönetim API'si ve dashboard (http://127.0.0.1:9180/ui/) bunları
-# değiştirir. Başlangıç route'ları deploy/apisix/seed.sh ile yüklenir.
+# Route'lar etcd'de durur; başlangıç hâli deploy/apisix/seed.sh ile yüklenir.
 deployment:
   role: traditional
   role_traditional:
     config_provider: etcd
   admin:
-    # Yönetim API'si ve dashboard anahtarsız açılmaz. Anahtar deploy/.env'deki APISIX_ADMIN_KEY.
     admin_key_required: true
     admin_key:
       - name: admin
         key: ${{APISIX_ADMIN_KEY}}
         role: admin
-    # Port compose'da yalnızca makinenin 127.0.0.1'ine açık. İstek konteynere Docker ağ geçidinden geldiği için burada
-    # adres kısıtı yok; compose ağındaki konteynerler de ulaşabilir ama anahtarsız bir şey yapamaz.
+    # Adres kısıtı yok: istek Docker ağ geçidinden gelir; port yalnızca 127.0.0.1'de ve anahtar zorunlu.
     allow_admin:
       - 0.0.0.0/0
     admin_listen:
@@ -25,29 +22,20 @@ deployment:
     timeout: 30
 
 apisix:
-  # Konteyner içinde de dışarıdaki portta (8000): APISIX upstream'e X-Forwarded-Port olarak kendi portunu yazar;
-  # Keycloak token ve userinfo adreslerini bundan kurar. 9080'de dinlerken tarayıcıya localhost:9080 veriyordu.
+  # X-Forwarded-Port kendi portu olur: 9080'de dinlerken tarayıcıya localhost:9080 veriyordu.
   node_listen:
     - 8000
   router:
-    # Uçlar tek tek route olarak tanımlı; yol parametreleri (/api/events/:id) bu router'la eşleşir.
+    # Yol parametreleri (/api/events/:id) için.
     http: radixtree_uri_with_parameter
-  # Konteyner yeniden oluşturulunca yeni IP'si en geç 10 sn'de görülür. Telgraf'ta varsayılan
-  # süre yüzünden gateway dakikalarca eski IP'ye gidiyordu.
+  # Yeniden oluşturulan konteynerin yeni IP'si en geç 10 sn'de görülsün.
   dns_resolver_valid: 10
-  # Server başlığı sürümsüz ("APISIX"); sürüm, bilinen açıkları aramayı kolaylaştırır (bkz. docs/threat-model.md T5).
   enable_server_tokens: false
-  # Önündeki TLS proxy'nin (Kubernetes'te tls-proxy, pod ağı 10.42.0.0/16) X-Forwarded-Proto/Host/Port başlıklarına güvenir;
-  # yoksa APISIX bunları kendi (http) değerleriyle ezer ve Keycloak çerezleri Secure işaretlemez. Compose'ta etkisi yok.
+  # TLS vekilinin X-Forwarded başlıklarına güvenilir: yoksa Keycloak çerezleri Secure olmaz.
   trusted_addresses:
     - 10.42.0.0/16
 
-# Gerçek istemci adresi. Kubernetes'te istek TLS vekilinden (tls-proxy, pod ağı) gelir ve vekil kendisine bağlanan adresi
-# X-Forwarded-For başlığına yazar; yalnızca o ağdan gelen başlığa güvenilir. k3s ServiceLB kaynağı değiştirdiği için
-# staging'de o adres henüz istemcinin adresi değildir (bkz. docs/tasarim.md 14). İstek sınırı (seed.sh, limit-count, anahtar
-# remote_addr) ve erişim logu bu adresi kullanır; bu olmadan vekilin arkasındaki herkes tek istemci sayılır. Compose'ta
-# istemciler gateway'e doğrudan bağlanır, başlıkları dikkate alınmaz. real_ip_from listesi APISIX'in varsayılanının
-# (127.0.0.1, unix:) yerine geçtiği için onlar da yazılı.
+# Yalnızca TLS vekilinin ağına güvenilir; olmadan istek sınırında herkes tek istemci sayılır (tasarım 14).
 nginx_config:
   http:
     real_ip_header: X-Forwarded-For

@@ -1,10 +1,6 @@
 namespace Gise.Identity.Application.Auditing;
 
-// Keycloak'tan okunan olay türleri. Realm de yalnızca bunları saklar (deploy/keycloak/gise-realm.json, enabledEventTypes);
-// liste değişirse ikisi birlikte değişir. Token yenileme (REFRESH_TOKEN), kodun token'a çevrilmesi (CODE_TO_TOKEN) ve
-// servis hesabının kendi girişi (CLIENT_LOGIN) saklanmaz. Parola ve iki aşamalı doğrulama değişikliği UPDATE_CREDENTIAL /
-// REMOVE_CREDENTIAL ile gelir, CredentialType ayırır; Keycloak'ın aynı anda yazdığı eski adlar (UPDATE_PASSWORD,
-// UPDATE_TOTP, REMOVE_TOTP) saklanmaz, her değişiklik bir kez görünsün.
+// gise-realm.json'daki enabledEventTypes ile birlikte değişmeli.
 public static class SecurityEventTypes
 {
     public const string Login = "LOGIN";

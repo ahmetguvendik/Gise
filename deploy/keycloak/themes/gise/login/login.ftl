@@ -1,15 +1,12 @@
-<#-- Giriş ekranı. Keycloak'ın keycloak.v2/login/login.ftl'inden (26.8) türetildi; farkı: hesap kilitlenince (kaba kuvvet
-     koruması) mesaj e-posta alanının altına değil, sayfanın üstündeki uyarı kutusuna gider ve alan hatalı görünmez.
-     Keycloak yükseltilince üst temadaki dosyayla karşılaştırılmalı. -->
+<#-- keycloak.v2 login.ftl'den (26.8) türetildi: Keycloak yükseltilince onunla karşılaştırın. -->
 <#import "template.ftl" as layout>
 <#import "field.ftl" as field>
 <#import "buttons.ftl" as buttons>
 <#import "social-providers.ftl" as identityProviders>
 <#import "passkeys.ftl" as passkeys>
-<#-- Kilit mesajı alan hatası olarak gelir; alanın altında değil, üstteki uyarıda gösterilir. -->
+<#-- Kilit mesajı alan hatası olarak gelir: üstteki uyarıda gösterilir. -->
 <#assign locked = messagesPerField.existsError('username','password') && messagesPerField.getFirstError('username','password') == msg("accountTemporarilyDisabledMessage")>
 <@layout.registrationLayout displayMessage=(!messagesPerField.existsError('username','password') || locked) displayInfo=realm.password && realm.registrationAllowed && !registrationDisabled??; section>
-<!-- template: login.ftl -->
 
     <#if section = "header">
         ${msg("loginAccountTitle")}

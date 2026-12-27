@@ -4,8 +4,6 @@ using Gise.Logging;
 
 namespace Gise.Identity.AuditWorker;
 
-// Keycloak olaylarını denetim loguna aktaran döngü (Telgraf'taki KeycloakEventPollerService; iş KeycloakEventSync'te).
-// Ayarlar appsettings'teki EventSync bölümünden.
 public sealed class Worker : BackgroundService
 {
     private readonly KeycloakEventSync _sync;
@@ -32,19 +30,17 @@ public sealed class Worker : BackgroundService
             var delay = _interval;
             try
             {
-                // Her tur APM'de tek işlem: Keycloak çağrıları onun altında görünür.
                 using var activity = AppTracing.StartLinked("identity.audit-sync", traceParent: null);
                 await _sync.RunAsync(stoppingToken);
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
-                // Keycloak yok: imleç ilerlemedi, olaylar bir sonraki turda okunur.
+                // İmleç ilerlemedi: olaylar sonraki turda okunur.
                 _logger.LogError(ex, "Keycloak olayları okunamadı.");
                 delay = _retryDelay;
             }
 
-            // try/catch'in dışında: hata alıp dönmeye devam eden döngü canlıdır; asılı kalan döngü
-            // bu satıra hiç ulaşamaz ve sağlık kontrolü bunu yakalar.
+            // try/catch dışında: hata alan döngü canlıdır; yalnızca asılı kalan nabız atamaz.
             _heartbeat.Beat();
 
             await Task.Delay(delay, stoppingToken);

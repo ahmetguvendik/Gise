@@ -6,8 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Gise.Authentication.UnitTests;
 
-// Servisler arası token'ın istemci tarafı: önbellek, yenileme, hata ve her çağrıya Bearer eklenmesi. Keycloak ve karşı servis
-// sahte HTTP işleyicileridir; ağ ve saat yoktur.
 public sealed class ServiceTokenTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
@@ -19,7 +17,6 @@ public sealed class ServiceTokenTests
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
-    // Keycloak'ın token ucu: her istekte sıradaki token'ı ("token-1", "token-2"…) döner, gelen gövdeyi kaydeder.
     private sealed class TokenEndpoint : HttpMessageHandler
     {
         private int _calls;
@@ -46,7 +43,6 @@ public sealed class ServiceTokenTests
         public HttpClient CreateClient(string name) => new(handler, disposeHandler: false);
     }
 
-    // Karşı servis (gRPC sunucusu): gelen Authorization başlığını kaydeder, istenen durumu döner.
     private sealed class Downstream : HttpMessageHandler
     {
         public List<AuthenticationHeaderValue?> Seen { get; } = [];

@@ -32,8 +32,7 @@ public sealed class UpdateVenueCommandHandler : IRequestHandler<UpdateVenueComma
         venue.City = request.City.Trim();
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Değişen veri önbellekte eski kalmasın (Telgraf gibi: kaydettikten sonra anahtar silinir).
-        // Mekânın adı ve şehri etkinlik özetine de girer; mekândaki etkinliklerin önbelleği eski adla kalmasın. Hepsi tek çağrıda.
+        // Mekân adı etkinlik özetine de girer: o etkinliklerin önbelleği de silinir.
         var keys = CacheKeys.ForVenue(request.Id).ToList();
         foreach (var eventId in await _eventRepository.GetIdsByVenueAsync(request.Id, cancellationToken))
             keys.AddRange(CacheKeys.ForEvent(eventId));

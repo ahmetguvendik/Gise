@@ -16,28 +16,23 @@ interface Props {
   event: EventDetail
   venue: VenueDetail
   admin: boolean
-  /** Durum değişti: sayfa veriyi yeniden yükler ve mesajı üstte gösterir. */
   onChanged: (message: string) => void
-  /** Bilgi ya da fiyat kaydedildi: sayfa veriyi yeniden yükler. */
   onSaved: () => void
 }
 
-// Organizatör taslak hazırlar ve onaya gönderir; yayınlama, yayındaki etkinliği değiştirme ve iptal admin'in işi.
 export function EventManage({ event, venue, admin, onChanged, onSaved }: Props) {
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
   const userId = useAuth().user?.profile.sub
   const { verify, withTwoFactor } = useTwoFactor()
-  // Yönetici yetkisine dayanan değişiklik (yayındaki ya da başkasının etkinliği) 2FA kodu ister; API de aynı koşula bakar.
+  // API'dekiyle aynı koşul: yayındaki ya da başkasının etkinliğini değiştirmek 2FA ister.
   const needsTwoFactor = admin && (event.status === 'Published' || event.organizerId !== userId)
   const protect = <T,>(action: (fresh: string) => Promise<T>) => withTwoFactor(action, needsTwoFactor)
 
   const unpriced = venue.sections.filter((s) => !event.prices.some((p) => p.sectionId === s.id))
   const unpricedText = `Her bölümün fiyatı girilmeli. Eksik: ${unpriced.map((s) => s.name).join(', ')}.`
-  // Başlamış etkinlikte API değişikliği reddeder; formlar hiç gösterilmez.
   const started = new Date(event.startsAt) <= new Date()
-  // Taslağı sahibi ve admin, yayındakini yalnızca admin değiştirir; onay bekleyen değişmez.
   const editable = event.status === 'Draft' || (event.status === 'Published' && admin)
 
   const run = async (action: () => Promise<unknown>, message: string) => {
@@ -112,7 +107,7 @@ export function EventManage({ event, venue, admin, onChanged, onSaved }: Props) 
 
               <PosterForm event={event} needsTwoFactor={needsTwoFactor} onSaved={onSaved} />
 
-              {/* Mekân değişince bölümler değişir: form yeni bölümlerle baştan kurulur. */}
+              {/* Mekân değişince bölümler değişir: form baştan kurulur. */}
               <PriceForm
                 key={venue.id}
                 eventId={event.id}

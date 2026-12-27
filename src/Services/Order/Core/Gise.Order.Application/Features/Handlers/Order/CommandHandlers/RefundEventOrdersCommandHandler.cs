@@ -25,12 +25,12 @@ public sealed class RefundEventOrdersCommandHandler : IRequestHandler<RefundEven
 
     public async Task Handle(RefundEventOrdersCommand request, CancellationToken cancellationToken)
     {
-        // Olay ikinci kez gelirse iade edilmiş siparişler artık "tamamlanmış" değildir; tekrar iade gitmez.
+        // Olay ikinci kez gelirse sipariş artık "tamamlanmış" değildir: tekrar iade gitmez.
         var orders = await _orderRepository.GetCompletedByEventForUpdateAsync(request.EventId, cancellationToken);
         if (orders.Count == 0)
             return;
 
-        // Bus outbox: komutlar siparişlerle aynı SaveChanges'te yazılır, order-saga-worker gönderir.
+        // Bus outbox: komutlar siparişlerle aynı SaveChanges'te yazılır.
         var refundEndpoint = await _sendEndpointProvider.GetSendEndpoint(RefundPaymentQueue);
         foreach (var order in orders)
         {

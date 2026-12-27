@@ -7,10 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Gise.Catalog.Application.Behaviors;
 
-// Telgraf'taki CachingBehavior: ICacheableQuery olan sorguda önce önbelleğe bakar, yoksa handler'ı çalıştırıp sonucu yazar.
-// Handler hata fırlatırsa (404, 422...) hiçbir şey yazılmaz. Telgraf'tan farkları: ICacheableResponse.CanBeCached false ise
-// yanıt yazılmaz; süre sorgudan değil appsettings'ten gelir (Cache:TtlMinutes:<grup>, yoksa Default, o da yoksa 5 dk;
-// 0 ya da eksi o grubun önbelleğini kapatır).
+// Süre appsettings'ten: Cache:TtlMinutes:<grup>, yoksa Default, o da yoksa 5 dk; 0 ya da eksi kapatır.
 public sealed class CachingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
     where TResponse : class
@@ -52,7 +49,6 @@ public sealed class CachingBehavior<TRequest, TResponse> : IPipelineBehavior<TRe
         return response;
     }
 
-    // Geçersiz bir değer (sayı değil) okumayı bozmaz: bir sonraki kaynağa düşülür.
     private TimeSpan TtlFor(string group)
     {
         var section = _configuration.GetSection("Cache:TtlMinutes");

@@ -3,7 +3,6 @@ using MediatR;
 
 namespace Gise.Ticket.Application.Features.Commands.TicketTransfer.Request;
 
-// Alıcı aktarımı kabul eder: bilet ona geçer, yeni kod ve PDF verilir. Hepsi JWT'den.
 public sealed class AcceptTicketTransferCommand : IRequest<AcceptTicketTransferResponse>
 {
     public Guid TransferId { get; set; }

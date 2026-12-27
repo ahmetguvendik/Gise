@@ -1,4 +1,4 @@
-# MinIO'nun Docker Hub'daki eski sürüm imajları kaldırıldı; aynı sürüm kaynaktan derlenir (linux/amd64, bkz. images.yml).
+# MinIO'nun Docker Hub'daki eski imajları kaldırıldı: aynı sürüm kaynaktan derlenir.
 FROM golang:1.24-alpine AS build
 ARG MINIO_VERSION=RELEASE.2025-04-22T22-12-26Z
 RUN CGO_ENABLED=0 GOBIN=/out go install -trimpath github.com/minio/minio@${MINIO_VERSION}

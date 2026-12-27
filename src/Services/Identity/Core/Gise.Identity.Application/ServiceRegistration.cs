@@ -22,7 +22,7 @@ public static class ServiceRegistration
         services.AddValidatorsFromAssembly(typeof(ServiceRegistration).Assembly);
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 
-        // identity-audit-worker: imleç ve hatırlanan oturumlar turlar arasında korunur, ikisi de tek örnek.
+        // Turlar arasında korunsun diye tek örnek.
         services.AddSingleton<IKeycloakEventCursor, InMemoryKeycloakEventCursor>();
         services.AddSingleton<KeycloakEventSync>();
 

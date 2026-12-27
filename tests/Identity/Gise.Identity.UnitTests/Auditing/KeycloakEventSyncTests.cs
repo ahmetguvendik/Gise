@@ -8,7 +8,6 @@ using static Gise.Identity.UnitTests.FakeKeycloak;
 
 namespace Gise.Identity.UnitTests.Auditing;
 
-// Keycloak olaylarının denetim satırına dönüşmesi: alanlar, tekrar eden girişler, imleç ve sayfalama.
 public sealed class KeycloakEventSyncTests
 {
     private sealed class CollectingSink : ILogEventSink

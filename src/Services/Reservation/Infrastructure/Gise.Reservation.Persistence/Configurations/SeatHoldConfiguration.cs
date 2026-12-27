@@ -14,7 +14,6 @@ public sealed class SeatHoldConfiguration : IEntityTypeConfiguration<SeatHold>
         builder.Property(h => h.CustomerId).HasMaxLength(64).IsRequired();
         builder.Property(h => h.Status).HasConversion<string>().HasMaxLength(20);
 
-        // Aynı sipariş için ikinci bir tutma oluşmaz; tekrar gelen ReserveSeats komutu zararsız olur.
         builder.HasIndex(h => h.OrderId).IsUnique();
 
         builder.HasIndex(h => new { h.EventId, h.CustomerId });

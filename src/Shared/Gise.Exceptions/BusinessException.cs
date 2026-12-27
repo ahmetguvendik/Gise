@@ -1,6 +1,5 @@
 namespace Gise.Exceptions;
 
-// İstek biçim olarak doğru ama iş kuralına aykırı. → 422
 public class BusinessException : AppException
 {
     public BusinessException(string errorCode, string message, string description)
@@ -8,20 +7,16 @@ public class BusinessException : AppException
     {
     }
 
-    // Admin kendi admin rolünü kaldıramaz: sistem hiçbir an adminsiz kalmasın (işlemi yapan hep admin).
     public static BusinessException CannotRevokeOwnAdmin() => new(
         ErrorCodes.User.CannotRevokeOwnAdmin,
         "Kendi yönetici rolünüzü kaldıramazsınız.",
         "Admin rolü başka bir admin tarafından alınabilir.");
 
-    // Admin kendi hesabını devre dışı bırakamaz: kendini dışarıda bırakırdı, sistem adminsiz kalabilirdi.
     public static BusinessException CannotDisableSelf() => new(
         ErrorCodes.User.CannotDisableSelf,
         "Kendi hesabınızı devre dışı bırakamazsınız.",
         "Hesap başka bir admin tarafından devre dışı bırakılabilir.");
 
-    // E-postasını doğrulamamış hesabın sahibi belli değil (adres başkasının olabilir); ona yetki verilmez. Daha önce
-    // verilmiş rol alınabilir.
     public static BusinessException UserEmailNotVerified(string userId) => new(
         ErrorCodes.User.EmailNotVerified,
         "E-postasını doğrulamamış kullanıcıya rol verilemez. Kullanıcı önce e-posta adresini doğrulamalı.",
@@ -209,7 +204,6 @@ public class BusinessException : AppException
         "Bileti kendinize aktaramazsınız.",
         "Alıcının e-posta adresi sizinkiyle aynı.");
 
-    // Görevlinin seçtiği etkinlik ile biletin etkinliği farklı; açıklamada biletin asıl etkinliği yazar.
     public static BusinessException TicketWrongEvent(string eventTitle, string venueName) => new(
         ErrorCodes.Ticket.WrongEvent,
         "Bu bilet başka bir etkinliğe ait.",

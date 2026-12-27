@@ -14,6 +14,5 @@ public sealed class GetIncomingTransfersResponse
     public string Row { get; set; } = string.Empty;
     public int Number { get; set; }
 
-    // Bu andan sonra kabul edilemez.
     public DateTime ExpiresAt { get; set; }
 }

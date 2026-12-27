@@ -1,12 +1,10 @@
 namespace Gise.Contracts.Events;
 
-// Ticket → ticket.events: aktarım kabul edildi; bilet artık alıcının, eski QR geçersiz. Notification bilet sahiplerini
-// günceller (iptal ve erteleme e-postaları yeni sahibine gider) ve gönderene yazar.
 public sealed class TicketTransferred
 {
     public Guid TransferId { get; set; }
     public Guid TicketId { get; set; }
-    // Bileti satın alanın siparişi; para iadesi yine bu siparişe yapılır.
+    // İade yine satın alanın siparişine yapılır.
     public Guid OrderId { get; set; }
     public Guid EventId { get; set; }
 
@@ -14,7 +12,6 @@ public sealed class TicketTransferred
     public string FromEmail { get; set; } = string.Empty;
     public string FromName { get; set; } = string.Empty;
 
-    // Kabul edenin token'ından.
     public string ToCustomerId { get; set; } = string.Empty;
     public string ToEmail { get; set; } = string.Empty;
     public string ToName { get; set; } = string.Empty;

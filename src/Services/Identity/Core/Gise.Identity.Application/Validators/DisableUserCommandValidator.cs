@@ -9,8 +9,7 @@ public sealed class DisableUserCommandValidator : AbstractValidator<DisableUserC
     {
         RuleFor(x => x.UserId).KeycloakUserId();
 
-        // Sebep zorunlu, 10-100 karakter (ön yüzdeki UsersPage formuyla aynı sayılar). Boşken yalnızca "yazılmalıdır" çıksın,
-        // uzunluk mesajları da eklenmesin.
+        // UsersPage formuyla aynı sayılar; boşken yalnızca "yazılmalıdır" çıkar.
         RuleFor(x => x.Reason)
             .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("Devre dışı bırakma sebebi yazılmalıdır.")

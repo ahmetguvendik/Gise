@@ -20,8 +20,7 @@ public static class ServiceRegistration
                 .UseNpgsql(configuration.GetConnectionString("Payment"))
                 .UseSnakeCaseNamingConvention();
 
-            // Denetim kaydının "Değişenler" kısmı. Command işlemeyen process'te toplayıcı kayıtlı değil; değişiklik
-            // toplanmaz.
+            // Command işlemeyen process'te toplayıcı kayıtlı değildir.
             if (provider.GetService<IChangeAuditCollector>() is { } collector)
                 options.AddInterceptors(new ChangeAuditInterceptor(collector));
         });

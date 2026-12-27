@@ -30,11 +30,9 @@ public sealed class DeleteVenueCommandHandler : IRequestHandler<DeleteVenueComma
         if (await _eventRepository.AnyForVenueAsync(venue.Id, cancellationToken))
             throw BusinessException.VenueHasEvents(venue.Id);
 
-        // Bölümler ve koltuklar veritabanında zincirleme silinir.
         _venueRepository.Remove(venue);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // Değişen veri önbellekte eski kalmasın (Telgraf gibi: kaydettikten sonra anahtar silinir).
         await _cache.RemoveAsync(CacheKeys.ForVenue(request.Id), cancellationToken);
     }
 }

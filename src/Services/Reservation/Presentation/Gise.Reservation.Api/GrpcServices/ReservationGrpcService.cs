@@ -7,12 +7,9 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace Gise.Reservation.Api.GrpcServices;
 
-// Servisler arası senkron uç (sözleşme: Gise.Contracts/Protos/reservation.proto). Yalnızca 8081'den, Docker ağının
-// içinden erişilir; gateway'e açık değil. Çağıran servisin Keycloak servis token'ını ister (bkz. GrpcPolicies); token yoksa
-// Unauthenticated, çağıran bu RPC'ye yetkili değilse PermissionDenied döner.
 public sealed class ReservationGrpcService : ReservationGrpc.ReservationGrpcBase
 {
-    // Çağıranın büyük istek atması Reservation'ı yormasın; Search 200'erli gönderir.
+    // Search 200'erli gönderir.
     private const int MaxEventIds = 500;
 
     private readonly IMediator _mediator;

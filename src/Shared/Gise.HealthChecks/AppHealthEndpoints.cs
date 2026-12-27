@@ -7,30 +7,24 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Gise.HealthChecks;
 
-// Her API ve worker'ın sağlık uçları (Telgraf'taki MapAppHealthChecks); hepsi anonim, yalnızca Docker ağı içinden erişilir
-// (gateway'de rotaları yok). Yanıt, sağlık panelinin (HealthCheck.Api) okuduğu JSON biçiminde: her kontrol adıyla, durumuyla
-// ve açıklamasıyla görünür.
+// Uçlar anonim: yalnızca Docker ağından erişilir, gateway'de rotaları yok.
 public static class AppHealthEndpoints
 {
-    // "ready" etiketli kontroller servisin istek alıp alamayacağını belirler; etiketsizler (ör. tolere edilen kesintiler)
-    // yalnızca /health'te görünür.
+    // "ready" etiketsiz kontroller yalnızca /health'te görünür.
     public const string ReadyTag = "ready";
 
     public static IEndpointRouteBuilder MapAppHealthChecks(this IEndpointRouteBuilder endpoints)
     {
-        // live hiçbir kontrol çalıştırmaz: süreç ayakta mı. Bağımlılık eklenirse veritabanı takılınca orkestratör bütün
-        // servisleri yeniden başlatırdı.
+        // live'a bağımlılık eklenmez: veritabanı takılınca orkestratör bütün servisleri yeniden başlatırdı.
         endpoints.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 
-        // ready: yalnızca vazgeçilmez bağımlılıklar (compose ve orkestratör bunu kullanır). Degraded 200: tolere edilen
-        // kesinti servisi hazır-değil yapmaz.
+        // ready yalnızca vazgeçilmez bağımlılıklar; Degraded 200 döner.
         endpoints.MapHealthChecks("/health/ready", new HealthCheckOptions
         {
             Predicate = check => check.Tags.Contains(ReadyTag),
             ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
         }).AllowAnonymous();
 
-        // Hepsi: sağlık paneli bunu yoklar. Sağlıksız 503, sağlıklı ve Degraded 200.
         endpoints.MapHealthChecks("/health", new HealthCheckOptions
         {
             ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse,
