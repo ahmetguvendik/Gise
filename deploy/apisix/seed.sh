@@ -91,6 +91,7 @@ upstream search search-api:8080
 upstream seatmap seatmap-api:8080
 upstream identity identity-api:8080
 upstream audit audit-api:8080
+upstream notification notification-api:8080
 upstream healthcheck healthcheck-api:8080
 upstream client client:80
 upstream keycloak keycloak:8080
@@ -164,6 +165,14 @@ endpoint users-role-grant  PUT    /api/users/:id/roles/:role  identity users "Ro
 endpoint users-role-revoke DELETE /api/users/:id/roles/:role  identity users "Rol alma (admin)"
 endpoint users-disable     POST   /api/users/:id/disable       identity users "Hesabı devre dışı bırakma (admin)"
 endpoint users-enable      POST   /api/users/:id/enable        identity users "Hesabı yeniden etkinleştirme (admin)"
+
+echo "Notification: kampanyalar"
+endpoint campaigns-list GET /api/campaigns notification campaigns "Kampanyalar (admin)"
+# Her kampanya izin veren herkese e-posta gönderir.
+strict_endpoint campaigns-create POST /api/campaigns notification 5 "Çok fazla kampanya gönderme isteği gönderdiniz." "Kampanya e-postası gönderme (admin)"
+endpoint campaigns-subscription-get GET  /api/campaigns/subscription notification campaigns "Kampanya e-postası izni"
+endpoint campaigns-subscription-put PUT  /api/campaigns/subscription notification campaigns "Kampanya e-postası iznini değiştirme"
+endpoint campaigns-unsubscribe      POST /api/campaigns/unsubscribe  notification campaigns "E-postadaki bağlantıyla abonelikten çıkma (girişsiz)"
 
 echo "Audit"
 endpoint audit-records GET /api/audit/records audit audit "Denetim kayıtları (admin)"

@@ -21,6 +21,10 @@ spec:
           valueFrom: { secretKeyRef: { name: gise-secrets, key: POSTGRES_PASSWORD } }
         - name: ConnectionStrings__Notification
           value: "Host=postgres;Database=gise_notification;Username=gise;Password=$(POSTGRES_PASSWORD)"
+        - name: Keycloak__InternalAuthority
+          value: "http://keycloak:8080/auth/realms/gise"
+        - name: Keycloak__RequireHttpsMetadata
+          value: "false"
 ---
 apiVersion: v1
 kind: Service

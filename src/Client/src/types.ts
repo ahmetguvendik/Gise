@@ -392,6 +392,24 @@ export interface PagedResult<T> {
   pageSize: number
 }
 
+export interface CampaignSummary {
+  id: string
+  title: string
+  description: string
+  createdAt: string
+  /** Alıcı listesi henüz çıkarılmadı. */
+  preparing: boolean
+  recipientCount: number
+  sentCount: number
+  skippedCount: number
+  failedCount: number
+}
+
+export interface CampaignList {
+  subscriberCount: number
+  campaigns: PagedResult<CampaignSummary>
+}
+
 export interface ManagedUser {
   id: string
   email: string

@@ -40,6 +40,7 @@ jobs:
           - { name: ticket-outbox-worker, context: ., dockerfile: src/Workers/Ticket/Gise.Ticket.OutboxWorker/Dockerfile }
           - { name: ticket-inbox-worker, context: ., dockerfile: src/Workers/Ticket/Gise.Ticket.InboxWorker/Dockerfile }
           - { name: notification-api, context: ., dockerfile: src/Services/Notification/Presentation/Gise.Notification.Api/Dockerfile }
+          - { name: notification-outbox-worker, context: ., dockerfile: src/Workers/Notification/Gise.Notification.OutboxWorker/Dockerfile }
           - { name: notification-inbox-worker, context: ., dockerfile: src/Workers/Notification/Gise.Notification.InboxWorker/Dockerfile }
           - { name: search-api, context: ., dockerfile: src/Services/Search/Presentation/Gise.Search.Api/Dockerfile }
           - { name: search-sync-worker, context: ., dockerfile: src/Workers/Search/Gise.Search.SyncWorker/Dockerfile }

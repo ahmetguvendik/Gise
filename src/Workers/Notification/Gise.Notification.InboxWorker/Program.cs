@@ -22,7 +22,10 @@ builder.Services.AddSingleton<IHostedService>(sp =>
     ActivatorUtilities.CreateInstance<KafkaEventsConsumer>(sp, Kafka.CatalogEventsTopic, "Catalog"));
 builder.Services.AddSingleton<IHostedService>(sp =>
     ActivatorUtilities.CreateInstance<KafkaEventsConsumer>(sp, Kafka.TicketEventsTopic, "Ticket"));
+builder.Services.AddSingleton<IHostedService>(sp =>
+    ActivatorUtilities.CreateInstance<KafkaEventsConsumer>(sp, Kafka.CampaignEventsTopic, "Campaign"));
 builder.Services.AddHostedService<Worker>();
+builder.Services.AddHostedService<CampaignSender>();
 
 // Tarama aralığının 4 katı: tek yavaş tur yanlış alarm üretmesin.
 var pollSeconds = builder.Configuration.GetRequiredSection("Inbox").GetValue<int>("PollIntervalSeconds");

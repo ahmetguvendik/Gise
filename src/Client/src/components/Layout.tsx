@@ -8,7 +8,7 @@ import { Menu } from './Menu'
 
 const here = () => window.location.origin + window.location.pathname
 
-const MANAGEMENT_PATHS = ['/kapi', '/etkinliklerim', '/onay-bekleyenler', '/mekan', '/kullanicilar', '/denetim-kayitlari', '/sistem-durumu']
+const MANAGEMENT_PATHS = ['/kapi', '/etkinliklerim', '/onay-bekleyenler', '/mekan', '/kullanicilar', '/kampanyalar', '/denetim-kayitlari', '/sistem-durumu']
 
 export function Layout() {
   const auth = useAuth()
@@ -79,6 +79,9 @@ export function Layout() {
                     </NavLink>
                     <NavLink to="/kullanicilar" className={itemClass}>
                       Kullanıcılar
+                    </NavLink>
+                    <NavLink to="/kampanyalar" className={itemClass}>
+                      Kampanyalar
                     </NavLink>
                     <NavLink to="/denetim-kayitlari" className={itemClass}>
                       Denetim kayıtları

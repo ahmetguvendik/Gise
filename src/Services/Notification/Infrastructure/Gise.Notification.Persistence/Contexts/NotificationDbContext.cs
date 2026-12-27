@@ -9,6 +9,10 @@ public sealed class NotificationDbContext(DbContextOptions<NotificationDbContext
     public DbSet<SentNotification> SentNotifications => Set<SentNotification>();
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
     public DbSet<TicketHolder> TicketHolders => Set<TicketHolder>();
+    public DbSet<Campaign> Campaigns => Set<Campaign>();
+    public DbSet<CampaignSubscriber> CampaignSubscribers => Set<CampaignSubscriber>();
+    public DbSet<CampaignDelivery> CampaignDeliveries => Set<CampaignDelivery>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
         => modelBuilder.ApplyConfigurationsFromAssembly(typeof(NotificationDbContext).Assembly);

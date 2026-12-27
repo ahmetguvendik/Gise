@@ -234,6 +234,9 @@ a:hover { color: var(--link-hover); }
 .badge--order-cancelled,
 .badge--order-expired,
 .badge--order-refunded { background: var(--surface-2); color: var(--muted); }
+.badge--campaign-preparing,
+.badge--campaign-sending { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--link); }
+.badge--campaign-done { background: var(--success-bg); color: var(--success-text); }
 
 .empty { display: grid; gap: 16px; justify-items: start; padding: 40px; }
 .empty h1 { font-size: clamp(30px, 4vw, 40px); }
@@ -549,6 +552,13 @@ a:hover { color: var(--link-hover); }
 .badge--unverified { background: var(--warning-bg); color: var(--warning-text); }
 .profile__item dt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .profile__meta { font-size: 15px; }
+.consent { display: flex; align-items: flex-start; gap: 12px; font-weight: 600; cursor: pointer; }
+.consent input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+
+.campaign-form { max-width: 720px; }
+.order-list .order-row__title, .campaign-text p { overflow-wrap: anywhere; }
+.campaign-text summary { cursor: pointer; font-weight: 600; color: var(--link); }
+.campaign-text p { margin: 8px 0 0; white-space: pre-line; color: var(--muted); }
 .skeleton--xs { min-height: 90px; }
 .activity { margin: 0; padding: 0; list-style: none; display: grid; }
 .activity__item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 20px; padding: 12px 0; border-top: 1px solid var(--border); }

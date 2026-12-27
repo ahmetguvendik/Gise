@@ -29,6 +29,8 @@ const ACTIONS: Record<string, string> = {
   JoinSalesQueue: 'Bekleme sırasına girme',
   OfferTicketTransfer: 'Bilet aktarma teklifi',
   AcceptTicketTransfer: 'Bilet aktarımını kabul',
+  CreateCampaign: 'Kampanya e-postası gönderme',
+  SetCampaignSubscription: 'Kampanya e-postası izni',
 }
 
 const OUTCOMES: Record<string, string> = { success: 'Başarılı', failure: 'Başarısız', unknown: 'Bilinmiyor' }

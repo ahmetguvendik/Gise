@@ -81,6 +81,18 @@ public static class EmailTemplates
         return new Email($"Biletiniz aktarıldı: {eventTitle}", Wrap(body.ToString()));
     }
 
+    public static Email Campaign(string title, string description, string unsubscribeUrl)
+    {
+        var text = Encode(description).Replace("\r\n", "\n").Replace("\n", "<br />");
+        var body = new StringBuilder()
+            .Append(Greeting(string.Empty))
+            .Append($"<p><strong>{Encode(title)}</strong></p>")
+            .Append($"<p>{text}</p>")
+            .Append($"<p style=\"color:#6b655c;font-size:13px\">Bu e-postayı kampanya e-postalarına izin verdiğiniz için aldınız. <a href=\"{Encode(unsubscribeUrl)}\">Abonelikten çıkın</a>.</p>");
+
+        return new Email(title, Wrap(body.ToString()));
+    }
+
     private static string Greeting(string name)
         => string.IsNullOrWhiteSpace(name) ? "<p>Merhaba,</p>" : $"<p>Merhaba {Encode(name)},</p>";
 

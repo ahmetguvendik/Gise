@@ -19,6 +19,7 @@
   </Folder>
   <Folder Name="/src/Workers/Notification/">
     <Project Path="src/Workers/Notification/Gise.Notification.InboxWorker/Gise.Notification.InboxWorker.csproj" />
+    <Project Path="src/Workers/Notification/Gise.Notification.OutboxWorker/Gise.Notification.OutboxWorker.csproj" />
   </Folder>
   <Folder Name="/src/Workers/Order/">
     <Project Path="src/Workers/Order/Gise.Order.InboxWorker/Gise.Order.InboxWorker.csproj" />

@@ -37,6 +37,11 @@ public class ForbiddenException : AppException
         "E-posta adresiniz doğrulanmamış.",
         "Size aktarılan biletleri görmek ve kabul etmek için e-posta adresinizi doğrulayın.");
 
+    public static ForbiddenException CampaignEmailNotVerified() => new(
+        ErrorCodes.Auth.EmailNotVerified,
+        "E-posta adresiniz doğrulanmamış.",
+        "Kampanya e-postası almak için e-posta adresinizi doğrulayın.");
+
     public static ForbiddenException NotTransferRecipient(Guid transferId) => new(
         ErrorCodes.Ticket.TransferNotRecipient,
         "Bu aktarım size gönderilmedi.",

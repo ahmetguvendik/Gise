@@ -18,6 +18,8 @@ import { OrderPage } from './pages/OrderPage'
 import { PendingEventsPage } from './pages/PendingEventsPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { AuditPage } from './pages/AuditPage'
+import { CampaignsPage } from './pages/CampaignsPage'
+import { UnsubscribePage } from './pages/UnsubscribePage'
 import { SystemHealthPage } from './pages/SystemHealthPage'
 import { UsersPage } from './pages/UsersPage'
 import { VenueEditorPage } from './pages/VenueEditorPage'
@@ -36,6 +38,7 @@ createRoot(document.getElementById('root')!).render(
             <Route element={<Layout />}>
               <Route index element={<EventsPage />} />
               <Route path="etkinlik/:id" element={<EventDetailPage />} />
+              <Route path="abonelik-iptali" element={<UnsubscribePage />} />
 
               <Route
                 path="siparislerim"
@@ -101,6 +104,14 @@ createRoot(document.getElementById('root')!).render(
                 element={
                   <Guard roles={['admin']}>
                     <UsersPage />
+                  </Guard>
+                }
+              />
+              <Route
+                path="kampanyalar"
+                element={
+                  <Guard roles={['admin']}>
+                    <CampaignsPage />
                   </Guard>
                 }
               />

@@ -153,6 +153,10 @@ public sealed class Worker : BackgroundService
                 await OnEventUpdatedAsync(db, Deserialize<EventUpdated>(message), ReferenceOf(message), cancellationToken);
                 break;
 
+            case nameof(CampaignCreated) when message.Topic == Kafka.CampaignEventsTopic:
+                await OnCampaignCreatedAsync(db, Deserialize<CampaignCreated>(message), cancellationToken);
+                break;
+
             default:
                 break;
         }
@@ -257,6 +261,19 @@ public sealed class Worker : BackgroundService
             var email = EmailTemplates.EventRescheduled(holder.Name, holder.EventTitle, evt.PreviousStartsAt, evt.StartsAt, holder.VenueName, holder.City, _timeZone);
             await SendOnceAsync(db, NotificationType.EventRescheduled, referenceId, holder.CustomerId, holder.Email, email, cancellationToken);
         }
+    }
+
+    // Yalnızca alıcı listesi yazılır, gönderimi CampaignSender yapar: bilet e-postaları beklemez.
+    private static async Task OnCampaignCreatedAsync(InboxWorkerDbContext db, CampaignCreated evt, CancellationToken cancellationToken)
+    {
+        var campaign = await db.Campaigns.FirstOrDefaultAsync(c => c.Id == evt.CampaignId, cancellationToken);
+        if (campaign is null || campaign.RecipientsPreparedAt is not null)
+            return;
+
+        var subscriberIds = await db.CampaignSubscribers.Where(s => s.IsSubscribed).Select(s => s.Id).ToListAsync(cancellationToken);
+        db.CampaignDeliveries.AddRange(subscriberIds.Select(id => new CampaignDelivery { CampaignId = campaign.Id, SubscriberId = id }));
+        campaign.RecipientsPreparedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     // Müşteri başına tek e-posta; bütün biletlerini aktarana gitmez.

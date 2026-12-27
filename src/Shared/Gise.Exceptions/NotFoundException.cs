@@ -52,4 +52,9 @@ public class NotFoundException : AppException
         ErrorCodes.Ticket.TransferNotFound,
         "Bu biletin bekleyen bir aktarımı yok.",
         $"'{ticketId}' ID'li biletin geri alınacak bir aktarımı bulunmuyor.");
+
+    public static NotFoundException CampaignUnsubscribeLink() => new(
+        ErrorCodes.Campaign.UnsubscribeInvalid,
+        "Abonelik bağlantısı geçersiz.",
+        "Bağlantıyı e-postadaki haliyle açın ya da profil sayfanızdan kampanya e-postalarını kapatın.");
 }

@@ -8,6 +8,7 @@ import type { AccountAction, AccountActionResult } from '../auth/accountActions'
 import { ROLE_LABELS, isAdmin, rolesOf } from '../auth/roles'
 import { AccountActivityList } from '../components/AccountActivityList'
 import { AccountSessions } from '../components/AccountSessions'
+import { CampaignConsent } from '../components/CampaignConsent'
 import { ErrorAlert } from '../components/ErrorAlert'
 import { formatLongDate } from '../lib/format'
 import type { AccountProfile, OtpDevice } from '../types'
@@ -178,6 +179,8 @@ export function ProfilePage() {
                   bilet aktarımları doğrulanmış adresinize göre gösterilir.
                 </p>
               </section>
+
+              <CampaignConsent token={token} />
 
               <section className="card profile__card" aria-labelledby="guvenlik">
                 <h2 id="guvenlik">Güvenlik</h2>

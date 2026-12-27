@@ -33,6 +33,7 @@ resources:
   - apps/identity-audit-worker.yaml
   - apps/notification-api.yaml
   - apps/notification-inbox-worker.yaml
+  - apps/notification-outbox-worker.yaml
   - apps/order-api.yaml
   - apps/order-inbox-worker.yaml
   - apps/order-saga-worker.yaml

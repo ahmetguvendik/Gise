@@ -111,6 +111,11 @@ public static class ErrorCodes
         public const string EmailNotVerified = "USER_EMAIL_NOT_VERIFIED";
     }
 
+    public static class Campaign
+    {
+        public const string UnsubscribeInvalid = "CAMPAIGN_UNSUBSCRIBE_INVALID";
+    }
+
     public static class Price
     {
         public const string SectionNotInVenue = "PRICE_SECTION_NOT_IN_VENUE";

@@ -38,6 +38,9 @@ images:
   - name: gise/notification-inbox-worker
     newName: ghcr.io/ahmetguvendik/gise-notification-inbox-worker
     newTag: latest
+  - name: gise/notification-outbox-worker
+    newName: ghcr.io/ahmetguvendik/gise-notification-outbox-worker
+    newTag: latest
   - name: gise/order-api
     newName: ghcr.io/ahmetguvendik/gise-order-api
     newTag: latest

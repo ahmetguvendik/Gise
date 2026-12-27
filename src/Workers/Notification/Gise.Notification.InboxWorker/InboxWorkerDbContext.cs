@@ -10,12 +10,16 @@ public sealed class InboxWorkerDbContext(DbContextOptions<InboxWorkerDbContext> 
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
     public DbSet<TicketHolder> TicketHolders => Set<TicketHolder>();
     public DbSet<SentNotification> SentNotifications => Set<SentNotification>();
+    public DbSet<Campaign> Campaigns => Set<Campaign>();
+    public DbSet<CampaignSubscriber> CampaignSubscribers => Set<CampaignSubscriber>();
+    public DbSet<CampaignDelivery> CampaignDeliveries => Set<CampaignDelivery>();
 
     // Kolon eşlemesi notification-api'dekiyle aynı olmalı.
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<InboxMessage>().Property(m => m.Payload).HasColumnType("jsonb");
         modelBuilder.Entity<SentNotification>().Property(n => n.Type).HasConversion<string>();
+        modelBuilder.Entity<CampaignDelivery>().Property(d => d.Status).HasConversion<string>();
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
