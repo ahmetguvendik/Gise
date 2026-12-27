@@ -25,7 +25,8 @@ derlenir; ayrıca client'ın CSP'si, MinIO CORS'u, Keycloak yayın adresi ve rea
 
 ## 1. İmajlar
 
-GitHub Actions (`.github/workflows/images.yml`) `main`'e her `src/**` değişikliğinde 24 imajı derleyip
+GitHub Actions (`.github/workflows/images.yml`) `main`'e giden her `src/**`, `Directory.Packages.props`,
+`Directory.Build.props`, `global.json` ya da `deploy/minio/Dockerfile.*` değişikliğinde 27 imajı derleyip
 `ghcr.io/ahmetguvendik/gise-<ad>:latest` olarak yayınlar (Actions sekmesinden elle de başlatılır).
 Paketler ilk yayında **private** olur; iki yol var:
 - Her paketi GitHub'da *Package settings → Change visibility → Public* yapmak (repo zaten public), ya da

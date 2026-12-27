@@ -5,7 +5,8 @@ name: images
 on:
   push:
     branches: [main]
-    paths: ["src/**", "deploy/minio/Dockerfile.*", ".github/workflows/images.yml"]
+    # Kökteki paket sürümleri ve derleme ayarları da imajları değiştirir: yalnızca onlar değişse de derlenir.
+    paths: ["src/**", "Directory.Packages.props", "Directory.Build.props", "global.json", "deploy/minio/Dockerfile.*", ".github/workflows/images.yml"]
   workflow_dispatch:
 
 permissions:
